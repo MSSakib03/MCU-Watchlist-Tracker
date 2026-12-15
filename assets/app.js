@@ -16,7 +16,7 @@
     /* ── Views ─────────────────────────────────────────────── */
     var VIEWS = {
         home: {
-            name: 'Main Storyline',
+            name: 'Movies + Series',
             filter: function (t) { return t.type === 'movie' || t.type === 'series'; },
             group: 'phase', order: 'release', typeFilters: false
         },
@@ -40,23 +40,46 @@
     var view = VIEWS[viewKey];
 
     /* ── Storage (falls back to memory when localStorage is blocked) ── */
-    var memory = {};
+    // Once a write fails (storage blocked or full), everything switches to memory so that
+    // reads and writes stay consistent, and the user is told once that marks won't be kept.
+    var memory = null;
+    var storageWarned = false;
+    function useMemory() {
+        if (memory) return;
+        memory = {};
+        try {
+            for (var i = 0; i < window.localStorage.length; i++) {
+                var k = window.localStorage.key(i);
+                memory[k] = window.localStorage.getItem(k);
+            }
+        } catch (e) { /* storage unreadable: start empty */ }
+        if (!storageWarned) {
+            storageWarned = true;
+            setTimeout(function () { toast('This browser is not saving your marks. They will be lost when you close the page.'); }, 0);
+        }
+    }
     var store = {
         get: function (k) {
-            try { return window.localStorage.getItem(k); } catch (e) { return Object.prototype.hasOwnProperty.call(memory, k) ? memory[k] : null; }
+            if (!memory) { try { return window.localStorage.getItem(k); } catch (e) { useMemory(); } }
+            return Object.prototype.hasOwnProperty.call(memory, k) ? memory[k] : null;
         },
         set: function (k, v) {
-            try { window.localStorage.setItem(k, v); } catch (e) { memory[k] = String(v); }
+            if (!memory) { try { window.localStorage.setItem(k, v); return; } catch (e) { useMemory(); } }
+            memory[k] = String(v);
         },
         remove: function (k) {
-            try { window.localStorage.removeItem(k); } catch (e) { delete memory[k]; }
+            if (!memory) { try { window.localStorage.removeItem(k); return; } catch (e) { useMemory(); } }
+            delete memory[k];
         },
         keys: function () {
-            try {
-                var out = [];
-                for (var i = 0; i < window.localStorage.length; i++) out.push(window.localStorage.key(i));
-                return out;
-            } catch (e) { return Object.keys(memory); }
+            if (!memory) {
+                try {
+                    var out = [];
+                    for (var i = 0; i < window.localStorage.length; i++) out.push(window.localStorage.key(i));
+                    return out;
+                } catch (e) { useMemory(); }
+            }
+            return Object.keys(memory);
         }
     };
     var PREFIX = 'mcu-global-';
@@ -71,17 +94,33 @@
     }
     function uiSet(name, value) { store.set('mcu-ui-' + viewKey + '-' + name, JSON.stringify(value)); }
 
-    // One-time migration of ids that older page versions used for combined rows.
+    var KNOWN = {};
+    TITLES.forEach(function (t) { KNOWN[t.id] = true; });
+    var LEGACY = window.MCU_LEGACY_IDS || {};
+
+    // Copies a mark saved on an old combined id onto every title it stood for, without
+    // touching a title that already has a value of its own (true or an old "false").
+    function spreadLegacy(old, type, has, set) {
+        (LEGACY[old] || []).forEach(function (id) { if (id !== old && !has(id, type)) set(id, type); });
+    }
+
+    // One-time migration (per browser) of ids that older page versions used for combined rows.
     (function migrate() {
-        var legacy = window.MCU_LEGACY_IDS || {};
-        Object.keys(legacy).forEach(function (old) {
+        var FLAG = 'mcu-migrated-v2';
+        if (store.get(FLAG)) return;
+        Object.keys(LEGACY).forEach(function (old) {
             ['dl', 'wt'].forEach(function (type) {
                 if (store.get(key(old, type)) === 'true') {
-                    legacy[old].forEach(function (id) { setOn(id, type, true); });
+                    spreadLegacy(old, type,
+                        function (id, ty) { return store.get(key(id, ty)) !== null; },
+                        function (id, ty) { setOn(id, ty, true); });
                 }
-                store.remove(key(old, type));
+                if (!KNOWN[old]) store.remove(key(old, type));
             });
         });
+        // Old versions saved unticked titles as "false"; the current version simply has no key.
+        store.keys().forEach(function (k) { if (k && k.indexOf(PREFIX) === 0 && store.get(k) === 'false') store.remove(k); });
+        store.set(FLAG, '1');
     })();
 
     /* ── Dates ─────────────────────────────────────────────── */
@@ -92,7 +131,12 @@
         var p = String(s).split('-').map(Number);
         return { y: p[0], m: p[1] || null, d: p[2] || null, date: new Date(p[0], (p[1] || 1) - 1, p[2] || 1) };
     }
-    function sortTime(t) { return parseDate(t.date).date.getTime(); }
+    // A partial date (YYYY-MM or YYYY) sorts at the end of its month or year.
+    function sortTime(t) {
+        var p = parseDate(t.date);
+        if (p.d) return p.date.getTime();
+        return (p.m ? new Date(p.y, p.m, 0) : new Date(p.y, 11, 31)).getTime();
+    }
     function isReleased(t) {
         if (t.released === true) return true;
         var p = parseDate(t.date), now = today();
@@ -125,13 +169,15 @@
         : function (a, b) { return (a.phase - b.phase) || (sortTime(a) - sortTime(b)) || (a.chrono - b.chrono); });
     items.forEach(function (t) { t._released = isReleased(t); });
 
-    var groups = [];
+    // One group per phase or era, in order of first appearance, even if the sort order
+    // ever puts a title of an earlier group after a later one.
+    var groups = [], groupByKey = {};
     items.forEach(function (t) {
         var gk = view.group === 'era' ? t.era : t.phase;
-        var g = groups[groups.length - 1];
-        if (!g || g.key !== gk) {
-            var meta = view.group === 'era' ? ERAS[gk] : PHASES[gk];
-            g = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, items: [] };
+        var g = groupByKey[gk];
+        if (!g) {
+            var meta = (view.group === 'era' ? ERAS[gk] : PHASES[gk]) || { label: String(gk), title: '' };
+            g = groupByKey[gk] = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, items: [] };
             groups.push(g);
         }
         g.items.push(t);
@@ -168,8 +214,8 @@
     var stats = el('section', 'stats');
     stats.setAttribute('aria-label', 'Progress');
     stats.innerHTML =
-        '<div class="stat"><div class="stat-head"><span class="stat-label gold">Main Storyline</span><span class="stat-value" id="pv-main"></span></div>' +
-        '<div class="bar" role="progressbar" aria-label="Main storyline progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="stat-sub" id="ps-main"></div></div>' +
+        '<div class="stat"><div class="stat-head"><span class="stat-label gold">' + (viewKey === 'movies' ? 'Essential movies' : 'Essential storyline') + '</span><span class="stat-value" id="pv-main"></span></div>' +
+        '<div class="bar" role="progressbar" aria-label="Essential storyline progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="stat-sub" id="ps-main"></div></div>' +
         '<div class="stat"><div class="stat-head"><span class="stat-label red">' + (viewKey === 'home' ? 'Everything in this list' : view.name + ' · Everything') + '</span><span class="stat-value" id="pv-all"></span></div>' +
         '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill red"></div></div><div class="stat-sub" id="ps-all"></div></div>';
 
@@ -184,12 +230,12 @@
     toolbar.innerHTML =
         '<label class="search">' + svg('search') + '<span class="sr-only">Search titles</span>' +
         '<input id="q" type="search" placeholder="Search titles…  ( / )" autocomplete="off"></label>' +
-        '<button class="chip" type="button" id="f-main" aria-pressed="false">' + svg('star') + 'Main only</button>' +
+        '<button class="chip" type="button" id="f-main" aria-pressed="false">' + svg('star') + 'Essential only</button>' +
         '<button class="chip" type="button" id="f-hide" aria-pressed="false">' + svg('eyeoff') + 'Hide watched</button>' +
         '<div class="menu"><button class="chip" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">' + svg('more') + '<span class="sr-only">More actions</span></button>' +
         '<div class="menu-panel" id="menu-panel" role="menu" hidden>' +
             '<button type="button" role="menuitem" data-act="export">' + svg('download') + 'Export backup</button>' +
-            '<button type="button" role="menuitem" data-act="import">' + svg('upload') + 'Import backup</button>' +
+            '<button type="button" role="menuitem" data-act="import">' + svg('upload') + 'Import backup (adds to current)</button>' +
             '<button type="button" role="menuitem" data-act="share">' + svg('share') + 'Copy progress summary</button>' +
             '<hr>' +
             '<button type="button" role="menuitem" class="danger" data-act="reset-wt">' + svg('trash') + 'Clear watched</button>' +
@@ -363,9 +409,8 @@
     var nextItem = null;
 
     function refresh() {
-        var mainTotal = 0, mainDone = 0, allTotal = 0, allDone = 0, upcoming = 0, downloaded = 0, mainUpcoming = 0;
+        var mainTotal = 0, mainDone = 0, allTotal = 0, allDone = 0, upcoming = 0, downloaded = 0, mainUpcoming = 0, unwatched = 0;
         nextItem = null;
-        var nextMain = null;
 
         items.forEach(function (t) {
             var wt = isOn(t.id, 'wt'), dl = isOn(t.id, 'dl');
@@ -377,10 +422,8 @@
             if (!t._released) { upcoming++; if (t.main) mainUpcoming++; return; }
             allTotal++; if (wt) allDone++; if (dl) downloaded++;
             if (t.main) { mainTotal++; if (wt) mainDone++; }
-            if (!wt && !nextItem) nextItem = t;
-            if (!wt && t.main && !nextMain) nextMain = t;
+            if (!wt) { unwatched++; if (!nextItem && visible(t)) nextItem = t; }
         });
-        if (filters.main) nextItem = nextMain;
 
         document.getElementById('pv-main').innerHTML = '<strong>' + mainDone + '</strong> / ' + mainTotal;
         document.getElementById('pv-all').innerHTML = '<strong>' + allDone + '</strong> / ' + allTotal;
@@ -398,6 +441,10 @@
             ns.textContent = (TYPES[nextItem.type] || {}).label + ' · ' + fmtDate(nextItem) + (nextItem.main ? ' · Essential' : ' · Optional');
             nb.hidden = false;
             rowsById[nextItem.id].classList.add('is-next');
+        } else if (unwatched) {
+            nt.textContent = 'Nothing here matches your filters';
+            ns.textContent = unwatched + ' unwatched title' + (unwatched === 1 ? '' : 's') + ' hidden by search or filters.';
+            nb.hidden = true;
         } else {
             nt.textContent = allTotal ? 'All caught up!' : '—';
             ns.textContent = allTotal ? 'You have watched everything released in this list.' : '';
@@ -418,6 +465,10 @@
             var complete = total > 0 && done === total;
             g.el.classList.toggle('done', complete);
             g.allBtn.disabled = total === 0;
+            var shownRel = g.items.filter(function (t) { return t._released && visible(t); });
+            var shownDone = shownRel.length > 0 && shownRel.every(function (t) { return isOn(t.id, 'wt'); });
+            if (!shownRel.length) shownDone = complete;
+            complete = shownDone;
             g.allBtn.querySelector('.lbl').textContent = complete ? 'Unmark all' : 'Mark all';
             g.allBtn.setAttribute('aria-label', (complete ? 'Unmark all in ' : 'Mark all watched in ') + g.label + ' ' + g.title);
         });
@@ -432,20 +483,32 @@
 
         var foot = document.getElementById('total-count');
         if (foot) foot.textContent = String(items.length);
+        countdown();
     }
 
+    // Marks (or unmarks) only the released titles currently shown in the section, so the
+    // search and filters are respected. The toast offers an Undo.
     function toggleGroup(g) {
         var rel = g.items.filter(function (t) { return t._released; });
-        var allDone = rel.every(function (t) { return isOn(t.id, 'wt'); });
-        if (allDone && !window.confirm('Unmark all ' + rel.length + ' titles in ' + g.label + ' as unwatched?')) return;
-        rel.forEach(function (t) { setOn(t.id, 'wt', !allDone); });
+        var shown = rel.filter(visible);
+        var filtered = shown.length < rel.length;
+        var target = shown.length ? shown : rel;
+        var allDone = target.every(function (t) { return isOn(t.id, 'wt'); });
+        if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + g.label + ' as unwatched?')) return;
+        var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt')]; });
+        target.forEach(function (t) { setOn(t.id, 'wt', !allDone); });
         refresh();
-        toast(allDone ? g.label + ' unmarked' : g.label + ' marked as watched');
+        var what = target.length + ' title' + (target.length === 1 ? '' : 's') + (filtered ? ' shown' : '') + ' in ' + g.label;
+        toast((allDone ? 'Unmarked ' : 'Marked ') + what, 'Undo', function () {
+            before.forEach(function (b) { setOn(b[0], 'wt', b[1]); });
+            refresh();
+            toast('Undone');
+        });
     }
 
-    /* ── Next release countdown (whole catalog) ───────────── */
-    (function countdown() {
-        var future = TITLES.filter(function (t) { return !isReleased(t); })
+    /* ── Next release countdown (titles in this view) ─────── */
+    function countdown() {
+        var future = items.filter(function (t) { return !t._released; })
             .sort(function (a, b) { return sortTime(a) - sortTime(b); });
         var st = document.getElementById('soon-title'), ss = document.getElementById('soon-sub');
         if (!future.length) { st.textContent = 'Nothing announced'; ss.textContent = 'Every listed title is out.'; return; }
@@ -453,7 +516,14 @@
         st.textContent = f.title;
         var d = parseDate(f.date).d ? daysUntil(f) : null;
         ss.textContent = fmtDate(f) + (d != null ? (d <= 0 ? ' · Out today!' : d === 1 ? ' · Tomorrow!' : ' · in ' + d + ' days') : '');
-    })();
+    }
+
+    // Release state and countdowns are worked out for the day the page was opened. If the
+    // page stays open past midnight, reload it so new releases unlock and countdowns move.
+    var loadedDay = today().getTime();
+    function checkDay() { if (today().getTime() !== loadedDay) window.location.reload(); }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDay(); });
+    setInterval(checkDay, 60000);
 
     /* ── Controls ─────────────────────────────────────────── */
     var q = document.getElementById('q');
@@ -543,9 +613,9 @@
         },
         import: function () { document.getElementById('import-file').click(); },
         share: function () {
-            var all = TITLES.filter(isReleased), w = all.filter(function (t) { return isOn(t.id, 'wt'); }).length;
+            var all = items.filter(function (t) { return t._released; }), w = all.filter(function (t) { return isOn(t.id, 'wt'); }).length;
             var main = all.filter(function (t) { return t.main; }), mw = main.filter(function (t) { return isOn(t.id, 'wt'); }).length;
-            var msg = 'MCU Watchlist: ' + w + '/' + all.length + ' titles watched (' + Math.round(pct(w, all.length)) + '%), main storyline ' +
+            var msg = 'MCU Watchlist (' + view.name + '): ' + w + '/' + all.length + ' titles watched (' + Math.round(pct(w, all.length)) + '%), essential ' +
                 mw + '/' + main.length + '.';
             copy(msg).then(function () { toast('Copied: ' + msg); }, function () { window.prompt('Copy your summary:', msg); });
         },
@@ -571,20 +641,25 @@
                 var json = JSON.parse(reader.result);
                 var prog = json && typeof json === 'object' ? (json.progress || json) : null;
                 if (!prog || typeof prog !== 'object' || Array.isArray(prog)) throw new Error('bad');
-                var known = {}; TITLES.forEach(function (t) { known[t.id] = true; });
-                var legacy = window.MCU_LEGACY_IDS || {};
-                var count = 0;
+                // Backups from before version 2 use the old combined ids.
+                var old = !(json && json.app === 'mcu-watchlist-tracker' && json.version >= 2);
+                var marks = {}, entries = 0;
                 Object.keys(prog).forEach(function (k) {
                     var m = /^(?:mcu-global-)?(.+)-(dl|wt)$/.exec(k);
                     if (!m) return;
-                    var on = prog[k] === true || prog[k] === 'true';
-                    if (!on) return;
-                    var ids = known[m[1]] ? [m[1]] : (legacy[m[1]] || []);
-                    ids.forEach(function (id) { setOn(id, m[2], true); count++; });
+                    entries++;
+                    if (prog[k] === true || prog[k] === 'true') marks[m[1] + '|' + m[2]] = [m[1], m[2]];
                 });
-                if (!count) throw new Error('empty');
+                if (!entries) throw new Error('bad');
+                var count = 0;
+                function add(id, type) { if (KNOWN[id] && !isOn(id, type)) { setOn(id, type, true); count++; } }
+                Object.keys(marks).forEach(function (mk) {
+                    var id = marks[mk][0], type = marks[mk][1];
+                    add(id, type);
+                    if (old) spreadLegacy(id, type, function (i, ty) { return !!marks[i + '|' + ty]; }, add);
+                });
                 refresh();
-                toast('Imported ' + count + ' marks');
+                toast(count ? 'Added ' + count + ' mark' + (count === 1 ? '' : 's') + ' from the backup' : 'Nothing new in that backup: every mark is already here.');
             } catch (err) {
                 toast('That file is not a valid MCU Watchlist backup.');
             }
@@ -612,11 +687,21 @@
     toastEl.setAttribute('aria-live', 'polite');
     document.body.appendChild(toastEl);
     var toastTimer;
-    function toast(msg) {
+    function toast(msg, actionLabel, onAction) {
         toastEl.textContent = msg;
+        if (actionLabel) {
+            var b = el('button', 'toast-action');
+            b.type = 'button';
+            b.textContent = actionLabel;
+            b.addEventListener('click', function () {
+                toastEl.classList.remove('show');
+                onAction();
+            });
+            toastEl.appendChild(b);
+        }
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, actionLabel ? 6000 : 2600);
     }
 
     var topBtn = el('button', 'to-top', svg('up'));

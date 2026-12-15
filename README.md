@@ -29,7 +29,7 @@ The Marvel Cinematic Universe is massive. Figuring out what to watch, what is op
 
 Your progress is saved in your browser's local storage and **shared across every view**: mark a title watched once and it shows as watched everywhere. No sign-ups, no servers.
 
-**Up to date as of December 2026:** 84 titles, through *Avengers: Doomsday* (Dec 18, 2026) and *Avengers: Secret Wars* (Dec 17, 2027).
+**Up to date as of December 2026:** 87 titles, through *Avengers: Doomsday* (Dec 18, 2026) and *Avengers: Secret Wars* (Dec 17, 2027).
 
 ---
 
@@ -37,10 +37,10 @@ Your progress is saved in your browser's local storage and **shared across every
 
 | Tracker Version | Best For... | Content Included | Live Link |
 | :--- | :--- | :--- | :--- |
-| **1. Main Storyline** | The Balanced Fan | Movies + live-action Disney+ series | [🌐 View Main Tracker](https://mssakib03.github.io/MCU-Watchlist-Tracker/) |
+| **1. Movies + Series** | The Balanced Fan | Movies + live-action Disney+ series | [🌐 View Movies + Series](https://mssakib03.github.io/MCU-Watchlist-Tracker/) |
 | **2. Movies Only** | The Casual Viewer | Theatrical movies only | [🌐 View Movies Only](https://mssakib03.github.io/MCU-Watchlist-Tracker/movies-only.html) |
 | **3. The Completionist** | The Hardcore Fan | Movies, series, Defenders Saga, animation, specials, One-Shots | [🌐 View Completionist](https://mssakib03.github.io/MCU-Watchlist-Tracker/completionist.html) |
-| **4. Chronological** | The Timeline Nerd | Everything, in in-universe order | [🌐 View Chronological](https://mssakib03.github.io/MCU-Watchlist-Tracker/chronological.html) |
+| **4. Chronological** | The Timeline Nerd | Everything, in Marvel's official in-universe order | [🌐 View Chronological](https://mssakib03.github.io/MCU-Watchlist-Tracker/chronological.html) |
 | **5. Thematic Flowchart** | The Visual Learner | Visual narrative tree & connections | [🗺️ View Flowchart](https://mssakib03.github.io/MCU-Watchlist-Tracker/flowchart.html) |
 
 *(Want the full flowchart offline? [View the flowchart image](./flowchart.png).)*
@@ -50,12 +50,12 @@ Your progress is saved in your browser's local storage and **shared across every
 ## ✨ Features
 
 * **🧠 Essential vs. Optional:** Every title is tagged the same way in every view. **Essential** titles carry the Infinity and Multiverse Sagas; **Optional** ones add depth.
-* **📊 Smart progress:** Separate bars for the main storyline and the whole list. Unreleased titles are not counted until they come out.
-* **▶️ Up Next:** Shows the next unwatched title in the current order, with a one-tap "Watched" button.
+* **📊 Smart progress:** Separate bars for the essential storyline and the whole list. Unreleased titles are not counted until they come out.
+* **▶️ Up Next:** Shows the next unwatched title in the current order that matches your search and filters, with a one-tap "Watched" button.
 * **⏳ Release countdown:** Upcoming titles show a countdown and can't be marked watched before release.
-* **🔎 Search & filters:** Instant search (press <kbd>/</kbd>), filters for *Main only*, *Hide watched* and format (Movie, Series, Defenders, Animation, One-Shot, Special).
-* **✅ Per-phase controls:** Each phase or era shows its own progress, can be collapsed, and can be marked watched in one click.
-* **💾 Backup & restore:** Export your progress to a JSON file and import it on another browser or device. You can also copy a progress summary to share.
+* **🔎 Search & filters:** Instant search (press <kbd>/</kbd>), filters for *Essential only*, *Hide watched* and format (Movie, Series, Defenders, Animation, One-Shot, Special).
+* **✅ Per-phase controls:** Each phase or era shows its own progress, can be collapsed, and can be marked watched in one click (only the titles your filters show, with Undo).
+* **💾 Backup & restore:** Export your progress to a JSON file and import it on another browser or device; importing adds to the marks already there. You can also copy a progress summary to share.
 * **🔄 Live sync between tabs:** Changes in one open tab show up in the others right away.
 * **🗺️ Visual narrative tree:** A pure HTML/CSS flowchart of the branching storylines. It scales to fit your screen and scrolls sideways on phones.
 * **📱 Responsive & accessible:** Works on phones, keyboard-friendly, with screen-reader labels and reduced-motion support.
@@ -65,7 +65,7 @@ Your progress is saved in your browser's local storage and **shared across every
 ## 🧱 Project Structure
 
 ```
-index.html            Main Storyline view
+index.html            Movies + Series view
 movies-only.html      Movies Only view
 completionist.html    Completionist view
 chronological.html    Chronological view

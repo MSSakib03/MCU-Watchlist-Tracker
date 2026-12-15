@@ -224,6 +224,11 @@
     transition: opacity .25s, transform .25s; max-width: calc(100vw - 32px);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast-action {
+    margin-left: 12px; background: none; border: 0; padding: 0; color: var(--gold-2); font: inherit; font-weight: 600;
+    cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+}
+.toast.show .toast-action { pointer-events: auto; }
 
 .to-top {
     position: fixed; right: 18px; bottom: 18px; z-index: 90; width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
