@@ -68,7 +68,7 @@ button { font: inherit; color: inherit; }
     border-bottom: 1px solid var(--border);
 }
 .site-header-inner {
-    max-width: 1100px; margin: 0 auto; padding: 10px 20px;
+    max-width: 1320px; margin: 0 auto; padding: 10px 20px;
     display: flex; align-items: center; gap: 18px;
 }
 .brand {
@@ -97,13 +97,18 @@ button { font: inherit; color: inherit; }
 .nav-link:hover { color: var(--text); background: rgba(255,255,255,0.05); }
 .nav-link[aria-current="page"] { color: var(--gold-2); background: var(--gold-dim); border-color: rgba(212,176,90,0.3); }
 .nav-link svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.nav-sep { flex-shrink: 0; width: 1px; margin: 6px 4px; background: var(--border-2); }
 
-@media (max-width: 860px) {
+/* Nine tabs don't fit beside the brand on most laptop screens: put them on their own row. */
+@media (max-width: 1360px) {
     .site-header-inner { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 8px; }
     .brand { justify-content: center; }
-    .nav-inner { justify-content: flex-start; }
+    .nav-inner { justify-content: flex-start; justify-content: safe center; }
+}
+@media (max-width: 860px) {
     .nav-link { padding: 7px 10px; font-size: 12.5px; }
 }
+
 
 /* ── Footer ───────────────────────────────────────────────── */
 .site-footer {

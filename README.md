@@ -25,11 +25,11 @@
 ---
 
 ## 🌟 Why This Tracker?
-The Marvel Cinematic Universe is massive. Figuring out what to watch, what is optional, and what order to watch them in can be overwhelming. This project solves that with **four tracker views and a visual map**, from casual movie-goers to hardcore completionists.
+The Marvel Cinematic Universe is massive. Figuring out what to watch, what is optional, and what order to watch them in can be overwhelming. This project solves that with **four tracker views and a visual map**, from casual movie-goers to hardcore completionists, plus **three pages for the related Marvel universes** (X-Men, Spider-Man and Marvel Television).
 
 Your progress is saved in your browser's local storage and **shared across every view**: mark a title watched once and it shows as watched everywhere. No sign-ups, no servers.
 
-**Up to date as of December 2026:** 87 titles (31 essential), through *Avengers: Doomsday* (Dec 18, 2026) and *Avengers: Secret Wars* (Dec 17, 2027).
+**Up to date as of December 2026:** 87 MCU titles (31 essential), through *Avengers: Doomsday* (Dec 18, 2026) and *Avengers: Secret Wars* (Dec 17, 2027), plus 52 titles from the related universes.
 
 ---
 
@@ -42,6 +42,9 @@ Your progress is saved in your browser's local storage and **shared across every
 | **3. The Completionist** | The Hardcore Fan | Movies, series, Defenders Saga, animation, specials, One-Shots | [🌐 View Completionist](https://mssakib03.github.io/MCU-Watchlist-Tracker/completionist.html) |
 | **4. Chronological** | The Timeline Nerd | Everything, in Marvel's official in-universe order | [🌐 View Chronological](https://mssakib03.github.io/MCU-Watchlist-Tracker/chronological.html) |
 | **5. Thematic Flowchart** | The Visual Learner | Visual narrative tree & connections | [🗺️ View Flowchart](https://mssakib03.github.io/MCU-Watchlist-Tracker/flowchart.html) |
+| **6. X-Men** | Getting ready for *Doomsday* | Fox's X-Men films, Legion, The Gifted, X-Men: The Animated Series and X-Men '97 | [🌐 View X-Men](https://mssakib03.github.io/MCU-Watchlist-Tracker/x-men.html) |
+| **7. Spider-Man** | The Web-Head Fan | Raimi and Amazing Spider-Man films, Sony's Venom films, Spider-Noir, Spider-Verse | [🌐 View Spider-Man](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man.html) |
+| **8. Marvel TV** | The TV Archivist | Agents of S.H.I.E.L.D., Agent Carter, Inhumans, Runaways, Cloak & Dagger, Helstrom | [🌐 View Marvel TV](https://mssakib03.github.io/MCU-Watchlist-Tracker/marvel-tv.html) |
 
 *(Want the full flowchart offline? [View the flowchart image](./flowchart.png).)*
 
@@ -59,7 +62,9 @@ The list follows Marvel's official Disney+ timeline of the MCU:
 | 🎨 Animation | 9 seasons: *What If...?*, *I Am Groot*, *Your Friendly Neighborhood Spider-Man*, *Eyes of Wakanda*, *Marvel Zombies* |
 | ✨ Specials & One-Shots | 3 specials and the 5 Marvel One-Shots |
 
-**Not included (yet):** the older Marvel Television shows (*Agents of S.H.I.E.L.D.*, *Agent Carter*, *Inhumans*, *Runaways*, *Cloak & Dagger*, *Helstrom*), Fox's *X-Men* films and Sony's *Spider-Man* and *Venom* films. Marvel's official timeline leaves them out, even where a later MCU film brings their characters in.
+**Related universes:** Marvel's official timeline leaves out Fox's *X-Men* films, Sony's *Spider-Man* and *Venom* films and the older Marvel Television shows, even where a later MCU film brings their characters in. They have their own pages instead, and titles that tie straight into the MCU are marked, such as the Raimi and Webb films before *No Way Home* or the original X-Men films before *Avengers: Doomsday*.
+
+In the Completionist you can pick which universes to list together, for example **MCU + X-Men**. Titles from other universes are placed by release date next to the MCU phase that was running at the time.
 
 ---
 
@@ -69,6 +74,7 @@ The list follows Marvel's official Disney+ timeline of the MCU:
 * **📊 Smart progress:** Separate bars for the essential storyline and the whole list. Unreleased titles are not counted until they come out.
 * **▶️ Up Next:** Shows the next unwatched title in the current order that matches your search and filters, with a one-tap "Watched" button.
 * **⏳ Release countdown:** Upcoming titles show a countdown for the current view and can't be marked watched before release. The page refreshes itself after midnight, so a new release unlocks on its day.
+* **🌐 Universe picker:** The Completionist can mix the MCU with X-Men, Spider-Man and Marvel TV in one release-order list. Marks are shared with each universe's own page.
 * **🔎 Search & filters:** Instant search (press <kbd>/</kbd>), filters for *Essential only*, *Hide watched* and format (Movie, Series, Defenders, Animation, One-Shot, Special).
 * **✅ Per-phase controls:** Each phase or era shows its own progress, can be collapsed, and can be marked watched in one click (only the titles your filters show, with Undo).
 * **♻️ Old progress kept:** Marks saved by the older version of the site are carried over to the new titles automatically, once.
@@ -88,14 +94,18 @@ movies-only.html      Movies Only view
 completionist.html    Completionist view
 chronological.html    Chronological view
 flowchart.html        Thematic flowchart
-assets/data.js        ← every title lives here (one source of truth)
+x-men.html            X-Men page
+spider-man.html       Spider-Man page (Raimi, Webb, Sony, Spider-Verse)
+marvel-tv.html        Marvel Television page
+assets/data.js        ← every MCU title lives here (one source of truth)
+assets/data-extended.js  related universes: X-Men, Spider-Man, Marvel TV
 assets/app.js         tracker logic (rendering, progress, filters, backup)
 assets/nav.js         shared site header
 assets/base.css       shared design tokens, header, footer
 assets/tracker.css    tracker page styles
 ```
 
-**Adding or updating a title** means editing `assets/data.js`; all four tracker views update automatically. Each title has:
+**Adding or updating a title** means editing `assets/data.js` (or `assets/data-extended.js` for the related universes); every tracker view updates automatically. Each title has:
 
 | Field | Meaning |
 | :--- | :--- |
@@ -105,6 +115,7 @@ assets/tracker.css    tracker page styles
 | `phase`, `main` | Marvel Studios phase (1–6) and whether the title is essential |
 | `chrono`, `era`, `setIn` | In-universe order, era and setting for the Chronological view |
 | `note` | Optional one-line context |
+| `universe`, `group` | Related universes only: `xmen`, `spider` or `tv`, and the section on that universe's page |
 
 If you split or merge titles, add the old id to `MCU_LEGACY_IDS` so people's existing marks move with it. The flowchart (`flowchart.html`) is written by hand, so update it too when a title changes its place in the story.
 
