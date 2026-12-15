@@ -3,10 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MCU Architecture Flowchart</title>
+    <title>MCU Watchlist — Thematic Flowchart</title>
     <meta name="description" content="The Marvel Cinematic Universe structural flowchart and thematic narrative paths.">
+    <meta name="theme-color" content="#07070c">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0484b'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='11' fill='white' text-anchor='middle'%3EMCU%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/base.css">
     <style>
         :root {
             --bg:       #08080d;
@@ -43,46 +46,19 @@
             pointer-events: none; z-index: 0; opacity: 0.4; 
         }
 
-        /* ── Absolute Top Sticky Navigation Bar ── */
-        .site-nav { 
-            position: sticky; 
-            top: 0; 
-            width: 100%;
-            z-index: 1000; 
-            display: flex;
-            justify-content: center;
-            background: rgba(8, 8, 13, 0.85); 
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border);
-            padding: 12px 20px;
-            margin-bottom: 50px;
-        }
-        .nav-inner { 
-            display: flex; 
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 6px; 
-            background: rgba(15, 15, 23, 0.6); 
-            border: 1px solid rgba(255,255,255,0.06); 
-            border-radius: 12px; 
-            padding: 6px 10px; 
-        }
-        .nav-link { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: #55556a; text-decoration: none; transition: all 0.2s; white-space: nowrap; }
-        .nav-link:hover { color: #dddde8; background: rgba(255,255,255,0.05); }
-        .nav-link.active { 
-            color: var(--gold); 
-            background: rgba(201,168,76,0.1); 
-            border-bottom: 2px solid var(--gold); 
-            border-bottom-left-radius: 2px;
-            border-bottom-right-radius: 2px;
-        }
-        .nav-link svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; opacity: 0.8; }
-        .nav-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.06); margin: 0 4px; align-self: center; }
-
+        .site-header { width: 100%; margin-bottom: 44px; }
+        .flow-scroll { width: 100%; overflow-x: auto; position: relative; z-index: 1; -webkit-overflow-scrolling: touch; }
+        .scroll-hint { display: none; text-align: center; font-size: 12px; color: var(--muted); margin: -24px 0 20px; position: relative; z-index: 1; }
+        .scroll-hint.show { display: block; }
+        .t-spc { background: rgba(95,212,196,0.15); color: #5fd4c4; border: 1px solid rgba(95,212,196,0.3); }
+        .node.upcoming { border-style: dashed; }
         .container {
             width: 100%; 
-            max-width: 1050px; 
-            min-width: 900px;
+            width: 1520px;
+            min-width: 1520px;
+            margin: 0 auto;
+            padding: 0 210px !important;
+            zoom: var(--fz, 1);
             position: relative;
             z-index: 1;
             padding: 0 20px;
@@ -243,42 +219,14 @@
         }
 
 
-        @media (max-width: 1000px) {
-            body { overflow-x: auto; align-items: flex-start; }
-            .site-nav { min-width: 900px; justify-content: flex-start; padding-left: 20px; }
-        }
-    </style>
+            </style>
 </head>
 <body>
 
-<nav class="site-nav" data-page="flowchart">
-    <div class="nav-inner">
-        <a href="index.html" class="nav-link" data-key="home">
-            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            Main Storyline
-        </a>
-        <div class="nav-sep"></div>
-        <a href="movies-only.html" class="nav-link" data-key="movies">
-            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
-            Movies Only
-        </a>
-        <div class="nav-sep"></div>
-        <a href="completionist.html" class="nav-link" data-key="complete">
-            <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            Completionist
-        </a>
-        <div class="nav-sep"></div>
-        <a href="chronological.html" class="nav-link" data-key="chrono">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            Chronological
-        </a>
-        <div class="nav-sep"></div>
-        <a href="flowchart.html" class="nav-link" data-key="flowchart">
-            <svg viewBox="0 0 24 24"><path d="M6 3v6"/><path d="M18 3v6"/><path d="M12 13v8"/><path d="M18 9h-12c-1.1 0-2 .9-2 2v2"/><path d="M12 9v4"/><rect x="4" y="2" width="4" height="4" rx="1"/><rect x="16" y="2" width="4" height="4" rx="1"/><rect x="10" y="17" width="4" height="4" rx="1"/></svg>
-            Flowchart
-        </a>
-    </div>
-</nav>
+<div id="site-header" data-page="flowchart"></div>
+<script src="assets/nav.js"></script>
+<p class="scroll-hint">Swipe sideways to explore the full chart →</p>
+<div class="flow-scroll">
 
 <div class="container">
     <div class="header-title">MARVEL CINEMATIC UNIVERSE</div>
@@ -289,7 +237,8 @@
         <div class="legend-item"><span class="tag t-ser">TV</span> Series</div>
         <div class="legend-item"><span class="tag t-def">DEF</span> Defenders Saga</div>
         <div class="legend-item"><span class="tag t-ani">A</span> Animation</div>
-        <div class="legend-item"><span class="tag t-sho">S</span> Short/One-Shot</div>
+        <div class="legend-item"><span class="tag t-sho">S</span> One-Shot</div>
+        <div class="legend-item"><span class="tag t-spc">SP</span> Special</div>
     </div>
 
     <div class="grid-4">
@@ -431,7 +380,7 @@
             <div class="v-line" style="height: 25px;"></div>
             <div class="node" style="border-color: rgba(201,58,58,0.3); background: rgba(201,58,58,0.04);">
                 The Defenders Saga <span class="tag t-def">DEF</span>
-                <span class="st" style="color:#f87171; font-size:9px; letter-spacing:0.06em;">[Soft Canon — Pre-MCU Disney+]</span>
+                <span class="st" style="color:#f87171; font-size:9px; letter-spacing:0.06em;">[Netflix 2015–19 · canon via Born Again]</span>
                 <div class="branch-group left">
                     <div class="branch-item"><span class="tag t-ser">TV</span> Daredevil (S1–3)</div>
                     <div class="branch-item"><span class="tag t-ser">TV</span> Jessica Jones (S1–3)</div>
@@ -455,6 +404,8 @@
                 <div class="branch-group left">
                     <div class="branch-item"><span class="tag t-ser">TV</span> Moon Knight (2022)</div>
                     <div class="branch-item"><span class="tag t-ser">TV</span> She-Hulk (2022)</div>
+                    <div class="branch-item"><span class="tag t-spc">SP</span> Werewolf by Night (2022)</div>
+                    <div class="branch-item"><span class="tag t-ani">A</span> Eyes of Wakanda (2025)</div>
                 </div>
             </div>
 
@@ -462,13 +413,16 @@
             <div class="node">Secret Invasion (2023) <span class="tag t-ser">TV</span></div>
 
             <div class="v-line" style="height: 155px;"></div>
-            <div class="node speculative">Captain America:<br>Brave New World (2025) <span class="tag t-mov">M</span></div>
+            <div class="node">Captain America:<br>Brave New World (2025) <span class="tag t-mov">M</span></div>
 
             <div class="v-line" style="height: 55px;"></div>
-            <div class="node speculative">Thunderbolts* (2025) <span class="tag t-mov">M</span>
+            <div class="node">Thunderbolts* (2025) <span class="tag t-mov">M</span>
                 <div class="branch-group left">
-                    <div class="branch-item"><span class="tag t-ser">TV</span> Daredevil: Born Again (2025)</div>
+                    <div class="branch-item"><span class="tag t-ser">TV</span> Daredevil: Born Again (S1–2)</div>
+                    <div class="branch-item"><span class="tag t-spc">SP</span> The Punisher: One Last Kill (2026)</div>
                     <div class="branch-item"><span class="tag t-ser">TV</span> Ironheart (2025)</div>
+                    <div class="branch-item"><span class="tag t-ser">TV</span> Wonder Man (2026)</div>
+                    <div class="branch-item"><span class="tag t-mov">M</span> Spider-Man: Brand New Day (2026)</div>
                 </div>
             </div>
             <div class="v-line grow"></div>
@@ -498,12 +452,15 @@
                 <span class="crossover-badge">MULTIVERSE CROSSOVER</span>
                 Deadpool &amp; Wolverine (2024) <span class="tag t-mov">M</span>
                 <span class="st" style="font-size:9px; color:#f87171;">Outside main MCU timeline</span>
-                <div class="branch right">&nbsp; Agatha All Along (2024) <span class="tag t-ser">TV</span></div>
+                <div class="branch-group right">
+                    <div class="branch-item">&nbsp; Agatha All Along (2024) <span class="tag t-ser">TV</span></div>
+                    <div class="branch-item">&nbsp; VisionQuest (2026) <span class="tag t-ser">TV</span></div>
+                </div>
             </div>
 
             <div class="v-line" style="height: 55px;"></div>
-            <div class="node speculative">Fantastic Four: First Steps (2025) <span class="tag t-mov">M</span>
-                <div class="branch right">&nbsp; Spider-Man 4 (2026) <span class="tag t-mov">M</span></div>
+            <div class="node">The Fantastic Four:<br>First Steps (2025) <span class="tag t-mov">M</span>
+                <span class="st">Earth-828 → crosses into the main MCU</span>
             </div>
             <div class="v-line grow"></div>
         </div>
@@ -537,29 +494,21 @@
 
     <div class="center-col">
         <div class="v-line" style="height: 25px;"></div>
-        <div class="node main speculative">Avengers: Doomsday (2026) <span class="tag t-mov">M</span></div>
+        <div class="node main upcoming">Avengers: Doomsday (Dec 2026) <span class="tag t-mov">M</span></div>
         <div class="v-line" style="height: 25px;"></div>
-        <div class="node main speculative">Avengers: Secret Wars (2027) <span class="tag t-mov">M</span></div>
+        <div class="node main upcoming">Avengers: Secret Wars (Dec 2027) <span class="tag t-mov">M</span></div>
     </div>
 
     <div class="saga-divider" style="margin-top: 100px; margin-bottom: 30px;">
         <span>ALTERNATE UNIVERSES</span>
     </div>
     <div style="font-size: 13px; color: var(--muted); text-align: center; line-height: 2;">
-        • <strong>What If...? (Season 1–3) <span class="tag t-ani">A</span></strong> : Parallel Animated Timelines.<br>
-        • <strong>Marvel Zombies (2025) <span class="tag t-ani">A</span></strong> : Zombie Universe Timeline.<br>
-        • <strong>Friendly Neighborhood Spider-Man (2025) <span class="tag t-ani">A</span></strong> : Alternate Peter Parker Animated Story.
+        • <strong>What If...? (Seasons 1–3, 2021–24) <span class="tag t-ani">A</span></strong> : Parallel Animated Timelines.<br>
+        • <strong>Marvel Zombies (2025) <span class="tag t-ani">A</span></strong> : Zombie universe from What If...?<br>
+        • <strong>Your Friendly Neighborhood Spider-Man (2025) <span class="tag t-ani">A</span></strong> : Alternate Peter Parker Animated Story.
     </div>
+</div>
 </div><script>
-    /* Active Nav Highlight Script */
-    (function() {
-        const nav = document.querySelector('.site-nav');
-        if (!nav) return;
-        const page = nav.dataset.page;
-        const link = nav.querySelector(`.nav-link[data-key="${page}"]`);
-        if (link) link.classList.add('active');
-    })();
-
     /* Draw SVG Connections */
     function drawConnections() {
         const grid = document.getElementById('multiverse-grid');
@@ -567,11 +516,13 @@
         const gridRect = grid.getBoundingClientRect();
         
         // Helper to get relative coordinates
+        // getBoundingClientRect() is in zoomed px; the SVG draws in the grid's own (unzoomed) px.
+        const z = grid.offsetWidth ? gridRect.width / grid.offsetWidth : 1;
         function getCoords(element, anchorX, anchorY) {
             const rect = element.getBoundingClientRect();
             return {
-                x: rect.left - gridRect.left + (rect.width * anchorX),
-                y: rect.top - gridRect.top + (rect.height * anchorY)
+                x: (rect.left - gridRect.left + (rect.width * anchorX)) / z,
+                y: (rect.top - gridRect.top + (rect.height * anchorY)) / z
             };
         }
 
@@ -603,9 +554,28 @@
         }
     }
 
+    /* Scale the chart to the window (never below 62%; swipe sideways past that). */
+    const CHART_W = 1520, MIN_ZOOM = 0.62;
+    function fitChart() {
+        const avail = document.documentElement.clientWidth - 16;
+        const z = Math.max(MIN_ZOOM, Math.min(1, avail / CHART_W));
+        document.documentElement.style.setProperty('--fz', z.toFixed(3));
+        const hint = document.querySelector('.scroll-hint');
+        if (hint) hint.classList.toggle('show', CHART_W * z > avail + 1);
+        drawConnections();
+    }
+
     // Draw on load and window resize
-    window.addEventListener('load', drawConnections);
-    window.addEventListener('resize', drawConnections);
+    window.addEventListener('load', fitChart);
+    window.addEventListener('resize', fitChart);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitChart);
+    fitChart();
+
+    // On narrow screens start with the chart's centre (the main spine) in view.
+    const scroller = document.querySelector('.flow-scroll');
+    if (scroller && scroller.scrollWidth > scroller.clientWidth) {
+        scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+    }
 </script>
 </body>
 </html>
