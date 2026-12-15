@@ -12,7 +12,7 @@
     function applyTheme(t) {
         root.setAttribute('data-theme', t);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', t === 'light' ? '#f6f6f9' : '#09090d');
+        if (meta) meta.setAttribute('content', t === 'light' ? '#ffffff' : '#0a0b10');
     }
     applyTheme(savedTheme());
     // <head> adds .preload to hold back transitions until the page has painted in its theme.

@@ -46,6 +46,7 @@ window.MCU_RUNTIME = {
     sp_noir1: '~349', sp_verse1: 117, sp_verse2: 140,
     sp_tv67: '~1140', sp_tv81: '~530', sp_tas: '~1430', sp_unl: '~290', sp_mtv: '~290',
     sp_spec: '~570', sp_usm: '~2290', sp_msm: '~1280',
+    sp_spidey: '~2400',   // 103 episodes of about 23 minutes (seasons 1 – 4, to May 2026)
 
     /* ── Classic Marvel ── */
     lg_ff1: 106, lg_ff2: 92, lg_ff3: 100, lg_blade1: 120, lg_blade2: 117, lg_blade3: 113,
