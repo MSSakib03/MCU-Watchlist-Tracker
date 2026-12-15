@@ -9,7 +9,8 @@
  *           a partial date sorts at the end of its month or year and counts as released
  *           only once that whole period is over.
  *   type    movie | series | defenders | animation | short | special
- *   phase   Marvel Studios phase (1–6). Defenders Saga shows use the phase they aired in.
+ *   phase   Marvel Studios phase (1–7). Defenders Saga shows use the phase they aired in.
+ *           Marvel has not named what comes after Secret Wars; titles dated after it use 7.
  *   main    true = essential for the main Infinity / Multiverse Saga storyline.
  *   chrono  In-universe order (lower = earlier). Used by the chronological view.
  *           Follows Marvel's official Disney+ timeline order; titles not on it yet are
@@ -18,6 +19,10 @@
  *   setIn   Short in-universe setting label, shown in the chronological view.
  *   note    Optional one-line context.
  *   released  Optional. Forces "released" when only a year/month is known.
+ *
+ * Announced titles go in as soon as they have at least a year. Until the date arrives they
+ * show a countdown, are left out of the progress counts and can't be marked; on the day
+ * they come out they turn into normal titles by themselves. If a date moves, change it here.
  *
  * Phase 5 / 6 split follows Marvel's own phase lists (Phase 5 ends with Ironheart).
  *
@@ -29,7 +34,8 @@ window.MCU_PHASES = {
     3: { label: 'Phase 03', title: 'Infinity War & Endgame', saga: 'Infinity Saga' },
     4: { label: 'Phase 04', title: 'Aftermath & the Multiverse', saga: 'Multiverse Saga' },
     5: { label: 'Phase 05', title: 'New Heroes & a Fractured Multiverse', saga: 'Multiverse Saga' },
-    6: { label: 'Phase 06', title: 'The Road to Secret Wars', saga: 'Multiverse Saga' }
+    6: { label: 'Phase 06', title: 'The Road to Secret Wars', saga: 'Multiverse Saga' },
+    7: { label: 'Next', title: 'After Secret Wars (announced so far)', saga: 'After the Multiverse Saga' }
 };
 
 window.MCU_ERAS = {
@@ -149,7 +155,15 @@ window.MCU_TITLES = [
     { id: 'm26_dd',      title: 'Avengers: Doomsday', date: '2026-12-18', type: 'movie', phase: 6, main: true,  chrono: 895, era: 'modern', setIn: 'TBA' },
     { id: 'x_yfns2',     title: 'Your Friendly Neighborhood Spider-Man (Season 2)', date: '2027-01-13', type: 'animation', phase: 6, main: false, chrono: 911, era: 'alt', setIn: 'Alternate Earth' },
     { id: 'x_dd3',       title: 'Daredevil: Born Again (Season 3)', date: '2027-03', type: 'series', phase: 6, main: false, chrono: 897, era: 'modern', setIn: 'TBA' },
-    { id: 'm27_sw',      title: 'Avengers: Secret Wars', date: '2027-12-17', type: 'movie', phase: 6, main: true,  chrono: 899, era: 'modern', setIn: 'TBA' }
+    { id: 'x_mz_ws',     title: 'Marvel Zombies: The Winter Soldier', date: '2027', type: 'animation', phase: 6, main: false, chrono: 904, era: 'alt', setIn: 'Zombie universe', note: 'Special; Marvel plans it for around Halloween.' },
+    { id: 'm27_sw',      title: 'Avengers: Secret Wars', date: '2027-12-17', type: 'movie', phase: 6, main: true,  chrono: 899, era: 'modern', setIn: 'TBA' },
+
+    /* ───────── Announced after Secret Wars (dates can still move) ───────── */
+    { id: 'x_xmen28',    title: 'X-Men (title to come)', date: '2028-05-05', type: 'movie', phase: 7, main: false, chrono: 905, era: 'modern', setIn: 'TBA', note: 'Directed by Jake Schreier.' },
+    { id: 'x_gr28',      title: 'Ghost Rider', date: '2028-07-28', type: 'movie', phase: 7, main: false, chrono: 906, era: 'modern', setIn: 'TBA', note: 'Ryan Gosling stars; directed by Shawn Levy.' },
+    { id: 'x_mz_fk',     title: 'Marvel Zombies: The Fist of Khonshu', date: '2028', type: 'animation', phase: 7, main: false, chrono: 905, era: 'alt', setIn: 'Zombie universe', note: 'Special with Moon Knight; planned for around Halloween.' },
+    { id: 'x_bp3',       title: 'Black Panther 3 (working title)', date: '2028-12-15', type: 'movie', phase: 7, main: false, chrono: 907, era: 'modern', setIn: 'TBA', note: 'Directed by Ryan Coogler.' },
+    { id: 'x_mz_lg',     title: 'Marvel Zombies: The Last Guardian', date: '2029', type: 'animation', phase: 7, main: false, chrono: 906, era: 'alt', setIn: 'Zombie universe', note: 'Special; planned for around Halloween.' }
 ];
 
 /*

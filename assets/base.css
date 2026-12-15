@@ -1,84 +1,142 @@
-/* Shared by every page: design tokens (dark + light theme), site header/nav, footer. */
+/* Shared by every page: design tokens, site header/nav, footer.
+ *
+ * Each theme has its own palette, tuned for its background:
+ *   Dark  "Night":  blue-black surfaces, a warm gold accent and bright, soft hues.
+ *   Light "Paper":  cool white surfaces, a Marvel-crimson accent and deep, saturated hues.
+ * --gold is the accent in both (gold at night, crimson by day); --a2 is the second accent.
+ * Hues (--hue-*) feed the type colours, the universe colours, chart lanes and the phase
+ * colours, which follow the Infinity Stones: Phase 1 Space (blue), 2 Mind (yellow),
+ * 3 Reality (red), 4 Power (purple), 5 Time (green), 6 Soul (orange), 7 and later teal.
+ */
 :root {
     color-scheme: dark;
-    --bg:        #07070c;
-    --bg-rgb:    7,7,12;
-    --bg-2:      #0c0c14;
-    --surface:   #11111b;
-    --card:      #14141f;
-    --card-hov:  #1a1a28;
-    --panel:     #171724;
+    --bg:        #090a12;
+    --bg-rgb:    9,10,18;
+    --bg-2:      #0d0f19;
+    --surface:   #12141f;
+    --card:      #151826;
+    --card-hov:  #1b1f30;
+    --panel:     #181b2a;
     --ink:       255,255,255;   /* overlays and hairlines are rgba(var(--ink), a) */
     --border:    rgba(255,255,255,0.07);
-    --border-2:  rgba(255,255,255,0.12);
+    --border-2:  rgba(255,255,255,0.13);
     --heading:   #ffffff;
-    --glass:     rgba(7,7,12,0.82);
-    --gold:      #d4b05a;
-    --gold-rgb:  212,176,90;
-    --gold-2:    #f0d38a;
-    --gold-dim:  rgba(212,176,90,0.14);
-    --gold-glo:  rgba(212,176,90,0.32);
-    --on-gold:   #1a1406;
-    --red:       #e0484b;
-    --red-rgb:   224,72,75;
-    --red-2:     #ff7a6e;
-    --green:     #3fbf74;
-    --green-rgb: 63,191,116;
-    --green-dim: rgba(63,191,116,0.14);
-    --text:      #e4e4ef;
-    --text-2:    #a3a3b8;
-    --muted:     #6c6c84;
+    --glass:     rgba(9,10,18,0.82);
+    --gold:      #e6b24f;
+    --gold-rgb:  230,178,79;
+    --gold-2:    #f6d488;
+    --gold-deep: #b8862e;
+    --gold-dim:  rgba(230,178,79,0.13);
+    --gold-glo:  rgba(230,178,79,0.30);
+    --on-gold:   #1a1305;
+    --a2:        #ff6b6b;
+    --a2-deep:   #b3202b;
+    --red:       #ef4450;
+    --red-rgb:   239,68,80;
+    --red-2:     #ff7a73;
+    --soon:      #ff8a73;
+    --soon-rgb:  255,138,115;
+    --danger:    #ff7a73;
+    --green:     #44d083;
+    --green-rgb: 68,208,131;
+    --green-dim: rgba(68,208,131,0.13);
+    --text:      #e6e7f2;
+    --text-2:    #a6a9c0;
+    --muted:     #6e7290;
     --radius:    12px;
-    --shadow:    0 10px 30px rgba(0,0,0,0.45);
-    --glow-1:    rgba(212,176,90,0.10);
-    --glow-2:    rgba(224,72,75,0.06);
+    --shadow:    0 10px 30px rgba(0,0,0,0.5);
+    --glow-1:    rgba(230,178,79,0.09);
+    --glow-2:    rgba(102,140,255,0.07);
 
-    --c-movie:     #8fb0ff;
-    --c-series:    #c49bff;
-    --c-defenders: #ff8a8a;
-    --c-animation: #ffcb57;
-    --c-short:     #a9b1bd;
-    --c-special:   #5fd4c4;
+    --hue-red:    #ff6470;
+    --hue-orange: #ff9b4a;
+    --hue-yellow: #f5cf4e;
+    --hue-green:  #4fd98c;
+    --hue-teal:   #4fd6c8;
+    --hue-blue:   #66a3ff;
+    --hue-violet: #b48cff;
+    --hue-pink:   #ff6fb1;
+    --hue-slate:  #9ca6bd;
 }
 :root[data-theme="light"] {
     color-scheme: light;
-    --bg:        #f5f3ee;
-    --bg-rgb:    245,243,238;
-    --bg-2:      #efece5;
+    --bg:        #f4f5f9;
+    --bg-rgb:    244,245,249;
+    --bg-2:      #eceef4;
     --surface:   #ffffff;
     --card:      #ffffff;
-    --card-hov:  #fbfaf7;
+    --card-hov:  #f8f9fc;
     --panel:     #ffffff;
-    --ink:       24,22,40;
-    --border:    rgba(24,22,40,0.10);
-    --border-2:  rgba(24,22,40,0.18);
-    --heading:   #14121f;
-    --glass:     rgba(245,243,238,0.86);
-    --gold:      #96701c;
-    --gold-rgb:  150,112,28;
-    --gold-2:    #7a5a12;
-    --gold-dim:  rgba(150,112,28,0.12);
-    --gold-glo:  rgba(150,112,28,0.18);
+    --ink:       17,21,38;
+    --border:    rgba(17,21,38,0.10);
+    --border-2:  rgba(17,21,38,0.17);
+    --heading:   #0f1322;
+    --glass:     rgba(244,245,249,0.86);
+    --gold:      #c8102e;
+    --gold-rgb:  200,16,46;
+    --gold-2:    #a50d26;
+    --gold-deep: #8f0b21;
+    --gold-dim:  rgba(200,16,46,0.08);
+    --gold-glo:  rgba(200,16,46,0.16);
     --on-gold:   #ffffff;
-    --red:       #c8323a;
-    --red-rgb:   200,50,58;
-    --red-2:     #b8282f;
-    --green:     #1e8a4e;
-    --green-rgb: 30,138,78;
-    --green-dim: rgba(30,138,78,0.12);
-    --text:      #1f1d2b;
-    --text-2:    #545266;
-    --muted:     #7d7b8e;
-    --shadow:    0 10px 28px rgba(30,25,10,0.12);
-    --glow-1:    rgba(150,112,28,0.10);
-    --glow-2:    rgba(200,50,58,0.05);
+    --a2:        #3b6be0;
+    --a2-deep:   #1d3a91;
+    --red:       #c8102e;
+    --red-rgb:   200,16,46;
+    --red-2:     #b00f29;
+    --soon:      #b4530a;
+    --soon-rgb:  180,83,10;
+    --danger:    #c8102e;
+    --green:     #13804a;
+    --green-rgb: 19,128,74;
+    --green-dim: rgba(19,128,74,0.10);
+    --text:      #1b1f2e;
+    --text-2:    #4e5468;
+    --muted:     #7a8095;
+    --shadow:    0 10px 28px rgba(17,21,38,0.10);
+    --glow-1:    rgba(200,16,46,0.05);
+    --glow-2:    rgba(59,107,224,0.06);
 
-    --c-movie:     #2f5fd0;
-    --c-series:    #7b45cf;
-    --c-defenders: #c93636;
-    --c-animation: #a86f00;
-    --c-short:     #5d6573;
-    --c-special:   #0f8a7c;
+    --hue-red:    #c62f3a;
+    --hue-orange: #c05a10;
+    --hue-yellow: #9a7200;
+    --hue-green:  #15834f;
+    --hue-teal:   #0b7d78;
+    --hue-blue:   #2459cf;
+    --hue-violet: #6f3fd1;
+    --hue-pink:   #c2357a;
+    --hue-slate:  #5e6678;
+}
+:root {
+    /* Title types */
+    --c-movie:     var(--hue-blue);
+    --c-series:    var(--hue-violet);
+    --c-defenders: var(--hue-red);
+    --c-animation: var(--hue-yellow);
+    --c-short:     var(--hue-slate);
+    --c-special:   var(--hue-teal);
+    /* Phases (Infinity Stones) and eras */
+    --ph-0: var(--hue-slate);
+    --ph-1: var(--hue-blue);
+    --ph-2: var(--hue-yellow);
+    --ph-3: var(--hue-red);
+    --ph-4: var(--hue-violet);
+    --ph-5: var(--hue-green);
+    --ph-6: var(--hue-orange);
+    --ph-7: var(--hue-teal);
+    --era-past:     var(--hue-slate);
+    --era-rise:     var(--hue-blue);
+    --era-miracles: var(--hue-yellow);
+    --era-accords:  var(--hue-red);
+    --era-blip:     var(--hue-violet);
+    --era-modern:   var(--hue-green);
+    --era-alt:      var(--hue-pink);
+    /* Universes */
+    --u-mcu:    var(--gold);
+    --u-xmen:   var(--hue-yellow);
+    --u-spider: var(--hue-red);
+    --u-legacy: var(--hue-violet);
+    --u-tv:     var(--hue-teal);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

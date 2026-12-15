@@ -12,7 +12,7 @@
     function applyTheme(t) {
         root.setAttribute('data-theme', t);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', t === 'light' ? '#f5f3ee' : '#07070c');
+        if (meta) meta.setAttribute('content', t === 'light' ? '#f4f5f9' : '#090a12');
     }
     applyTheme(savedTheme());
 
@@ -36,16 +36,16 @@
     ];
     var groups = [
         { key: 'multiverse', label: 'Multiverse', icon: 'orbit', items: [
-            { key: 'links', href: 'connections.html', label: 'MCU Connections', sub: 'What the MCU needs from other universes', color: '#d4b05a' },
-            { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: '#f2c94c' },
-            { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Raimi, Amazing, Sony & Spider-Verse', color: '#ef5350' },
-            { key: 'legacy', href: 'classic-marvel.html', label: 'Classic Marvel', sub: 'Fantastic Four, Blade, Daredevil & more', color: '#b48cff' },
-            { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', sub: 'Agents of S.H.I.E.L.D., Agent Carter & more', color: '#5fd4c4' }
+            { key: 'links', href: 'connections.html', label: 'MCU Connections', sub: 'What the MCU needs from other universes', color: 'var(--u-mcu)' },
+            { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: 'var(--u-xmen)' },
+            { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Raimi, Amazing, Sony, Spider-Verse & cartoons', color: 'var(--u-spider)' },
+            { key: 'legacy', href: 'classic-marvel.html', label: 'Classic Marvel', sub: 'Fantastic Four, Blade, Daredevil & more', color: 'var(--u-legacy)' },
+            { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', sub: 'Agents of S.H.I.E.L.D., Agent Carter & more', color: 'var(--u-tv)' }
         ] },
         { key: 'charts', label: 'Charts', icon: 'chart', items: [
-            { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', sub: 'How the MCU stories lead into each other', color: '#d4b05a' },
-            { key: 'xtimeline', href: 'x-men-timeline.html', label: 'X-Men Timeline', sub: 'The Fox films by in-universe year', color: '#f2c94c' },
-            { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', sub: 'Five Spider-Man worlds and their crossovers', color: '#ef5350' }
+            { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', sub: 'The essential path, or how every story connects', color: 'var(--u-mcu)' },
+            { key: 'xtimeline', href: 'x-men-timeline.html', label: 'X-Men Timeline', sub: 'The Fox films in five steps, or by year', color: 'var(--u-xmen)' },
+            { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', sub: 'Five Spider-Man worlds and their crossovers', color: 'var(--u-spider)' }
         ] }
     ];
     function isCur(l) { return l.key === page || (l.also || []).indexOf(page) !== -1; }

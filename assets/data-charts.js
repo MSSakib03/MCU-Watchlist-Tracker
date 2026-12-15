@@ -4,7 +4,8 @@
  *
  *   lanes  Columns, left to right.
  *   rows   Rows, top to bottom (years for the timeline, release years for the flowcharts).
- *          { key, label, sub? }  sub is a small second line, such as the phase.
+ *          { key, label, sub?, phase? }  sub is a small second line, such as "Phase 2". A row
+ *          labelled with a phase, and the rows after it, take that phase's colour; phase sets it.
  *   nodes  { key, id, lane, row, label?, sub? }  id = a title id from data.js or
  *          data-extended.js (its title and watched mark come from there). key defaults to id;
  *          give a key when the same title appears twice.
@@ -15,6 +16,10 @@
  *          would run behind other cards.
  *   legend Optional labels that replace the default legend text, by edge kind.
  *   dense  Narrower columns for a chart with many lanes.
+ *   simple Optional simple version, shown with a Simple / Full chart switch:
+ *          { essential: true, intro, note? }  the MCU's essential titles, one column per phase;
+ *          { intro, cols: [{ label, sub, color, stops: [{ id, label?, sub? }] }], note? }.
+ *          {n} in intro becomes the number of titles.
  *   Cards in one cell are listed in the order given. An edge between two cards in the same
  *   column that would run through another card is drawn around it, along the column's edge.
  */
@@ -23,15 +28,20 @@ window.MCU_CHARTS = {
         title: 'MCU Flowchart',
         dense: true,
         legend: { story: 'Same hero or team continues', cross: 'Leads into another column' },
+        simple: {
+            essential: true,
+            intro: 'The essential path: {n} titles in release order, one column per phase. Watch these and you can follow the Avengers films.',
+            note: 'Phase colours follow the Infinity Stones: Space, Mind, Reality, Power, Time and Soul. The full chart adds every series and side story.'
+        },
         lanes: [
-            { key: 'street', label: 'Street level', sub: 'Netflix Defenders, Hawkeye & Born Again', color: '#ff8a8a' },
-            { key: 'heroes', label: 'New heroes', sub: 'Ant-Man, Wakanda & more', color: '#3fbf74' },
-            { key: 'spider', label: 'Spider-Man', sub: 'Tom Holland', color: '#ef5350' },
-            { key: 'cap', label: 'Captain America', sub: 'Steve, Sam, Bucky & the Thunderbolts', color: '#5b9bf0' },
-            { key: 'avengers', label: 'Avengers', sub: 'Iron Man, Hulk & the team-ups', color: '#d4b05a' },
-            { key: 'magic', label: 'Magic', sub: 'Doctor Strange, Wanda & Agatha', color: '#b48cff' },
-            { key: 'cosmic', label: 'Cosmic', sub: 'Guardians, Captain Marvel & the Fantastic Four', color: '#5fd4c4' },
-            { key: 'thor', label: 'Thor & Loki', sub: 'Asgard and the TVA', color: '#f0a35e' }
+            { key: 'street', label: 'Street level', sub: 'Netflix Defenders, Hawkeye & Born Again', color: 'var(--hue-slate)' },
+            { key: 'heroes', label: 'New heroes', sub: 'Ant-Man, Wakanda & more', color: 'var(--hue-green)' },
+            { key: 'spider', label: 'Spider-Man', sub: 'Tom Holland', color: 'var(--hue-red)' },
+            { key: 'cap', label: 'Captain America', sub: 'Steve, Sam, Bucky & the Thunderbolts', color: 'var(--hue-blue)' },
+            { key: 'avengers', label: 'Avengers', sub: 'Iron Man, Hulk & the team-ups', color: 'var(--hue-yellow)' },
+            { key: 'magic', label: 'Magic', sub: 'Doctor Strange, Wanda & Agatha', color: 'var(--hue-violet)' },
+            { key: 'cosmic', label: 'Cosmic', sub: 'Guardians, Captain Marvel & the Fantastic Four', color: 'var(--hue-teal)' },
+            { key: 'thor', label: 'Thor & Loki', sub: 'Asgard and the TVA', color: 'var(--hue-orange)' }
         ],
         rows: [
             { key: 'r2008', label: '2008', sub: 'Phase 1' }, { key: 'r2010', label: '2010' }, { key: 'r2011', label: '2011' },
@@ -39,7 +49,8 @@ window.MCU_CHARTS = {
             { key: 'r2015', label: '2015' }, { key: 'r2016', label: '2016', sub: 'Phase 3' }, { key: 'r2017', label: '2017' },
             { key: 'r2018', label: '2018' }, { key: 'r2019', label: '2019' }, { key: 'r2021', label: '2021', sub: 'Phase 4' },
             { key: 'r2022', label: '2022' }, { key: 'r2023', label: '2023', sub: 'Phase 5' }, { key: 'r2024', label: '2024' },
-            { key: 'r2025', label: '2025' }, { key: 'r2026', label: '2026', sub: 'Phase 6' }, { key: 'r2027', label: '2027' }
+            { key: 'r2025', label: '2025' }, { key: 'r2026', label: '2026', sub: 'Phase 6' }, { key: 'r2027', label: '2027' },
+            { key: 'r2028', label: '2028', sub: 'Announced', phase: 7 }
         ],
         nodes: [
             { id: 'm2', lane: 'avengers', row: 'r2008' },
@@ -114,7 +125,10 @@ window.MCU_CHARTS = {
             { id: 's_vision', lane: 'magic', row: 'r2026', sub: 'Vision, after WandaVision' },
             { id: 'm26_dd', lane: 'avengers', row: 'r2026' },
             { id: 'x_dd3', lane: 'street', row: 'r2027' },
-            { id: 'm27_sw', lane: 'avengers', row: 'r2027' }
+            { id: 'm27_sw', lane: 'avengers', row: 'r2027' },
+            { id: 'x_xmen28', lane: 'heroes', row: 'r2028', label: 'X-Men' },
+            { id: 'x_bp3', lane: 'heroes', row: 'r2028', label: 'Black Panther 3' },
+            { id: 'x_gr28', lane: 'magic', row: 'r2028' }
         ],
         edges: [
             // Avengers: the team-ups, and the solo stories that feed them
@@ -140,15 +154,15 @@ window.MCU_CHARTS = {
             ['m6', 'o2', 'story'], ['o2', 'c58', 'story'], ['c58', 'o_gotg3', 'story'],
             ['o_capmar', 'o_marvels', 'story'], ['s_msmarvel', 'o_marvels', 'story'], ['o_capmar', 's_secret', 'story'],
             // New heroes
-            ['m8', 'o3', 'story'], ['o3', 'm21_ant3', 'story'], ['m13', 'o_bp2', 'story'], ['o_bp2', 'c74', 'story'],
+            ['m8', 'o3', 'story'], ['o3', 'm21_ant3', 'story'], ['m13', 'o_bp2', 'story'], ['o_bp2', 'c74', 'story'], ['o_bp2', 'x_bp3', 'story'],
             // Street level
             ['c16', 'c20', 'story'], ['c20', 'c24', 'story'], ['c23', 'c24', 'story'], ['c24', 'c32', 'story'],
             ['c32', 's_daredevil', 'story'], ['s_hawkeye', 's_echo', 'story'], ['s_echo', 's_daredevil', 'story'],
             ['s_daredevil', 's_dd2', 'story'], ['s_dd2', 'x_punisher', 'story'], ['s_dd2', 'x_dd3', 'story']
         ],
         notes: [
-            'Each column follows one group of heroes, by release year. The gold lines show where one column leads into another, and the team-up films in the middle are where the columns meet.',
-            'Essential titles have a gold glow. Cards with a dashed edge are not out yet.',
+            'Each column follows one group of heroes, by release year. The thick accent-coloured lines show where one column leads into another, and the team-up films in the middle are where the columns meet.',
+            'Essential titles have a glowing edge. Cards with a dashed edge are not out yet.',
             'Animation and the One-Shots are left off to keep the chart readable. You can track them in the Watchlist under “Complete MCU”.',
             'Crossovers with other Marvel universes are on the X-Men Timeline, the Spider-Man Flowchart and MCU Connections.'
         ]
@@ -156,11 +170,28 @@ window.MCU_CHARTS = {
 
     xmen: {
         title: 'X-Men Timeline',
+        simple: {
+            intro: 'The Fox X-Men films in five steps, {n} titles in all. Read each column top to bottom.',
+            cols: [
+                { label: 'Where it starts', sub: 'Young Charles, Erik and Logan', color: 'var(--hue-slate)', stops: [
+                    { id: 'xm_fc', sub: 'set in 1962' }, { id: 'xm_wolv1', sub: 'Logan’s past' }] },
+                { label: 'Original timeline', sub: 'The first X-Men cast', color: 'var(--hue-yellow)', stops: [
+                    { id: 'xm_x1' }, { id: 'xm_x2' }, { id: 'xm_x3' }, { id: 'xm_wolv2' },
+                    { id: 'xm_dofp', sub: 'Logan changes 1973' }] },
+                { label: 'Changed timeline', sub: 'After Days of Future Past', color: 'var(--hue-blue)', stops: [
+                    { id: 'xm_apoc' }, { id: 'xm_dp' }] },
+                { label: 'Wade and Logan', sub: 'Their own stories', color: 'var(--hue-red)', stops: [
+                    { id: 'xm_dp1' }, { id: 'xm_dp2' }, { id: 'xm_logan', sub: 'set in 2029' }] },
+                { label: 'Into the MCU', sub: 'Where the X-Men cross over', color: 'var(--u-mcu)', stops: [
+                    { id: 'm23_dw' }, { id: 'm26_dd' }] }
+            ],
+            note: 'The New Mutants, the animated shows, Legion and The Gifted stand on their own, so they are left out.'
+        },
         lanes: [
-            { key: 'past', label: 'Shared past', sub: 'Before the timeline splits', color: '#9aa6bd' },
-            { key: 'orig', label: 'Original timeline', sub: 'Erased in Days of Future Past', color: '#f2c94c' },
-            { key: 'new', label: 'Changed timeline', sub: 'After Wolverine changes 1973', color: '#5b9bf0' },
-            { key: 'mcu', label: 'MCU', sub: 'Where the X-Men cross over', color: '#d4b05a' }
+            { key: 'past', label: 'Shared past', sub: 'Before the timeline splits', color: 'var(--hue-slate)' },
+            { key: 'orig', label: 'Original timeline', sub: 'Erased in Days of Future Past', color: 'var(--hue-yellow)' },
+            { key: 'new', label: 'Changed timeline', sub: 'After Wolverine changes 1973', color: 'var(--hue-blue)' },
+            { key: 'mcu', label: 'MCU', sub: 'Where the X-Men cross over', color: 'var(--u-mcu)' }
         ],
         rows: [
             { key: 'y1962', label: '1962' },
@@ -219,11 +250,11 @@ window.MCU_CHARTS = {
     spider: {
         title: 'Spider-Man Flowchart',
         lanes: [
-            { key: 'raimi', label: 'Sam Raimi', sub: 'Tobey Maguire', color: '#e0484b' },
-            { key: 'webb', label: 'The Amazing', sub: 'Andrew Garfield', color: '#5b9bf0' },
-            { key: 'mcu', label: 'MCU', sub: 'Tom Holland', color: '#d4b05a' },
-            { key: 'sony', label: "Sony's universe", sub: 'Venom and friends', color: '#a07bff' },
-            { key: 'verse', label: 'Spider-Verse', sub: 'Animated', color: '#ff5fa2' }
+            { key: 'raimi', label: 'Sam Raimi', sub: 'Tobey Maguire', color: 'var(--hue-red)' },
+            { key: 'webb', label: 'The Amazing', sub: 'Andrew Garfield', color: 'var(--hue-blue)' },
+            { key: 'mcu', label: 'MCU', sub: 'Tom Holland', color: 'var(--u-mcu)' },
+            { key: 'sony', label: "Sony's universe", sub: 'Venom and friends', color: 'var(--hue-violet)' },
+            { key: 'verse', label: 'Spider-Verse', sub: 'Animated', color: 'var(--hue-pink)' }
         ],
         rows: [
             { key: 'r2002', label: '2002' }, { key: 'r2004', label: '2004' }, { key: 'r2007', label: '2007' },

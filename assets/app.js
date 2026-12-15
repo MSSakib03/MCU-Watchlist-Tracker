@@ -25,19 +25,24 @@
         { key: 'film', label: 'Films', types: ['movie'] },
         { key: 'series', label: 'Disney+ series', types: ['series'], tip: 'Live-action series, including Daredevil: Born Again' },
         { key: 'defenders', label: 'Defenders Saga', types: ['defenders'], tip: 'The Netflix shows (2015 – 2019). Marvel counts them in the MCU, and Daredevil: Born Again continues them.' },
-        { key: 'animation', label: 'Animation', types: ['animation'] },
+        { key: 'animation', label: 'Animation', types: ['animation'], tip: 'Animated series set in the main MCU timeline, like I Am Groot and Eyes of Wakanda' },
+        { key: 'worlds', label: 'What If & other worlds', types: [], tip: 'What If...?, Marvel Zombies and Your Friendly Neighborhood Spider-Man: Marvel Studios animation set in other universes. Watch any time.' },
         { key: 'extras', label: 'One-Shots & specials', types: ['short', 'special'] }
     ];
     var PART_OF = {};
     MCU_PARTS.forEach(function (p) { p.types.forEach(function (ty) { PART_OF[ty] = p.key; }); });
-    function srcOf(t) { return isMcu(t) ? 'mcu:' + (PART_OF[t.type] || 'film') : t.universe + ':' + t.group; }
+    // MCU titles set in another universe (era "alt") have a part of their own.
+    function srcOf(t) {
+        if (!isMcu(t)) return t.universe + ':' + t.group;
+        return t.era === 'alt' ? 'mcu:worlds' : 'mcu:' + (PART_OF[t.type] || 'film');
+    }
     var MCU_ALL = MCU_PARTS.map(function (p) { return 'mcu:' + p.key; });
     var SOURCES = MCU_ALL.slice();
     UKEYS.forEach(function (u) {
         if (u === 'mcu') return;
         (UNIVERSES[u].groups || []).forEach(function (g) { SOURCES.push(u + ':' + g.key); });
     });
-    function uniSources(u) { return (UNIVERSES[u].groups || []).map(function (g) { return u + ':' + g.key; }); }
+    function uniSources(u) { return u === 'mcu' ? MCU_ALL.slice() : (UNIVERSES[u].groups || []).map(function (g) { return u + ':' + g.key; }); }
     var PRESETS = [
         { key: 'movies', label: 'Movies only', src: ['mcu:film'], tip: 'Every MCU film, nothing else' },
         { key: 'main', label: 'Movies + Series', src: ['mcu:film', 'mcu:series'], tip: 'MCU films and live-action Disney+ series' },
@@ -212,7 +217,7 @@
     var firstRun = false;
     function cleanSources(list) { return SOURCES.filter(function (s) { return list.indexOf(s) !== -1; }); }
     function readJSON(k) { try { return JSON.parse(store.get(k)); } catch (e) { return null; } }
-    function saveSources(src, linked) { store.set(SRC_KEY, JSON.stringify({ src: src, linked: !!linked })); }
+    function saveSources(src, linked) { store.set(SRC_KEY, JSON.stringify({ v: 2, src: src, linked: !!linked })); }
     if (view.picker) {
         var savedSrc = readJSON(SRC_KEY);
         if (!savedSrc || !Array.isArray(savedSrc.src)) {
@@ -224,11 +229,18 @@
                 if (!Array.isArray(list) && Array.isArray(uni)) list = SOURCES.filter(function (s) { return uni.indexOf(s.split(':')[0]) !== -1 || (s.indexOf('mcu:') === 0 && uni.indexOf('mcu') !== -1); });
                 if (!Array.isArray(list)) return false;
                 if (list.indexOf('mcu') !== -1) list = list.concat(MCU_ALL);
+                if (list.indexOf('mcu:animation') !== -1) list = list.concat('mcu:worlds');
                 savedSrc = { src: cleanSources(list), linked: !!readJSON('mcu-ui-' + v + '-linkedOnly') };
                 return true;
             });
             if (savedSrc && savedSrc.src.length) saveSources(savedSrc.src, savedSrc.linked);
             else { savedSrc = null; firstRun = true; }
+        }
+        // Version 1 kept What If, Marvel Zombies and Your Friendly Neighborhood Spider-Man
+        // under Animation. Whoever showed Animation keeps seeing them.
+        if (savedSrc && !savedSrc.v && savedSrc.src.indexOf('mcu:animation') !== -1 && savedSrc.src.indexOf('mcu:worlds') === -1) {
+            savedSrc.src = savedSrc.src.concat('mcu:worlds');
+            saveSources(cleanSources(savedSrc.src), savedSrc.linked);
         }
         if (savedSrc) {
             var cleaned = cleanSources(savedSrc.src);
@@ -343,18 +355,18 @@
     function text(tag, cls, str) { var e = el(tag, cls); e.textContent = str; return e; }
 
     /* ── Render shell ─────────────────────────────────────── */
-    // One compact panel: two progress bars, then Up next and Next release.
+    // One compact panel: two progress bars, then Up next. Upcoming titles carry their own
+    // countdown badge in the list, so the panel has no separate "next release" cell.
     var mainLabel = universeKey ? 'Needed for the MCU' : mixed ? 'Essential & needed' : 'Essential';
     var dash = el('section', 'dash');
     dash.setAttribute('aria-label', 'Progress');
     dash.innerHTML =
         '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k gold">' + mainLabel + '</span><span class="dash-v" id="pv-main"></span></div>' +
             '<div class="bar" role="progressbar" aria-label="' + mainLabel + ' progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="dash-s" id="ps-main"></div></div>' +
-        '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k red">Everything here</span><span class="dash-v" id="pv-all"></span></div>' +
-            '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill red"></div></div><div class="dash-s" id="ps-all"></div></div>' +
+        '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k a2">Everything here</span><span class="dash-v" id="pv-all"></span></div>' +
+            '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill a2"></div></div><div class="dash-s" id="ps-all"></div></div>' +
         '<div class="dash-cell next"><div class="ic">' + svg('play') + '</div><div class="txt"><div class="dash-k">Up next</div><button class="v" type="button" id="next-title" title="Jump to this title"></button><div class="dash-s" id="next-sub"></div></div>' +
-            '<button class="mini-btn primary" id="next-btn" type="button">' + svg('check') + '<span>Watched</span></button></div>' +
-        '<div class="dash-cell soon"><div class="ic">' + svg('clock') + '</div><div class="txt"><div class="dash-k">Next release</div><div class="v" id="soon-title"></div><div class="dash-s" id="soon-sub"></div></div></div>';
+            '<button class="mini-btn primary" id="next-btn" type="button">' + svg('check') + '<span>Watched</span></button></div>';
 
     var toolbar = el('div', 'toolbar');
     toolbar.setAttribute('role', 'search');
@@ -414,7 +426,7 @@
             '<div class="sp-top"><b>What to show</b><button class="sp-x" type="button" aria-label="Close">' + svg('x') + '</button></div>' +
             '<div class="sp-scroll">' +
                 '<div class="sp-k">Quick picks</div><div class="sp-presets"></div>' +
-                '<div class="sp-k">MCU</div><div class="sp-mcu"></div>' +
+                '<div class="sp-k">MCU</div><div class="sp-urow sp-mcu-row"><label class="sp-check sp-master"><input type="checkbox" data-uni="mcu"><span class="sp-name">Whole MCU</span><span class="sp-n">' + countFor(MCU_ALL, false) + '</span></label><div class="sp-mcu"></div></div>' +
                 '<div class="sp-k">Multiverse <a href="connections.html">What does the MCU need? →</a></div><div class="sp-uni"></div>' +
                 '<label class="sp-switch"><input type="checkbox" id="sp-linked"><span class="sw" aria-hidden="true"></span><span>Only titles from other universes that link to the MCU</span></label>' +
             '</div>' +
@@ -574,6 +586,7 @@
         }
         var sec = el('section', 'section');
         sec.dataset.group = g.key;
+        sec.style.setProperty('--pc', groupColor(g.key));
         if (collapsed[g.key]) sec.classList.add('collapsed');
         var head = el('div', 'section-head');
         var tog = el('button', 'section-toggle');
@@ -612,6 +625,14 @@
         sections.push(g);
     });
 
+    // Each phase and era has its own colour (see base.css); sections of another universe
+    // take that universe's colour.
+    function groupColor(k) {
+        if (view.group === 'phase') return 'var(--ph-' + (PHASES[k] || k === 0 ? k : 0) + ')';
+        if (view.group === 'era') return ERAS[k] ? 'var(--era-' + k + ')' : UNIVERSES[String(k).split('-')[1]].color;
+        return UNIVERSES[universeKey].color || 'var(--gold)';
+    }
+
     function buildRow(t, num) {
         var row = el('article', 'movie-row' + (t.main ? '' : ' is-optional'));
         row.dataset.id = t.id;
@@ -636,7 +657,12 @@
         meta.appendChild(text('span', 'when', fmtDate(t)));
         if (viewKey === 'chrono') {
             if (t.setIn) { meta.appendChild(el('span', 'sep')); meta.appendChild(text('span', 'set', 'Set: ' + t.setIn)); }
-            if (isMcu(t)) { meta.appendChild(el('span', 'sep')); meta.appendChild(text('span', 'phase', 'Phase ' + t.phase)); }
+            if (isMcu(t)) {
+                meta.appendChild(el('span', 'sep'));
+                var ph = text('span', 'phase', PHASES[t.phase] && t.phase > 6 ? 'After Secret Wars' : 'Phase ' + t.phase);
+                ph.style.color = 'var(--ph-' + t.phase + ')';
+                meta.appendChild(ph);
+            }
         }
         body.appendChild(meta);
         if (t.note) body.appendChild(text('p', 'row-note', t.note));
@@ -771,7 +797,6 @@
 
         var foot = document.getElementById('total-count');
         if (foot) foot.textContent = String(items.length);
-        countdown();
     }
 
     // Marks (or unmarks) only the released titles currently shown in the section, so the
@@ -793,18 +818,6 @@
             refresh();
             toast('Undone');
         });
-    }
-
-    /* ── Next release countdown (titles in this view) ─────── */
-    function countdown() {
-        var future = items.filter(function (t) { return !t._released; })
-            .sort(function (a, b) { return sortTime(a) - sortTime(b); });
-        var st = document.getElementById('soon-title'), ss = document.getElementById('soon-sub');
-        if (!future.length) { st.textContent = 'Nothing announced'; ss.textContent = 'Every listed title is out.'; return; }
-        var f = future[0];
-        st.textContent = f.title;
-        var d = parseDate(f.date).d ? daysUntil(f) : null;
-        ss.textContent = fmtDate(f) + (d != null ? (d <= 0 ? ' · Out today!' : d === 1 ? ' · Tomorrow!' : ' · in ' + d + ' days') : '');
     }
 
     // Release state and countdowns are worked out for the day the page was opened. If the
