@@ -5,7 +5,7 @@
     var page = mount.getAttribute('data-page');
 
     var links = [
-        { key: 'home', href: 'index.html', label: 'Main Storyline',
+        { key: 'home', href: 'index.html', label: 'Movies + Series',
           icon: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>' },
         { key: 'movies', href: 'movies-only.html', label: 'Movies Only',
           icon: '<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 9h5M2 15h5M17 9h5M17 15h5"/>' },
