@@ -31,7 +31,8 @@
         down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
         up: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
         x: '<path d="M6 6l12 12M18 6 6 18"/>',
-        eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>'
+        eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>',
+        person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
     };
 
     /* ── Spoiler-free mode ──────────────────────────────────── */
@@ -219,9 +220,55 @@
         N.groups.forEach(function (g) { g.items.forEach(function (l) { if (l.href) out.push({ label: l.label, sub: l.sub, href: l.href, color: l.color }); }); });
         return out;
     }
+    /* Characters (data-characters.js): a search for "thor" or "tony stark" finds the character,
+       which opens a list filtered to them, and the titles they are in. */
+    var CH = null;
+    function chars() {
+        if (CH) return CH;
+        var C = window.MCU_CHARACTERS || {}, D = data();
+        CH = Object.keys(C).map(function (k) {
+            var c = C[k], us = {};
+            c.lead.forEach(function (id) { if (D.byId[id]) us[uni(D.byId[id])] = 1; });
+            var only = Object.keys(us);
+            return {
+                key: k, c: c, short: c.label.replace(/ \(.*\)$/, ''),
+                names: [c.label].concat(c.names || []).map(norm),
+                lead: c.lead, small: c.small || [],
+                // A character whose main parts are all in one other universe opens that universe's page.
+                page: only.length === 1 && only[0] !== 'mcu' ? ((D.U[only[0]] || {}).page || 'index.html').split('?')[0] : null
+            };
+        });
+        return CH;
+    }
+    // A small part (a cameo, a credits scene) can give a story away, so in spoiler-free mode it
+    // counts only once that title is watched.
+    function charTitles(ch) {
+        return ch.lead.concat(ch.small.filter(function (id) { return !spoilOn || watched(id); }));
+    }
+    function charPage(ch) {
+        if (ch.page) return ch.page;
+        var here = (document.getElementById('app') || {}).dataset || {};
+        return here.view === 'chrono' ? 'chronological.html' : 'index.html';
+    }
+    function findChars(words, whole) {
+        if (whole.replace(/ /g, '').length < 2) return [];
+        var out = [];
+        chars().forEach(function (ch) {
+            var best = 9;
+            ch.names.forEach(function (n) {
+                var ws = n.split(' ');
+                var ok = words.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); });
+                if (!ok) return;
+                best = Math.min(best, n === whole ? 0 : n.indexOf(whole) === 0 ? 1 : 2);
+            });
+            if (best < 9) out.push({ ch: ch, score: best + (ch.names[0] === whole || ch.names[0].indexOf(whole) === 0 ? 0 : 0.5) });
+        });
+        out.sort(function (a, b) { return a.score - b.score; });
+        return out.slice(0, 4);
+    }
     function find(q) {
         var words = norm(q).split(' ').filter(Boolean);
-        if (!words.length) return { pages: pages(), titles: [] };
+        if (!words.length) return { pages: pages(), titles: [], chars: [] };
         var pg = pages().filter(function (p) {
             var h = norm(p.label + ' ' + p.sub);
             return words.every(function (w) { return h.indexOf(w) !== -1; });
@@ -243,8 +290,27 @@
             if (uni(e.t) !== 'mcu') score += 0.5;
             res.push({ e: e, score: score, note: inMore });
         });
+        // Titles the matched characters are in come after titles that match by name.
+        var cs = findChars(words, whole), seen = {};
+        res.forEach(function (x) { seen[x.e.t.id] = x; });
+        var byId = {};
+        index().forEach(function (e) { byId[e.t.id] = e; });
+        cs.slice(0, 2).forEach(function (m) {
+            charTitles(m.ch).forEach(function (id) {
+                var e = byId[id];
+                if (!e) return;
+                var small = m.ch.lead.indexOf(id) === -1;
+                // "Thor" needs no "with Thor"; "The Avengers" does.
+                var via = e.title.indexOf(norm(m.ch.short)) !== -1 ? '' : m.ch.short + (small ? ', a small part' : '');
+                var score = 5 + (small ? 1 : 0) + (uni(e.t) !== 'mcu' ? 0.5 : 0) + m.score / 10;
+                var had = seen[id];
+                if (had) { if (had.score > score) { had.score = score; had.note = false; } if (!had.via) had.via = via; return; }
+                seen[id] = { e: e, score: score, via: via };
+                res.push(seen[id]);
+            });
+        });
         res.sort(function (a, b) { return a.score - b.score || String(a.e.t.date).localeCompare(String(b.e.t.date)); });
-        return { pages: pg.slice(0, 4), titles: res.slice(0, 40) };
+        return { pages: pg.slice(0, 4), titles: res.slice(0, 40), chars: cs };
     }
 
     var sx = null, sxInput, sxList, sxItems = [], sxActive = -1;
@@ -252,7 +318,7 @@
         sx = modal('sx-search', 'Search the site');
         sx.box.innerHTML =
             '<div class="sx-bar">' + svg(I.search) +
-                '<input type="search" id="sx-q" placeholder="Search every title and page" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sx-list" aria-autocomplete="list">' +
+                '<input type="search" id="sx-q" placeholder="Search titles, characters and pages" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sx-list" aria-autocomplete="list">' +
                 '<button type="button" class="sx-x" aria-label="Close search">' + svg(I.x) + '</button>' +
             '</div>' +
             '<div class="sx-list" id="sx-list" role="listbox" aria-label="Results"></div>' +
@@ -315,20 +381,28 @@
                     '<span class="sx-ic">' + svg(I.page) + '</span><span class="sx-tx"><b>' + esc(p.label) + '</b><small>' + esc(p.sub) + '</small></span></button></div>';
             });
         }
+        if (r.chars.length) {
+            html += '<div class="sx-sec">Characters</div>';
+            r.chars.forEach(function (m) {
+                var ch = m.ch, n2 = charTitles(ch).filter(function (id) { return D.byId[id]; }).length;
+                html += '<div class="sx-row"><button type="button" class="sx-item char" id="sx-i' + (n++) + '" role="option" data-href="' + esc(charPage(ch) + '#c=' + ch.key) + '" style="--u:var(--gold)">' +
+                    '<span class="sx-ic">' + svg(I.person) + '</span><span class="sx-tx"><b>' + esc(ch.c.label) + '</b><small>In ' + n2 + ' title' + (n2 === 1 ? '' : 's') + ' · show only these in the list</small></span></button></div>';
+            });
+        }
         if (r.titles.length) {
             html += '<div class="sx-sec">Titles</div>';
             r.titles.forEach(function (x) {
                 var t = x.e.t, U = D.U[uni(t)] || {}, out = isOut(t), w = out && watched(t.id);
                 html += '<div class="sx-row' + (w ? ' done' : '') + '">' +
                     '<button type="button" class="sx-item" id="sx-i' + (n++) + '" role="option" data-href="' + esc(pageOf(t) + '#t=' + t.id) + '" style="--u:' + (U.color || 'var(--u-mcu)') + '">' +
-                        '<span class="sx-dot"></span><span class="sx-tx"><b>' + esc(t.title) + '</b><small>' + esc(metaOf(t)) + (x.note ? ' · <i>found in its note</i>' : '') + '</small></span></button>' +
+                        '<span class="sx-dot"></span><span class="sx-tx"><b>' + esc(t.title) + '</b><small>' + esc(metaOf(t)) + (x.note ? ' · <i>found in its note</i>' : x.via ? ' · <i>with ' + esc(x.via) + '</i>' : '') + '</small></span></button>' +
                     (out
                         ? '<button type="button" class="sx-wt" data-id="' + esc(t.id) + '" aria-pressed="' + w + '" aria-label="Watched: ' + esc(t.title) + '" title="' + (w ? 'Watched' : 'Mark as watched') + '">' + svg(I.check) + '</button>'
                         : '<span class="sx-soon">Not out</span>') +
                 '</div>';
             });
         }
-        if (!n) html = '<p class="sx-none">Nothing matches “' + esc(q.trim()) + '”. Try part of a title, a year or a universe.</p>';
+        if (!n) html = '<p class="sx-none">Nothing matches “' + esc(q.trim()) + '”. Try part of a title, a character, a year or a universe.</p>';
         sxList.innerHTML = html;
         sxItems = Array.prototype.slice.call(sxList.querySelectorAll('.sx-item'));
         sxActive = -1;
@@ -348,6 +422,8 @@
         if (!put(PREFIX + id + '-wt', on ? 'true' : null)) { toast('This browser is not saving marks.'); return; }
         // Watching a skipped title takes it off the skipped list, as in the lists.
         if (on) put(PREFIX + id + '-sk', null);
+        // A whole-title mark replaces any episode ticks (see data-episodes.js).
+        put(PREFIX + id + '-ep', null);
         paintChecks();
         try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { id: id, on: on, from: 'search' } })); } catch (e) { /* old browser */ }
     }
@@ -370,13 +446,20 @@
     /* ── Settings: spoilers, backup and restore ───────────────── */
     var st = null;
     function counts(marks) {
-        var c = { wt: 0, dl: 0, sk: 0 };
-        Object.keys(marks).forEach(function (k) { var m = /-(wt|dl|sk)$/.exec(k); if (m) c[m[1]]++; });
+        var c = { wt: 0, dl: 0, sk: 0, ep: 0 };
+        Object.keys(marks).forEach(function (k) { var m = /-(wt|dl|sk|ep)$/.exec(k); if (m) c[m[1]]++; });
         return c;
     }
+    // A mark is "true"; an episode mark (-ep) is a string of 0s and 1s, one per episode.
+    var EP_RE = /^[01]{1,400}$/;
     function myMarks() {
         var out = {};
-        allKeys().forEach(function (k) { if (k.indexOf(PREFIX) === 0 && get(k) === 'true') out[k.slice(PREFIX.length)] = true; });
+        allKeys().forEach(function (k) {
+            if (k.indexOf(PREFIX) !== 0) return;
+            var v = get(k);
+            if (v === 'true') out[k.slice(PREFIX.length)] = true;
+            else if (/-ep$/.test(k) && EP_RE.test(v || '') && v.indexOf('1') !== -1) out[k.slice(PREFIX.length)] = v;
+        });
         return out;
     }
     // Everything else the site keeps: theme, what the lists show, filters, open sections...
@@ -395,6 +478,7 @@
         var bits = [c.wt + ' watched'];
         if (c.dl) bits.push(c.dl + ' downloaded');
         if (c.sk) bits.push(c.sk + ' skipped');
+        if (c.ep) bits.push(c.ep + ' series part-watched');
         return bits.join(', ');
     }
     function backup() {
@@ -418,9 +502,16 @@
         var old = !(json.app === 'mcu-watchlist-tracker' && json.version >= 2);
         var known = data().byId, legacy = window.MCU_LEGACY_IDS || {}, marks = {}, entries = 0, unknown = 0;
         Object.keys(prog).forEach(function (k) {
-            var m = /^(?:mcu-global-)?(.+)-(dl|wt|sk)$/.exec(k);
+            var m = /^(?:mcu-global-)?(.+)-(dl|wt|sk|ep)$/.exec(k);
             if (!m) return;
             entries++;
+            if (m[2] === 'ep') {
+                // Episode ticks: kept as they are, for a title this site still lists.
+                var v = prog[k];
+                if (typeof v !== 'string' || !EP_RE.test(v) || v.indexOf('1') === -1) return;
+                if (known[m[1]]) marks[m[1] + '-ep'] = v; else unknown++;
+                return;
+            }
             if (!(prog[k] === true || prog[k] === 'true')) return;
             var list = known[m[1]] ? [m[1]] : old && legacy[m[1]] ? legacy[m[1]] : [];
             if (!list.length) { unknown++; return; }
@@ -444,7 +535,7 @@
         }
         Object.keys(b.marks).forEach(function (k) {
             if (!replace && before[k]) return;
-            ok = put(PREFIX + k, 'true') && ok;
+            ok = put(PREFIX + k, b.marks[k] === true ? 'true' : b.marks[k]) && ok;
             added++;
         });
         if (!ok) { toast('This browser would not save the backup.'); return; }
