@@ -124,7 +124,8 @@
 /* ── Simple / Full chart switch ── */
 .chart-top { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 16px; }
 .chart-top .chart-progress { margin: 0; }
-.chart-top:has(> .chart-progress[hidden]:only-child) { display: none; }
+.chart-top:not(:has(> :not([hidden]))) { display: none; }
+.chart-top .dl-wrap { margin-left: auto; }
 .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
 .seg button {
     padding: 6px 14px; border-radius: 7px; border: 0; background: none; cursor: pointer;

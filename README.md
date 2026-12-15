@@ -129,6 +129,8 @@ Add any of them to the Watchlist or Story Order under **Showing**. On the Watchl
 * **🗂️ All the worlds:** Under the Multiverse Map, every world is listed by how it meets the MCU, with its progress and the films where it meets the MCU, which you can mark watched right there.
 * **🔗 MCU connections:** Each related title says whether the MCU needs it, links to it, or can skip it, and why. The Connections page groups them by the MCU title they lead into.
 * **📈 Charts:** The MCU flowchart, an X-Men timeline by in-universe year and a Spider-Man flowchart across all five Spider-Man worlds. You can mark titles watched right on each chart, and essential titles glow.
+* **🎯 Pick several lines at once:** On every line map, tap as many lines in the legend as you like to light them up together, and *Show all* brings the rest back. The Multiverse Map's link filters and the Connections page's universe chips work the same way.
+* **⬇️ Download:** Every line map, the Multiverse Map and each chart (line, steps or full chart) has a *Download* button that saves the view as you see it, with the lines you picked, your watched marks and the current theme. *SVG* stays sharp at any size and opens in a browser or a design app, with the fonts built in; *PNG* is an image for sharing.
 * **🪜 Line, steps or full chart:** Each chart can also be read as a line map (the MCU flowchart as one route with its branches, the X-Men films as two timelines by story year, the Spider-Man worlds side by side), and the MCU flowchart and the X-Men timeline as a few simple steps. One switch flips between them and is remembered.
 * **🌗 Two palettes:** *Night* (near-black with Marvel red) and *Paper* (a warm off-white page with crisp white cards and Marvel red; watched rows stay readable instead of fading), each tuned for its own mode. Colours have fixed jobs: red is the brand and *Essential*, green is *watched*, amber is *everything here*, orange is *coming soon*, and the fourteen line hues are used only for data. Pages, cards and panels sit on three clearly separate levels with borders and soft shadows, and every text colour passes the WCAG 4.5:1 contrast check in both modes. It follows your device by default; the button in the header switches it and remembers your choice.
 * **💎 Phase colours:** Each phase has its own colour, taken from the Infinity Stones (Phase 1 Space blue, 2 Mind yellow, 3 Reality red, 4 Power purple, 5 Time green, 6 Soul orange). The same colours mark the phase headings, the Story Order rows and the flowchart.
@@ -169,6 +171,7 @@ assets/data-runtime.js  running time of every title, in minutes
 assets/data-charts.js lanes, rows and links for the three charts, and the multiverse map
 assets/data-lines.js  the line maps: lines, branches, joins, crossovers and time jumps
 assets/lines.js       draws the line maps (Multiverse, MCU, Marvel TV and Classic Marvel Timelines, the charts' Line view)
+assets/export.js      saves a map or chart as an SVG or PNG file
 assets/app.js         tracker logic (rendering, progress, filters, Showing menu, backup)
 assets/extras.js      Connections page, the charts and the multiverse map
 assets/nav.js         shared site header and light/dark theme

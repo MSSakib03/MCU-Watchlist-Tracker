@@ -343,14 +343,21 @@
         var chips = el('div', 'mv-filter');
         chips.setAttribute('role', 'group');
         chips.setAttribute('aria-label', 'Show worlds');
-        var filter = 'all';
+        // Kinds of link to show; none picked means all. Several can be picked at once.
+        var filter = {};
+        function pickedF(k) { var any = Object.keys(filter).length > 0; return k === 'all' ? !any : !!filter[k]; }
         [['all', 'All worlds'], ['crossover', 'Crossovers'], ['nod', 'Cameos & nods'], ['branch', 'MCU branches'], ['apart', 'No link']].forEach(function (f) {
             if (f[0] !== 'all' && !items.some(function (x) { return x.kind === f[0]; })) return;
             var b = el('button', 'mv-chip ' + f[0], '<i></i>' + f[1]);
             b.type = 'button';
             b.dataset.f = f[0];
-            b.setAttribute('aria-pressed', String(f[0] === filter));
-            b.addEventListener('click', function () { filter = f[0]; applyFilter(); });
+            b.setAttribute('aria-pressed', String(pickedF(f[0])));
+            b.addEventListener('click', function () {
+                if (f[0] === 'all') filter = {};
+                else if (filter[f[0]]) delete filter[f[0]];
+                else filter[f[0]] = true;
+                applyFilter();
+            });
             chips.appendChild(b);
         });
         bar.appendChild(chips);
@@ -377,6 +384,11 @@
         resetBtn.title = 'Put the map back where it starts';
         tools.appendChild(motionBtn);
         tools.appendChild(resetBtn);
+        if (window.MCU_EXPORT) {
+            tools.appendChild(window.MCU_EXPORT.button(function () {
+                return { parts: [svg], bg: window.getComputedStyle(document.documentElement).getPropertyValue('--map-bg').trim() || null };
+            }, { btnClass: 'mv-tool' }));
+        }
         var tl = el('a', 'mv-tool link', 'Timeline view →');
         tl.href = 'multiverse-timeline.html';
         tools.appendChild(tl);
@@ -666,9 +678,10 @@
             }
         }
         function applyFilter() {
-            chips.querySelectorAll('.mv-chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === filter)); });
+            chips.querySelectorAll('.mv-chip').forEach(function (b) { b.setAttribute('aria-pressed', String(pickedF(b.dataset.f))); });
+            var any = Object.keys(filter).length > 0;
             items.forEach(function (it) {
-                var off = filter !== 'all' && it.kind !== filter;
+                var off = any && !filter[it.kind];
                 it.g.classList.toggle('off', off);
                 it.threads.forEach(function (th) { th.g.classList.toggle('off', off); });
             });
@@ -782,7 +795,9 @@
 
     /* ── MCU Connections page ─────────────────────────────── */
     function renderLinks() {
-        var filter = 'all';
+        // Universes to show; none picked means all. Several can be picked at once.
+        var filter = {};
+        function pickedU(k) { var any = Object.keys(filter).length > 0; return k === 'all' ? !any : !!filter[k]; }
         var bar = el('div', 'links-filter');
         bar.setAttribute('role', 'group');
         bar.setAttribute('aria-label', 'Show universe');
@@ -793,10 +808,12 @@
             b.type = 'button';
             b.dataset.k = c.k;
             if (c.color) b.style.setProperty('--u', c.color);
-            b.setAttribute('aria-pressed', String(c.k === filter));
+            b.setAttribute('aria-pressed', String(pickedU(c.k)));
             b.addEventListener('click', function () {
-                filter = c.k;
-                bar.querySelectorAll('.chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.k === filter)); });
+                if (c.k === 'all') filter = {};
+                else if (filter[c.k]) delete filter[c.k];
+                else filter[c.k] = true;
+                bar.querySelectorAll('.chip').forEach(function (x) { x.setAttribute('aria-pressed', String(pickedU(x.dataset.k))); });
                 draw();
             });
             bar.appendChild(b);
@@ -809,7 +826,7 @@
         function draw() {
             body.innerHTML = '';
             toggles = [];
-            var pool = EXT.filter(function (t) { return filter === 'all' || t.universe === filter; });
+            var pool = EXT.filter(function (t) { return pickedU('all') || filter[t.universe]; });
             var needed = pool.filter(function (t) { return t.link === 'needed'; });
             var linked = pool.filter(function (t) { return t.link === 'linked'; });
             var skip = pool.filter(function (t) { return !t.link; });
@@ -956,6 +973,15 @@
         }
         app.appendChild(full);
         full.appendChild(legend);
+        // Saves the chart or the steps as they look now (the line map has its own button).
+        var dlChart = null;
+        if (window.MCU_EXPORT) {
+            dlChart = window.MCU_EXPORT.button(function () {
+                return mode === 'simple' && simple ? { parts: [simple.el], suffix: 'steps' } : { parts: [legend, grid], suffix: 'chart' };
+            });
+            if (modes.length > 1) app.querySelector('.chart-top').appendChild(dlChart);
+            else app.insertBefore(dlChart, full);
+        }
         full.appendChild(text('p', 'chart-hint', 'Swipe sideways to see all ' + C.lanes.length + ' columns.'));
 
         var scroller = el('div', 'chart-scroll');
@@ -1173,6 +1199,7 @@
             }
             full.hidden = m !== 'full';
             prog.hidden = m === 'line';
+            if (dlChart) dlChart.hidden = m === 'line';
             app.querySelectorAll('.seg[aria-label="Chart style"] [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
             if (m === 'full') schedule();
             if (onPaint) onPaint();

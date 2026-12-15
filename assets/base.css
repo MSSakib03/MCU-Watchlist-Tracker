@@ -303,3 +303,27 @@ body:has(.wrap.xwide) .site-header-inner { max-width: 1560px; }
 }
 .site-footer a { color: var(--text-2); }
 .site-footer .disclaimer { max-width: 620px; margin: 6px auto 0; font-size: 11px; opacity: 0.8; }
+
+/* ── Download a map or chart (export.js) ───────────────── */
+.dl-wrap { position: relative; display: inline-flex; }
+.dl-wrap[hidden] { display: none; }
+.dl-btn { display: inline-flex; align-items: center; gap: 6px; }
+.dl-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.dl-btn:disabled { opacity: .7; cursor: progress; }
+.dl-menu {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 236px; padding: 6px;
+    display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--border-2); border-radius: 12px; box-shadow: var(--shadow);
+}
+.dl-menu[hidden] { display: none; }
+.dl-menu button {
+    display: grid; gap: 1px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; font: inherit;
+}
+.dl-menu button:hover, .dl-menu button:focus-visible { background: var(--gold-dim); outline: none; }
+.dl-menu b { font-size: 13px; font-weight: 700; color: var(--heading); }
+.dl-menu small { font-size: 11.5px; color: var(--muted); }
+@media (max-width: 520px) {
+    .dl-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .dl-btn { padding-left: 9px; padding-right: 9px; }
+    .dl-menu { position: fixed; left: 10px; right: 10px; top: auto; bottom: 10px; min-width: 0; padding: 8px; border-radius: 16px; }
+    .dl-menu button { padding: 12px; }
+}

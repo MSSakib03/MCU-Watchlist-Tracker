@@ -57,6 +57,8 @@
 .lm-lg small { font-size: 11px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .lm-lg:hover { color: var(--text); border-color: var(--border-2); }
 .lm-lg.on { color: var(--text); background: color-mix(in srgb, var(--c) 14%, transparent); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+.lm-lg.clear { color: var(--gold); border-style: dashed; font-weight: 600; }
+.lm-lg.clear:hover { color: var(--gold-2); border-color: var(--gold); }
 
 /* ── The drawing ── */
 .lm-scroll {
@@ -233,5 +235,6 @@
     .lm-legend { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px 4px; scrollbar-width: none; }
     .lm-legend::-webkit-scrollbar { display: none; }
     .lm-lg { flex-shrink: 0; }
+    .lm.exporting .lm-legend { flex-wrap: wrap; overflow: visible; margin: 0 0 10px; padding: 0; }
     .lm-panel { bottom: 8px; border-radius: 16px; }
 }
