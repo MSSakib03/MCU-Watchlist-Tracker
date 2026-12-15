@@ -1,7 +1,9 @@
 /*
  * MCU Watchlist Tracker — shared tracker logic.
- * A page declares its view with <main id="app" data-view="home|movies|complete|chrono">,
- * or data-view="universe" data-universe="xmen|spider|tv" for a related universe's own page.
+ * A page declares its view with <main id="app" data-view="home|chrono">: the Watchlist (release
+ * order) or the Timeline (story order). Both show the sources picked in the "Showing" menu
+ * (saved once for both, under `mcu-sources`). data-view="universe" data-universe="xmen|..."
+ * is a related universe's own page.
  * Progress is shared by every view through localStorage keys `mcu-global-<id>-<dl|wt>`.
  */
 (function () {
@@ -17,13 +19,35 @@
     });
     function isMcu(t) { return t.universe === 'mcu'; }
     var UKEYS = Object.keys(UNIVERSES);
-    // A "source" is the MCU itself or one section of another universe, e.g. "spider:raimi".
-    function srcOf(t) { return isMcu(t) ? 'mcu' : t.universe + ':' + t.group; }
-    var SOURCES = [];
+    // A "source" is one part of the MCU (films, Disney+ series, Defenders Saga, animation,
+    // One-Shots & specials) or one section of another universe, e.g. "spider:raimi".
+    var MCU_PARTS = [
+        { key: 'film', label: 'Films', types: ['movie'] },
+        { key: 'series', label: 'Disney+ series', types: ['series'], tip: 'Live-action series, including Daredevil: Born Again' },
+        { key: 'defenders', label: 'Defenders Saga', types: ['defenders'], tip: 'The Netflix shows (2015 – 2019). Marvel counts them in the MCU, and Daredevil: Born Again continues them.' },
+        { key: 'animation', label: 'Animation', types: ['animation'] },
+        { key: 'extras', label: 'One-Shots & specials', types: ['short', 'special'] }
+    ];
+    var PART_OF = {};
+    MCU_PARTS.forEach(function (p) { p.types.forEach(function (ty) { PART_OF[ty] = p.key; }); });
+    function srcOf(t) { return isMcu(t) ? 'mcu:' + (PART_OF[t.type] || 'film') : t.universe + ':' + t.group; }
+    var MCU_ALL = MCU_PARTS.map(function (p) { return 'mcu:' + p.key; });
+    var SOURCES = MCU_ALL.slice();
     UKEYS.forEach(function (u) {
-        if (u === 'mcu') { SOURCES.push('mcu'); return; }
+        if (u === 'mcu') return;
         (UNIVERSES[u].groups || []).forEach(function (g) { SOURCES.push(u + ':' + g.key); });
     });
+    function uniSources(u) { return (UNIVERSES[u].groups || []).map(function (g) { return u + ':' + g.key; }); }
+    var PRESETS = [
+        { key: 'movies', label: 'Movies only', src: ['mcu:film'], tip: 'Every MCU film, nothing else' },
+        { key: 'main', label: 'Movies + Series', src: ['mcu:film', 'mcu:series'], tip: 'MCU films and live-action Disney+ series' },
+        { key: 'complete', label: 'Complete MCU', src: MCU_ALL, tip: 'Everything Marvel counts in the MCU, with the Defenders Saga, animation and specials' },
+        { key: 'doomsday', label: 'Doomsday prep', src: ['mcu:film', 'mcu:series', 'xmen:fox'], linked: true, tip: 'Films and series, plus the X-Men films that lead into Avengers: Doomsday' },
+        { key: 'spider', label: 'Every Spider-Man', src: ['mcu:film'].concat(uniSources('spider')), tip: 'MCU films plus every other Spider-Man world' },
+        { key: 'all', label: 'Everything', src: SOURCES, tip: 'The MCU and every other universe here' }
+    ];
+    var PRESET_BY = {};
+    PRESETS.forEach(function (p) { PRESET_BY[p.key] = p; });
     function inMcuTimeline(t) { return isMcu(t) || !!(UNIVERSES[t.universe] || {}).sharedTimeline; }
     function linkLabel(t) { return t.link === 'needed' ? 'Needed for the MCU' : t.link === 'linked' ? 'MCU link' : ''; }
     var PHASES = window.MCU_PHASES || {};
@@ -34,41 +58,25 @@
 
     /* ── Views ─────────────────────────────────────────────── */
     var VIEWS = {
-        home: {
-            name: 'Movies + Series',
-            filter: function (t) { return isMcu(t) && (t.type === 'movie' || t.type === 'series'); },
-            group: 'phase', order: 'release', typeFilters: false
-        },
-        movies: {
-            name: 'Movies Only',
-            filter: function (t) { return isMcu(t) && t.type === 'movie'; },
-            group: 'phase', order: 'release', typeFilters: false
-        },
-        complete: {
-            name: 'Completionist',
-            filter: inSources,
-            group: 'phase', order: 'release', typeFilters: true, picker: true
-        },
-        chrono: {
-            name: 'Chronological',
-            filter: inSources,
-            group: 'era', order: 'chrono', typeFilters: true, picker: true
-        }
+        home: { name: 'Watchlist', filter: inSources, group: 'phase', order: 'release', picker: true },
+        chrono: { name: 'Timeline', filter: inSources, group: 'era', order: 'chrono', picker: true }
     };
+    // Pages from older versions of the site.
+    VIEWS.movies = VIEWS.complete = VIEWS.home;
     var universeKey = app.dataset.view === 'universe' && UNIVERSES[app.dataset.universe] && app.dataset.universe !== 'mcu'
         ? app.dataset.universe : null;
     if (universeKey) {
         VIEWS['u-' + universeKey] = {
             name: UNIVERSES[universeKey].label,
             filter: function (t) { return t.universe === universeKey; },
-            group: 'set', order: 'release', typeFilters: true
+            group: 'set', order: 'release'
         };
     }
-    var viewKey = universeKey ? 'u-' + universeKey : (VIEWS[app.dataset.view] ? app.dataset.view : 'home');
+    var viewKey = universeKey ? 'u-' + universeKey : app.dataset.view === 'chrono' ? 'chrono' : 'home';
     var view = VIEWS[viewKey];
-    // Which sources the Completionist and Chronological views show (set below, once storage
-    // is ready), and whether titles from other universes with no MCU link are left out.
-    var selected = ['mcu'];
+    // Which sources the Watchlist and Timeline show (set below, once storage is ready), and
+    // whether titles from other universes with no MCU link are left out.
+    var selected = PRESET_BY.main.src.slice();
     var linkedOnly = false;
     function inSources(t) {
         if (selected.indexOf(srcOf(t)) === -1) return false;
@@ -198,20 +206,54 @@
         return fmtDate(t);
     }
 
-    /* ── Sources shown in the Completionist / Chronological ── */
+    /* ── Sources shown in the Watchlist and Timeline ───────── */
+    // Saved once for both pages as { src: [...], linked: bool }.
+    var SRC_KEY = 'mcu-sources';
+    var firstRun = false;
+    function cleanSources(list) { return SOURCES.filter(function (s) { return list.indexOf(s) !== -1; }); }
+    function readJSON(k) { try { return JSON.parse(store.get(k)); } catch (e) { return null; } }
+    function saveSources(src, linked) { store.set(SRC_KEY, JSON.stringify({ src: src, linked: !!linked })); }
     if (view.picker) {
-        var saved = uiGet('sources', null);
-        if (!Array.isArray(saved)) {
-            // Older version saved whole universes ("xmen"): expand them to every section.
-            var oldU = uiGet('universes', null);
-            if (Array.isArray(oldU)) saved = SOURCES.filter(function (s) { return oldU.indexOf(s.split(':')[0]) !== -1; });
+        var savedSrc = readJSON(SRC_KEY);
+        if (!savedSrc || !Array.isArray(savedSrc.src)) {
+            // Older versions saved a picker per page, where "mcu" meant the whole MCU, and before
+            // that only whole universes. Carry the Completionist's (or Timeline's) choice over.
+            savedSrc = null;
+            ['complete', 'chrono'].some(function (v) {
+                var list = readJSON('mcu-ui-' + v + '-sources'), uni = readJSON('mcu-ui-' + v + '-universes');
+                if (!Array.isArray(list) && Array.isArray(uni)) list = SOURCES.filter(function (s) { return uni.indexOf(s.split(':')[0]) !== -1 || (s.indexOf('mcu:') === 0 && uni.indexOf('mcu') !== -1); });
+                if (!Array.isArray(list)) return false;
+                if (list.indexOf('mcu') !== -1) list = list.concat(MCU_ALL);
+                savedSrc = { src: cleanSources(list), linked: !!readJSON('mcu-ui-' + v + '-linkedOnly') };
+                return true;
+            });
+            if (savedSrc && savedSrc.src.length) saveSources(savedSrc.src, savedSrc.linked);
+            else { savedSrc = null; firstRun = true; }
         }
-        if (Array.isArray(saved)) {
-            saved = SOURCES.filter(function (s) { return saved.indexOf(s) !== -1; });
-            if (saved.length) selected = saved;
+        if (savedSrc) {
+            var cleaned = cleanSources(savedSrc.src);
+            if (cleaned.length) selected = cleaned;
+            linkedOnly = !!savedSrc.linked;
         }
-        linkedOnly = !!uiGet('linkedOnly', false);
+        // A link like index.html?show=movies opens a preset (the old Movies Only and
+        // Completionist pages send people here this way).
+        var m = /[?&]show=([a-z]+)/.exec(window.location.search);
+        if (m && PRESET_BY[m[1]]) {
+            selected = cleanSources(PRESET_BY[m[1]].src);
+            linkedOnly = !!PRESET_BY[m[1]].linked;
+            saveSources(selected, linkedOnly);
+            firstRun = false;
+            try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { /* ignore */ }
+        }
     }
+    function presetOf(src, linked) {
+        for (var i = 0; i < PRESETS.length; i++) {
+            var p = PRESETS[i];
+            if (sameSet(cleanSources(p.src), src) && !!p.linked === !!linked) return p;
+        }
+        return null;
+    }
+    function sameSet(a, b) { return a.length === b.length && a.every(function (x) { return b.indexOf(x) !== -1; }); }
 
     // Titles from other universes have no Marvel Studios phase. In the Completionist they sit
     // next to the MCU phase that was running when they came out ("Before the MCU" if earlier).
@@ -287,7 +329,9 @@
         trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
         star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
         eyeoff: '<path d="M17.9 17.9A10.4 10.4 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.6 18.6 0 0 1-2.2 3.2M1 1l22 22"/>',
-        up: '<path d="m18 15-6-6-6 6"/>'
+        up: '<path d="m18 15-6-6-6 6"/>',
+        layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+        x: '<path d="M6 6l12 12M18 6 6 18"/>'
     };
     function svg(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>'; }
     function el(tag, cls, html) {
@@ -299,27 +343,28 @@
     function text(tag, cls, str) { var e = el(tag, cls); e.textContent = str; return e; }
 
     /* ── Render shell ─────────────────────────────────────── */
-    var stats = el('section', 'stats');
-    stats.setAttribute('aria-label', 'Progress');
-    stats.innerHTML =
-        '<div class="stat"><div class="stat-head"><span class="stat-label gold">' + (universeKey ? 'Needed for the MCU' : viewKey === 'movies' ? 'Essential movies' : mixed ? 'Essential & needed tie-ins' : 'Essential storyline') + '</span><span class="stat-value" id="pv-main"></span></div>' +
-        '<div class="bar" role="progressbar" aria-label="Essential storyline progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="stat-sub" id="ps-main"></div></div>' +
-        '<div class="stat"><div class="stat-head"><span class="stat-label red">' + (viewKey === 'home' ? 'Everything in this list' : view.name + ' · Everything') + '</span><span class="stat-value" id="pv-all"></span></div>' +
-        '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill red"></div></div><div class="stat-sub" id="ps-all"></div></div>';
-
-    var cards = el('section', 'cards');
-    cards.innerHTML =
-        '<div class="info-card next"><div class="ic">' + svg('play') + '</div><div class="txt"><div class="k">Up next</div><div class="v" id="next-title"></div><div class="s" id="next-sub"></div></div>' +
-        '<button class="mini-btn primary" id="next-btn" type="button">' + svg('check') + 'Watched</button></div>' +
-        '<div class="info-card countdown"><div class="ic">' + svg('clock') + '</div><div class="txt"><div class="k">Next release</div><div class="v" id="soon-title"></div><div class="s" id="soon-sub"></div></div></div>';
+    // One compact panel: two progress bars, then Up next and Next release.
+    var mainLabel = universeKey ? 'Needed for the MCU' : mixed ? 'Essential & needed' : 'Essential';
+    var dash = el('section', 'dash');
+    dash.setAttribute('aria-label', 'Progress');
+    dash.innerHTML =
+        '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k gold">' + mainLabel + '</span><span class="dash-v" id="pv-main"></span></div>' +
+            '<div class="bar" role="progressbar" aria-label="' + mainLabel + ' progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="dash-s" id="ps-main"></div></div>' +
+        '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k red">Everything here</span><span class="dash-v" id="pv-all"></span></div>' +
+            '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill red"></div></div><div class="dash-s" id="ps-all"></div></div>' +
+        '<div class="dash-cell next"><div class="ic">' + svg('play') + '</div><div class="txt"><div class="dash-k">Up next</div><button class="v" type="button" id="next-title" title="Jump to this title"></button><div class="dash-s" id="next-sub"></div></div>' +
+            '<button class="mini-btn primary" id="next-btn" type="button">' + svg('check') + '<span>Watched</span></button></div>' +
+        '<div class="dash-cell soon"><div class="ic">' + svg('clock') + '</div><div class="txt"><div class="dash-k">Next release</div><div class="v" id="soon-title"></div><div class="dash-s" id="soon-sub"></div></div></div>';
 
     var toolbar = el('div', 'toolbar');
     toolbar.setAttribute('role', 'search');
     toolbar.innerHTML =
+        (view.picker ? '<div class="show-wrap"><button class="chip show-btn" type="button" id="show-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="show-panel">' +
+            svg('layers') + '<span class="show-lbl"><small>Showing</small><b id="show-name"></b></span>' + svg('chev') + '</button></div>' : '') +
         '<label class="search">' + svg('search') + '<span class="sr-only">Search titles</span>' +
-        '<input id="q" type="search" placeholder="Search titles…  ( / )" autocomplete="off"></label>' +
-        '<button class="chip" type="button" id="f-main" aria-pressed="false">' + svg('star') + (universeKey ? 'MCU links only' : 'Essential only') + '</button>' +
-        '<button class="chip" type="button" id="f-hide" aria-pressed="false">' + svg('eyeoff') + 'Hide watched</button>' +
+        '<input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off"></label>' +
+        '<button class="chip" type="button" id="f-main" aria-pressed="false" title="' + (universeKey ? 'Only titles linked to the MCU' : 'Only essential titles') + '">' + svg('star') + '<span class="lbl">' + (universeKey ? 'MCU links' : 'Essential') + '</span></button>' +
+        '<button class="chip" type="button" id="f-hide" aria-pressed="false" title="Hide watched titles">' + svg('eyeoff') + '<span class="lbl">Hide watched</span></button>' +
         '<div class="menu"><button class="chip" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">' + svg('more') + '<span class="sr-only">More actions</span></button>' +
         '<div class="menu-panel" id="menu-panel" role="menu" hidden>' +
             '<button type="button" role="menuitem" data-act="export">' + svg('download') + 'Export backup</button>' +
@@ -331,113 +376,165 @@
         '</div></div>' +
         '<input type="file" id="import-file" accept="application/json,.json" hidden>';
 
-    var typeBar = null;
-    if (view.typeFilters) {
-        typeBar = el('div', 'type-filters');
-        typeBar.setAttribute('aria-label', 'Filter by format');
-        var present = {};
-        items.forEach(function (t) { present[t.type] = true; });
-        Object.keys(TYPES).forEach(function (tk) {
-            if (!present[tk]) return;
-            var b = el('button', 'chip', '<span class="dot"></span>');
-            b.type = 'button';
-            b.dataset.ftype = tk;
-            b.setAttribute('aria-pressed', 'false');
-            b.style.color = 'var(--c-' + tk + ')';
-            b.appendChild(document.createTextNode(TYPES[tk].label));
-            typeBar.appendChild(b);
-        });
-        toolbar.appendChild(typeBar);
+    /* ── "Showing" menu: what the Watchlist and Timeline list ── */
+    var COUNT = {};
+    TITLES.forEach(function (t) { var k = srcOf(t); COUNT[k] = (COUNT[k] || 0) + 1; });
+    function countFor(src, linked) {
+        return TITLES.filter(function (t) { return src.indexOf(srcOf(t)) !== -1 && !(linked && !isMcu(t) && !t.link); }).length;
     }
-
-    // Completionist / Chronological: pick the universes and sections to list with the MCU.
-    var picker = null;
-    if (view.picker && window.MCU_EXTENDED) picker = buildPicker();
-    function sameSet(a, b) { return a.length === b.length && a.every(function (x) { return b.indexOf(x) !== -1; }); }
+    function showName(src, linked) {
+        var p = presetOf(src, linked);
+        if (p) return p.label;
+        var mcu = src.filter(function (s) { return s.indexOf('mcu:') === 0; });
+        var mcuName = sameSet(mcu, MCU_ALL) ? 'Complete MCU' : sameSet(mcu, ['mcu:film', 'mcu:series']) ? 'Movies + Series'
+            : sameSet(mcu, ['mcu:film']) ? 'MCU films' : mcu.length ? 'MCU (' + mcu.length + ' parts)' : '';
+        var others = UKEYS.filter(function (u) { return u !== 'mcu' && uniSources(u).some(function (s) { return src.indexOf(s) !== -1; }); })
+            .map(function (u) { return UNIVERSES[u].label; });
+        var name = [mcuName].concat(others).filter(Boolean).join(' + ');
+        return name.length > 44 ? (mcuName || 'Custom') + ' + ' + others.length + ' more' : name;
+    }
     function applySources(next, linked) {
-        next = SOURCES.filter(function (s) { return next.indexOf(s) !== -1; });
-        if (!next.length) { toast('Keep at least one universe or section selected.'); return; }
-        if (sameSet(next, selected) && linked === linkedOnly) return;
-        uiSet('sources', next);
-        uiSet('linkedOnly', linked);
-        try { window.sessionStorage.setItem('mcu-scroll', String(window.scrollY)); } catch (e) { /* ignore */ }
+        next = cleanSources(next);
+        if (!next.length) { toast('Pick at least one thing to show.'); return; }
+        if (sameSet(next, selected) && !!linked === linkedOnly && !firstRun) { closeShow(); return; }
+        saveSources(next, linked);
+        try { window.sessionStorage.setItem('mcu-scroll', String(Math.min(window.scrollY, listTop()))); } catch (e) { /* ignore */ }
         window.location.reload();
     }
-    function buildPicker() {
-        var box = el('section', 'source-picker');
-        box.setAttribute('aria-label', 'Universes and sections to include');
-        var PRESETS = [
-            { label: 'MCU only', src: ['mcu'], linked: false },
-            { label: 'Doomsday prep', src: ['mcu', 'xmen:fox'], linked: true, tip: 'MCU plus the X-Men films that lead into Avengers: Doomsday' },
-            { label: 'Every Spider-Man', src: ['mcu', 'spider:raimi', 'spider:webb', 'spider:sony', 'spider:verse'], linked: false },
-            { label: 'Everything', src: SOURCES.slice(), linked: false }
-        ];
-        var head = el('div', 'sp-head');
-        head.appendChild(text('span', 'universe-label', 'Universes'));
-        var presets = el('div', 'sp-presets');
+    function listTop() { var r = list.getBoundingClientRect(); return Math.max(0, r.top + window.scrollY - 140); }
+
+    var showPanel = null, draft = null, draftLinked = false;
+    function buildShowPanel() {
+        var box = el('div', 'show-panel');
+        box.id = 'show-panel';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-label', 'What to show');
+        box.hidden = true;
+        box.innerHTML =
+            '<div class="sp-top"><b>What to show</b><button class="sp-x" type="button" aria-label="Close">' + svg('x') + '</button></div>' +
+            '<div class="sp-scroll">' +
+                '<div class="sp-k">Quick picks</div><div class="sp-presets"></div>' +
+                '<div class="sp-k">MCU</div><div class="sp-mcu"></div>' +
+                '<div class="sp-k">Multiverse <a href="connections.html">What does the MCU need? →</a></div><div class="sp-uni"></div>' +
+                '<label class="sp-switch"><input type="checkbox" id="sp-linked"><span class="sw" aria-hidden="true"></span><span>Only titles from other universes that link to the MCU</span></label>' +
+            '</div>' +
+            '<div class="sp-foot"><button class="mini-btn" type="button" data-sp="cancel">Cancel</button><button class="mini-btn primary" type="button" data-sp="apply"></button></div>';
+
+        var pre = box.querySelector('.sp-presets');
         PRESETS.forEach(function (p) {
-            var b = text('button', 'chip preset', p.label);
+            var b = text('button', 'chip', p.label);
             b.type = 'button';
-            if (p.tip) b.title = p.tip;
-            b.setAttribute('aria-pressed', String(sameSet(p.src, selected) && p.linked === linkedOnly));
+            b.title = p.tip;
+            b.dataset.preset = p.key;
             b.addEventListener('click', function () { applySources(p.src, p.linked); });
-            presets.appendChild(b);
+            pre.appendChild(b);
         });
-        head.appendChild(presets);
-        box.appendChild(head);
 
-        var grid = el('div', 'sp-grid');
+        function check(src, label, sub, tip) {
+            var lab = el('label', 'sp-check');
+            if (tip) lab.title = tip;
+            var inp = el('input');
+            inp.type = 'checkbox';
+            inp.dataset.src = src;
+            lab.appendChild(inp);
+            lab.appendChild(text('span', 'sp-name', label));
+            if (sub != null) lab.appendChild(text('span', 'sp-n', sub));
+            return lab;
+        }
+        var mcuBox = box.querySelector('.sp-mcu');
+        MCU_PARTS.forEach(function (p) { mcuBox.appendChild(check('mcu:' + p.key, p.label, COUNT['mcu:' + p.key] || 0, p.tip)); });
+
+        var uniBox = box.querySelector('.sp-uni');
         UKEYS.forEach(function (u) {
+            if (u === 'mcu') return;
             var U = UNIVERSES[u];
-            var keys = u === 'mcu' ? ['mcu'] : (U.groups || []).map(function (g) { return u + ':' + g.key; });
-            var on = keys.filter(function (k) { return selected.indexOf(k) !== -1; });
-            var row = el('div', 'sp-row');
+            var row = el('div', 'sp-urow');
             row.style.setProperty('--u', U.color || 'var(--gold)');
-            var master = el('button', 'chip sp-uni', svg('check'));
-            master.type = 'button';
-            master.setAttribute('aria-pressed', on.length === keys.length ? 'true' : on.length ? 'mixed' : 'false');
-            master.appendChild(document.createTextNode(U.label));
-            master.title = on.length === keys.length ? 'Remove ' + U.label : 'Add all of ' + U.label;
-            master.addEventListener('click', function () {
-                var all = on.length === keys.length;
-                var next = selected.filter(function (k) { return keys.indexOf(k) === -1; });
-                if (!all) next = next.concat(keys);
-                applySources(next, linkedOnly);
-            });
+            var master = el('label', 'sp-check sp-master');
+            var mi = el('input');
+            mi.type = 'checkbox';
+            mi.dataset.uni = u;
+            master.appendChild(mi);
+            master.appendChild(text('span', 'sp-name', U.label));
             row.appendChild(master);
-            if (u !== 'mcu') {
-                (U.groups || []).forEach(function (g) {
-                    var k = u + ':' + g.key;
-                    var b = el('button', 'chip sp-sec', svg('check'));
-                    b.type = 'button';
-                    b.setAttribute('aria-pressed', String(selected.indexOf(k) !== -1));
-                    b.appendChild(document.createTextNode(g.label));
-                    b.title = g.title;
-                    b.addEventListener('click', function () {
-                        var i = selected.indexOf(k), next = selected.slice();
-                        if (i === -1) next.push(k); else next.splice(i, 1);
-                        applySources(next, linkedOnly);
-                    });
-                    row.appendChild(b);
-                });
-            }
-            grid.appendChild(row);
+            var secs = el('div', 'sp-secs');
+            (U.groups || []).forEach(function (g) { secs.appendChild(check(u + ':' + g.key, g.label, COUNT[u + ':' + g.key] || 0, g.title)); });
+            row.appendChild(secs);
+            uniBox.appendChild(row);
         });
-        box.appendChild(grid);
 
-        var foot = el('div', 'sp-foot');
-        var lk = el('button', 'chip sp-linked', svg('check'));
-        lk.type = 'button';
-        lk.setAttribute('aria-pressed', String(linkedOnly));
-        lk.appendChild(document.createTextNode('Skip titles with no MCU link'));
-        lk.title = 'Leaves out titles from other universes that nothing in the MCU depends on or refers to, like The New Mutants';
-        lk.addEventListener('click', function () { applySources(selected, !linkedOnly); });
-        foot.appendChild(lk);
-        var more = el('a', 'sp-more', 'Which titles connect to the MCU? →');
-        more.href = 'connections.html';
-        foot.appendChild(more);
-        box.appendChild(foot);
+        box.addEventListener('change', function (e) {
+            var t = e.target;
+            if (t.id === 'sp-linked') draftLinked = t.checked;
+            else if (t.dataset.uni) {
+                var keys = uniSources(t.dataset.uni);
+                draft = draft.filter(function (k) { return keys.indexOf(k) === -1; });
+                if (t.checked) draft = draft.concat(keys);
+            } else if (t.dataset.src) {
+                var i = draft.indexOf(t.dataset.src);
+                if (t.checked && i === -1) draft.push(t.dataset.src);
+                if (!t.checked && i !== -1) draft.splice(i, 1);
+            }
+            paintShow();
+        });
+        box.querySelector('.sp-x').addEventListener('click', closeShow);
+        box.querySelector('[data-sp="cancel"]').addEventListener('click', closeShow);
+        box.querySelector('[data-sp="apply"]').addEventListener('click', function () { applySources(draft, draftLinked); });
         return box;
+    }
+    function paintShow() {
+        var src = cleanSources(draft);
+        showPanel.querySelectorAll('input[data-src]').forEach(function (i) { i.checked = src.indexOf(i.dataset.src) !== -1; });
+        showPanel.querySelectorAll('input[data-uni]').forEach(function (i) {
+            var keys = uniSources(i.dataset.uni), on = keys.filter(function (k) { return src.indexOf(k) !== -1; }).length;
+            i.checked = on === keys.length;
+            i.indeterminate = on > 0 && on < keys.length;
+        });
+        showPanel.querySelector('#sp-linked').checked = draftLinked;
+        var p = presetOf(src, draftLinked);
+        showPanel.querySelectorAll('[data-preset]').forEach(function (b) { b.setAttribute('aria-pressed', String(!!p && p.key === b.dataset.preset)); });
+        var n = countFor(src, draftLinked), apply = showPanel.querySelector('[data-sp="apply"]');
+        apply.textContent = src.length ? 'Show ' + n + ' titles' : 'Pick something to show';
+        apply.disabled = !src.length;
+    }
+    var showBtn = null;
+    function openShow() {
+        draft = selected.slice();
+        draftLinked = linkedOnly;
+        paintShow();
+        showPanel.hidden = false;
+        showBtn.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('show-open');
+    }
+    function closeShow() {
+        if (!showPanel || showPanel.hidden) return;
+        showPanel.hidden = true;
+        showBtn.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('show-open');
+    }
+
+    // First visit to the Watchlist or Timeline: offer the quick picks once, in one line.
+    var setup = null;
+    if (view.picker && firstRun) {
+        setup = el('section', 'setup');
+        setup.appendChild(text('span', 'setup-q', 'What do you want to track?'));
+        var sb = el('div', 'setup-opts');
+        ['movies', 'main', 'complete', 'doomsday', 'all'].forEach(function (k) {
+            var p = PRESET_BY[k];
+            var b = text('button', 'chip' + (k === 'main' ? ' is-default' : ''), p.label);
+            b.type = 'button';
+            b.title = p.tip;
+            b.addEventListener('click', function () { applySources(p.src, p.linked); });
+            sb.appendChild(b);
+        });
+        setup.appendChild(sb);
+        setup.appendChild(text('span', 'setup-hint', 'Change it any time under “Showing”.'));
+        var sx = el('button', 'sp-x', svg('x'));
+        sx.type = 'button';
+        sx.setAttribute('aria-label', 'Keep Movies + Series');
+        sx.title = 'Keep Movies + Series';
+        sx.addEventListener('click', function () { saveSources(selected, linkedOnly); setup.remove(); });
+        setup.appendChild(sx);
     }
 
     var list = el('div', 'list');
@@ -446,8 +543,18 @@
 
     var heroEnd = app.querySelector('.hero');
     var frag = document.createDocumentFragment();
-    [stats, cards, picker, toolbar, list, empty].forEach(function (n) { if (n) frag.appendChild(n); });
+    [setup, dash, toolbar, list, empty].forEach(function (n) { if (n) frag.appendChild(n); });
     if (heroEnd && heroEnd.nextSibling) app.insertBefore(frag, heroEnd.nextSibling); else app.appendChild(frag);
+    if (view.picker) {
+        showBtn = document.getElementById('show-btn');
+        showPanel = buildShowPanel();
+        showBtn.parentNode.appendChild(showPanel);
+        document.getElementById('show-name').textContent = showName(selected, linkedOnly);
+        showBtn.title = items.length + ' titles · click to change what is shown';
+        showBtn.addEventListener('click', function (e) { e.stopPropagation(); if (showPanel.hidden) openShow(); else closeShow(); });
+        document.addEventListener('click', function (e) { if (!showPanel.hidden && !showPanel.contains(e.target) && !showBtn.contains(e.target)) closeShow(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !showPanel.hidden) { closeShow(); showBtn.focus(); } });
+    }
 
     /* ── Render rows ─────────────────────────────────────── */
     var rowsById = {};
@@ -564,10 +671,8 @@
     var filters = {
         q: '',
         main: !!uiGet('main', false),
-        hide: !!uiGet('hide', false),
-        types: uiGet('types', [])
+        hide: !!uiGet('hide', false)
     };
-    if (!Array.isArray(filters.types)) filters.types = [];
 
     function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     items.forEach(function (t) { t._q = norm(t.title + ' ' + (TYPES[t.type] || {}).label + ' ' + t.date.slice(0, 4)); });
@@ -575,7 +680,6 @@
     function visible(t) {
         if (filters.main && !(universeKey ? t.link : t.main)) return false;
         if (filters.hide && isOn(t.id, 'wt')) return false;
-        if (filters.types.length && filters.types.indexOf(t.type) === -1) return false;
         if (filters.q) {
             var words = norm(filters.q).split(' ');
             for (var i = 0; i < words.length; i++) if (t._q.indexOf(words[i]) === -1) return false;
@@ -613,10 +717,10 @@
         document.getElementById('pv-all').innerHTML = '<strong>' + allDone + '</strong> / ' + allTotal;
         setBar('pb-main', pct(mainDone, mainTotal));
         setBar('pb-all', pct(allDone, allTotal));
-        document.getElementById('ps-main').textContent = Math.round(pct(mainDone, mainTotal)) + '% complete' +
-            (mainUpcoming ? ' · ' + mainUpcoming + ' essential still to be released' : '');
-        document.getElementById('ps-all').textContent = Math.round(pct(allDone, allTotal)) + '% complete · ' + downloaded + ' downloaded' +
-            (upcoming ? ' · ' + upcoming + ' upcoming not counted' : '');
+        document.getElementById('ps-main').textContent = Math.round(pct(mainDone, mainTotal)) + '% done' +
+            (mainUpcoming ? ' · ' + mainUpcoming + ' more coming' : '');
+        document.getElementById('ps-all').textContent = Math.round(pct(allDone, allTotal)) + '% done' + (downloaded ? ' · ' + downloaded + ' downloaded' : '') +
+            (upcoming ? ' · ' + upcoming + ' coming' : '');
 
         // Up next
         var nt = document.getElementById('next-title'), ns = document.getElementById('next-sub'), nb = document.getElementById('next-btn');
@@ -732,19 +836,6 @@
     fHide.addEventListener('click', function () {
         filters.hide = !filters.hide; fHide.setAttribute('aria-pressed', String(filters.hide)); uiSet('hide', filters.hide); refresh();
     });
-    if (typeBar) {
-        typeBar.querySelectorAll('[data-ftype]').forEach(function (b) {
-            b.setAttribute('aria-pressed', String(filters.types.indexOf(b.dataset.ftype) !== -1));
-            b.addEventListener('click', function () {
-                var tk = b.dataset.ftype, i = filters.types.indexOf(tk);
-                if (i === -1) filters.types.push(tk); else filters.types.splice(i, 1);
-                b.setAttribute('aria-pressed', String(i === -1));
-                uiSet('types', filters.types);
-                refresh();
-            });
-        });
-    }
-
     document.getElementById('next-btn').addEventListener('click', function () {
         if (!nextItem) return;
         var t = nextItem;

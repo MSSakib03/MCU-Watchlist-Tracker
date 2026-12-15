@@ -3,39 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MCU Watchlist — Movies Only</title>
-    <meta name="description" content="Track every theatrical Marvel Cinematic Universe film in release order, with auto-saved progress.">
-    <meta name="theme-color" content="#07070c">
-    <meta property="og:title" content="MCU Watchlist — Movies Only">
-    <meta property="og:description" content="Track every theatrical Marvel Cinematic Universe film in release order, with auto-saved progress.">
-    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/base.css">
-    <link rel="stylesheet" href="assets/tracker.css">
+    <title>MCU Watchlist — Movies only</title>
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="index.html?show=movies">
+    <meta http-equiv="refresh" content="0; url=index.html?show=movies">
+    <script>location.replace('index.html?show=movies' + location.hash);</script>
 </head>
 <body>
-<div id="site-header" data-page="movies"></div>
-<script src="assets/nav.js"></script>
-
-<main class="wrap" id="app" data-view="movies">
-    <header class="hero">
-        <span class="eyebrow">Theatrical films</span>
-        <h1>The <span>Movies</span></h1>
-        <p>Just the films, in release order — the classic way to experience the MCU on the big screen.</p>
-        <div class="legend" aria-label="Formats in this list"><span class="badge type" data-type="movie">Movie</span></div>
-    </header>
-    <noscript><p class="empty">This tracker needs JavaScript enabled to show the list and save your progress.</p></noscript>
-</main>
-
-<footer class="site-footer">
-    <div><span id="total-count">0</span> movies · Progress auto-saves in this browser and is shared across every view</div>
-    <p class="disclaimer">Fan-made project. Marvel, the MCU and all related titles and characters are trademarks of Marvel Studios and The Walt Disney Company.</p>
-</footer>
-
-<script src="assets/data.js"></script>
-<script src="assets/data-extended.js"></script>
-<script src="assets/app.js"></script>
+    <p>“Movies only” is now a choice on the Watchlist. <a href="index.html?show=movies">Open the Watchlist</a>.</p>
 </body>
 </html>

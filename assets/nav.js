@@ -20,37 +20,50 @@
     if (!mount) return;
     var page = mount.getAttribute('data-page');
 
+    var ICONS = {
+        list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        orbit: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(60 12 12)"/>',
+        chart: '<path d="M6 3v6M6 15v6M18 3v6M18 15v6"/><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="9" width="6" height="6" rx="1.5"/><path d="M9 12h6"/>',
+        chev: '<path d="m6 9 6 6 6-6"/>',
+        menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+        close: '<path d="M6 6l12 12M18 6 6 18"/>'
+    };
+    function ic(name, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
     var main = [
-        { key: 'home', href: 'index.html', label: 'Movies + Series',
-          icon: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>' },
-        { key: 'movies', href: 'movies-only.html', label: 'Movies Only',
-          icon: '<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 9h5M2 15h5M17 9h5M17 15h5"/>' },
-        { key: 'complete', href: 'completionist.html', label: 'Completionist',
-          icon: '<path d="m9 11 3 3 9-9"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
-        { key: 'chrono', href: 'chronological.html', label: 'Chronological',
-          icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' }
+        { key: 'home', href: 'index.html', label: 'Watchlist', icon: 'list', also: ['movies', 'complete'] },
+        { key: 'chrono', href: 'chronological.html', label: 'Timeline', icon: 'clock' }
     ];
-    var universes = [
-        { key: 'xmen', href: 'x-men.html', label: 'X-Men', color: '#f2c94c' },
-        { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', color: '#ef5350' },
-        { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', color: '#5fd4c4' },
-        { key: 'links', href: 'connections.html', label: 'MCU Connections', color: '#d4b05a' }
+    var groups = [
+        { key: 'multiverse', label: 'Multiverse', icon: 'orbit', items: [
+            { key: 'links', href: 'connections.html', label: 'MCU Connections', sub: 'What the MCU needs from other universes', color: '#d4b05a' },
+            { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: '#f2c94c' },
+            { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Raimi, Amazing, Sony & Spider-Verse', color: '#ef5350' },
+            { key: 'legacy', href: 'classic-marvel.html', label: 'Classic Marvel', sub: 'Fantastic Four, Blade, Daredevil & more', color: '#b48cff' },
+            { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', sub: 'Agents of S.H.I.E.L.D., Agent Carter & more', color: '#5fd4c4' }
+        ] },
+        { key: 'charts', label: 'Charts', icon: 'chart', items: [
+            { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', sub: 'How the MCU stories lead into each other', color: '#d4b05a' },
+            { key: 'xtimeline', href: 'x-men-timeline.html', label: 'X-Men Timeline', sub: 'The Fox films by in-universe year', color: '#f2c94c' },
+            { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', sub: 'Five Spider-Man worlds and their crossovers', color: '#ef5350' }
+        ] }
     ];
-    var charts = [
-        { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', color: '#d4b05a' },
-        { key: 'xtimeline', href: 'x-men-timeline.html', label: 'X-Men Timeline', color: '#f2c94c' },
-        { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', color: '#ef5350' }
-    ];
-    function cur(l) { return l.key === page ? ' aria-current="page"' : ''; }
+    function isCur(l) { return l.key === page || (l.also || []).indexOf(page) !== -1; }
+    function cur(l) { return isCur(l) ? ' aria-current="page"' : ''; }
     var nav = main.map(function (l) {
-        return '<a class="nav-link" href="' + l.href + '"' + cur(l) + '>' +
-            '<svg viewBox="0 0 24 24" aria-hidden="true">' + l.icon + '</svg>' + l.label + '</a>';
+        return '<a class="nav-link" href="' + l.href + '"' + cur(l) + '>' + ic(l.icon) + l.label + '</a>';
+    }).join('') + groups.map(function (g) {
+        var active = g.items.some(isCur);
+        return '<div class="nav-drop">' +
+            '<button class="nav-link nav-drop-btn' + (active ? ' has-current' : '') + '" type="button" aria-expanded="false" aria-controls="drop-' + g.key + '">' +
+                ic(g.icon) + g.label + ic('chev', 'chev') + '</button>' +
+            '<div class="drop-panel" id="drop-' + g.key + '">' +
+                g.items.map(function (l) {
+                    return '<a class="drop-link" href="' + l.href + '"' + cur(l) + ' style="--u:' + l.color + '"><i aria-hidden="true"></i>' +
+                        '<span><b>' + l.label + '</b><small>' + l.sub + '</small></span></a>';
+                }).join('') +
+            '</div></div>';
     }).join('');
-    function sub(list) {
-        return list.map(function (l) {
-            return '<a class="sub-link" href="' + l.href + '"' + cur(l) + ' style="--u:' + l.color + '"><i aria-hidden="true"></i>' + l.label + '</a>';
-        }).join('');
-    }
     var SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
     var MOON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
     var LOGO = '<svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><defs>' +
@@ -65,16 +78,48 @@
         '<header class="site-header">' +
             '<div class="site-header-inner">' +
                 '<a class="brand" href="index.html" aria-label="MCU Watchlist home">' + LOGO +
-                    '<span class="brand-text"><b>MCU <span>Watchlist</span></b><small>Track every Marvel story</small></span></a>' +
-                '<nav class="site-nav" aria-label="Tracker views"><div class="nav-inner">' + nav + '</div></nav>' +
-                '<button class="theme-btn" type="button" id="theme-btn"></button>' +
-                '<nav class="sub-nav" aria-label="Other universes and charts">' +
-                    '<span class="sub-label">Universes</span>' + sub(universes) +
-                    '<span class="sub-sep" aria-hidden="true"></span>' +
-                    '<span class="sub-label">Charts</span>' + sub(charts) +
-                '</nav>' +
+                    '<span class="brand-text"><b>MCU <span>Watchlist</span></b></span></a>' +
+                '<nav class="site-nav" id="site-nav" aria-label="Site">' + nav + '</nav>' +
+                '<div class="head-tools">' +
+                    '<button class="theme-btn" type="button" id="theme-btn"></button>' +
+                    '<button class="theme-btn menu-toggle" type="button" id="menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">' + ic('menu') + '</button>' +
+                '</div>' +
             '</div>' +
         '</header>';
+
+    var header = document.querySelector('.site-header');
+    var drops = Array.prototype.slice.call(document.querySelectorAll('.nav-drop'));
+    function closeDrops(except) {
+        drops.forEach(function (d) {
+            if (d === except) return;
+            d.classList.remove('open');
+            d.querySelector('.nav-drop-btn').setAttribute('aria-expanded', 'false');
+        });
+    }
+    drops.forEach(function (d) {
+        var b = d.querySelector('.nav-drop-btn');
+        b.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var open = !d.classList.contains('open');
+            closeDrops(d);
+            d.classList.toggle('open', open);
+            b.setAttribute('aria-expanded', String(open));
+        });
+    });
+    var toggle = document.getElementById('menu-toggle');
+    function setMenu(open) {
+        header.classList.toggle('nav-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        toggle.innerHTML = ic(open ? 'close' : 'menu');
+    }
+    toggle.addEventListener('click', function (e) { e.stopPropagation(); setMenu(!header.classList.contains('nav-open')); });
+    document.addEventListener('click', function (e) {
+        if (!header.contains(e.target)) { closeDrops(null); setMenu(false); }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { closeDrops(null); setMenu(false); }
+    });
 
     var btn = document.getElementById('theme-btn');
     function paintBtn() {
@@ -92,16 +137,4 @@
         document.dispatchEvent(new CustomEvent('mcu-theme', { detail: next }));
     });
 
-    // Keep the active tab visible when a nav row scrolls sideways on phones.
-    function centerActive() {
-        document.querySelectorAll('.nav-link[aria-current="page"], .sub-link[aria-current="page"]').forEach(function (active) {
-            var inner = active.parentElement;
-            if (inner.scrollWidth <= inner.clientWidth) return;
-            var a = active.getBoundingClientRect(), b = inner.getBoundingClientRect();
-            inner.scrollLeft += (a.left - b.left) - (b.width - a.width) / 2;
-        });
-    }
-    requestAnimationFrame(centerActive);
-    window.addEventListener('load', centerActive);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(centerActive);
 })();

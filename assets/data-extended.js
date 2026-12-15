@@ -2,7 +2,7 @@
  * MCU Watchlist Tracker — related Marvel universes outside the official MCU timeline.
  *
  * Same fields as data.js, plus:
- *   universe  xmen | spider | tv  (see MCU_UNIVERSES; MCU titles have no universe field)
+ *   universe  xmen | spider | legacy | tv  (see MCU_UNIVERSES; MCU titles have no universe field)
  *   group     Section on that universe's own page (see MCU_UNIVERSES[...].groups)
  *   chrono    Story order. For a universe with sharedTimeline (Marvel TV) it uses the same
  *             scale as data.js and slots into the MCU eras; otherwise it only orders the
@@ -23,7 +23,7 @@
  * Last reviewed: December 2026.
  */
 window.MCU_UNIVERSES = {
-    mcu:    { label: 'MCU', page: 'completionist.html', color: '#d4b05a' },
+    mcu:    { label: 'MCU', page: 'index.html?show=complete', color: '#d4b05a' },
     xmen:   { label: 'X-Men', page: 'x-men.html', color: '#f2c94c', groups: [
         { key: 'fox',      label: 'Fox films',     title: "Fox's X-Men Films (2000 – 2020)" },
         { key: 'animated', label: 'Animation', title: 'X-Men: The Animated Series & X-Men ’97' },
@@ -34,6 +34,12 @@ window.MCU_UNIVERSES = {
         { key: 'webb',   label: 'Amazing',   title: 'The Amazing Spider-Man (2012 – 2014)' },
         { key: 'sony',   label: 'Sony',   title: "Sony's Live-Action Spider-Man Universe (2018 – 2026)" },
         { key: 'verse',  label: 'Spider-Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)' }
+    ] },
+    legacy: { label: 'Classic Marvel', page: 'classic-marvel.html', color: '#b48cff', groups: [
+        { key: 'ff',    label: 'Fantastic Four', title: 'Fantastic Four Films (2005 – 2015)' },
+        { key: 'blade', label: 'Blade',          title: 'Blade Trilogy (1998 – 2004)' },
+        { key: 'dd',    label: 'Daredevil & Elektra', title: 'Daredevil & Elektra (2003 – 2005)' },
+        { key: 'more',  label: 'Hulk, Punisher & Ghost Rider', title: 'Hulk, Punisher & Ghost Rider (2003 – 2012)' }
     ] },
     tv:     { label: 'Marvel TV', page: 'marvel-tv.html', color: '#5fd4c4', sharedTimeline: true, groups: [
         { key: 'abc',   label: 'ABC',   title: 'ABC Series (2013 – 2020)' },
@@ -81,6 +87,21 @@ window.MCU_EXTENDED = [
     { id: 'sp_verse1',  universe: 'spider', group: 'verse', title: 'Spider-Man: Into the Spider-Verse', date: '2018-12-14', type: 'animation', chrono: 10, setIn: 'Present day', why: 'Not needed: its own multiverse.' },
     { id: 'sp_verse2',  universe: 'spider', group: 'verse', title: 'Spider-Man: Across the Spider-Verse', date: '2023-06-02', type: 'animation', chrono: 20, setIn: 'About a year later', link: 'linked', to: ['m10', 'm19_nwh'], why: 'Donald Glover makes a live-action cameo as the Prowler, a version of his Homecoming character, and Miguel brings up No Way Home\'s events.' },
     { id: 'sp_verse3',  universe: 'spider', group: 'verse', title: 'Spider-Man: Beyond the Spider-Verse', date: '2027-06-18', type: 'animation', chrono: 30, setIn: 'After Across', why: 'Not out yet; no MCU links announced.' },
+
+    /* ── Classic Marvel films (Fox, New Line, Sony and Lionsgate, before or beside the MCU) ── */
+    { id: 'lg_ff1',    universe: 'legacy', group: 'ff', title: 'Fantastic Four', date: '2005-07-08', type: 'movie', chrono: 10, setIn: '2005', link: 'linked', to: ['m23_dw'], why: 'Chris Evans plays this film\'s Johnny Storm again in Deadpool & Wolverine; it makes the joke land, but it isn\'t needed.' },
+    { id: 'lg_ff2',    universe: 'legacy', group: 'ff', title: 'Fantastic Four: Rise of the Silver Surfer', date: '2007-06-15', type: 'movie', chrono: 20, setIn: 'After Fantastic Four', why: 'Not needed: Deadpool & Wolverine only needs you to know who this Johnny Storm is.' },
+    { id: 'lg_ff3',    universe: 'legacy', group: 'ff', title: 'Fantastic Four (2015)', date: '2015-08-07', type: 'movie', chrono: 30, setIn: '2015', why: 'Not needed: a separate reboot that the MCU has never referred to.' },
+    { id: 'lg_blade1', universe: 'legacy', group: 'blade', title: 'Blade', date: '1998-08-21', type: 'movie', chrono: 10, setIn: '1998', link: 'linked', to: ['m23_dw'], why: 'Wesley Snipes plays this Blade again in Deadpool & Wolverine.' },
+    { id: 'lg_blade2', universe: 'legacy', group: 'blade', title: 'Blade II', date: '2002-03-22', type: 'movie', chrono: 20, setIn: 'Two years after Blade', why: 'Not needed for the MCU.' },
+    { id: 'lg_blade3', universe: 'legacy', group: 'blade', title: 'Blade: Trinity', date: '2004-12-08', type: 'movie', chrono: 30, setIn: 'After Blade II', why: 'Not needed for the MCU.' },
+    { id: 'lg_dd',     universe: 'legacy', group: 'dd', title: 'Daredevil', date: '2003-02-14', type: 'movie', chrono: 10, setIn: '2003', why: 'Not needed: Elektra starts here, but the MCU\'s Daredevil is the Netflix one with Charlie Cox.' },
+    { id: 'lg_elektra', universe: 'legacy', group: 'dd', title: 'Elektra', date: '2005-01-14', type: 'movie', chrono: 20, setIn: 'After Daredevil', link: 'linked', to: ['m23_dw'], why: 'Jennifer Garner plays this Elektra again in Deadpool & Wolverine.' },
+    { id: 'lg_hulk',   universe: 'legacy', group: 'more', title: 'Hulk', date: '2003-06-20', type: 'movie', chrono: 10, setIn: '2003', why: 'Not needed: The Incredible Hulk (2008) starts the MCU\'s Hulk over from scratch.' },
+    { id: 'lg_pun1',   universe: 'legacy', group: 'more', title: 'The Punisher', date: '2004-04-16', type: 'movie', chrono: 20, setIn: '2004', why: 'Not needed: the MCU\'s Punisher is Jon Bernthal\'s, from the Netflix shows.' },
+    { id: 'lg_gr1',    universe: 'legacy', group: 'more', title: 'Ghost Rider', date: '2007-02-16', type: 'movie', chrono: 30, setIn: '2007', why: 'Not needed for the MCU.' },
+    { id: 'lg_pun2',   universe: 'legacy', group: 'more', title: 'Punisher: War Zone', date: '2008-12-05', type: 'movie', chrono: 40, setIn: '2008', why: 'Not needed for the MCU.' },
+    { id: 'lg_gr2',    universe: 'legacy', group: 'more', title: 'Ghost Rider: Spirit of Vengeance', date: '2012-02-17', type: 'movie', chrono: 50, setIn: 'Years after Ghost Rider', why: 'Not needed for the MCU.' },
 
     /* ── Marvel Television ── */
     { id: 'tv_aos1',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 1)', date: '2013-09-24', type: 'series', chrono: 320, setIn: '2013 – 2014', era: 'miracles', link: 'linked', to: ['m4', 'm5'], why: 'Set in the MCU: Coulson is alive after The Avengers, and The Winter Soldier\'s fall of S.H.I.E.L.D. turns the season around.' },

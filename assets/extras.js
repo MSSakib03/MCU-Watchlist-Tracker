@@ -1,7 +1,7 @@
 /*
- * MCU Watchlist Tracker — the MCU Connections page and the lane charts (X-Men timeline,
- * Spider-Man flowchart). A page declares <main id="app" data-view="links"> or
- * <main id="app" data-view="chart" data-chart="xmen|spider">.
+ * MCU Watchlist Tracker — the MCU Connections page and the lane charts (MCU flowchart,
+ * X-Men timeline, Spider-Man flowchart). A page declares <main id="app" data-view="links"> or
+ * <main id="app" data-view="chart" data-chart="mcu|xmen|spider">.
  * Watched marks use the same localStorage keys as the trackers (`mcu-global-<id>-wt`).
  */
 (function () {
@@ -202,18 +202,20 @@
         C.rows.forEach(function (r, i) { rowIx[r.key] = i; });
 
         var legend = el('div', 'chart-legend');
+        var names = C.legend || {};
         [['story', 'Same story continues'], ['cross', 'Crosses into another universe'], ['cameo', 'Cameo or nod'], ['jump', 'Time travel']].forEach(function (k) {
             if (!C.edges.some(function (e) { return e[2] === k[0]; })) return;
             var s = el('span', 'lg-item', '<svg viewBox="0 0 34 10" aria-hidden="true"><path class="edge ' + k[0] + '" d="M2 5H32"/></svg>');
-            s.appendChild(document.createTextNode(k[1]));
+            s.appendChild(document.createTextNode(names[k[0]] || k[1]));
             legend.appendChild(s);
         });
         var prog = el('div', 'chart-progress');
         app.appendChild(legend);
         app.appendChild(prog);
+        app.appendChild(text('p', 'chart-hint', 'Swipe sideways to see all ' + C.lanes.length + ' columns.'));
 
         var scroller = el('div', 'chart-scroll');
-        var grid = el('div', 'chart-grid');
+        var grid = el('div', 'chart-grid' + (C.dense ? ' dense' : ''));
         grid.style.setProperty('--lanes', String(C.lanes.length));
         grid.style.gridTemplateRows = 'auto repeat(' + C.rows.length + ', auto)';
         scroller.appendChild(grid);
@@ -235,6 +237,7 @@
         });
         C.rows.forEach(function (r, i) {
             var lab = text('div', 'row-label', r.label);
+            if (r.sub) lab.appendChild(text('small', '', r.sub));
             lab.style.gridRow = String(i + 2);
             grid.appendChild(lab);
         });
@@ -259,7 +262,8 @@
             card.style.setProperty('--u', lane.color);
             var tx = el('div', 'cnode-text');
             tx.appendChild(text('b', '', n.label || t.title));
-            tx.appendChild(text('small', '', (TYPES[t.type] || {}).label + ' · ' + (released(t) ? String(parts(t).y) : fmt(t))));
+            var kind = (TYPES[t.type] || {}).label;
+            tx.appendChild(text('small', '', C.dense ? (released(t) ? kind : kind + ' · ' + fmt(t)) : kind + ' · ' + (released(t) ? String(parts(t).y) : fmt(t))));
             if (n.sub) tx.appendChild(text('span', 'cnode-sub', n.sub));
             card.appendChild(tx);
             card.appendChild(watchBtn(t));
@@ -291,36 +295,99 @@
         svgEl.appendChild(edgeLayer);
         grid.appendChild(svgEl);
 
+        // A same-column edge that would run through another card goes round it instead, along
+        // the column's left or right edge. Each side of a column keeps track of the stretches
+        // already used, so routes that overlap sit side by side.
         function draw() {
             var g = grid.getBoundingClientRect();
             svgEl.setAttribute('width', String(grid.scrollWidth));
             svgEl.setAttribute('height', String(grid.scrollHeight));
             edgeLayer.innerHTML = '';
+            var boxes = {};
+            Object.keys(nodeEl).forEach(function (k) {
+                var r = nodeEl[k].getBoundingClientRect();
+                boxes[k] = { x: r.left - g.left, y: r.top - g.top, w: r.width, h: r.height };
+            });
+            var lanesUsed = {};
+            function slot(key, y1, y2) {
+                var used = lanesUsed[key] || (lanesUsed[key] = []);
+                for (var k = 0; ; k++) {
+                    var clash = used.some(function (u) { return u.k === k && u.y1 < y2 + 6 && y1 < u.y2 + 6; });
+                    if (!clash) return k;
+                }
+            }
+            function blocked(ka, kb, a, b) {
+                var x = a.x + a.w / 2, top = a.y + a.h, bottom = b.y;
+                return Object.keys(boxes).some(function (k) {
+                    if (k === ka || k === kb) return false;
+                    var c = boxes[k];
+                    return c.x < x && x < c.x + c.w && c.y < bottom && top < c.y + c.h;
+                });
+            }
+            var sideRoutes = [];
             C.edges.forEach(function (e) {
-                var a = nodeEl[e[0]], b = nodeEl[e[1]];
+                var a = boxes[e[0]], b = boxes[e[1]];
                 if (!a || !b) return;
-                var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-                var ax = ra.left - g.left, ay = ra.top - g.top, bx = rb.left - g.left, by = rb.top - g.top;
-                var d, acx = ax + ra.width / 2, bcx = bx + rb.width / 2;
-                if (Math.abs(acx - bcx) < 12 && by > ay) {
-                    // Same lane, later row: straight down.
-                    var y1 = ay + ra.height, y2 = by - 3;
-                    d = 'M' + acx + ' ' + y1 + ' L' + bcx + ' ' + y2;
+                var d, acx = a.x + a.w / 2, bcx = b.x + b.w / 2;
+                if (Math.abs(acx - bcx) < 12 && b.y > a.y) {
+                    if (!blocked(e[0], e[1], a, b)) {
+                        // Same column, nothing in the way: straight down.
+                        d = 'M' + acx + ' ' + (a.y + a.h) + ' L' + bcx + ' ' + (b.y - 3);
+                    } else {
+                        sideRoutes.push(e);
+                        return;
+                    }
+                } else if (e[3] === 'v' || e[3] === 'h') {
+                    // Another column, drawn with right angles so it stays clear of other cards.
+                    var toRight = bcx > acx, r = 6, dx = toRight ? 1 : -1;
+                    var tx = toRight ? b.x - 3 : b.x + b.w + 3, ty = b.y + b.h / 2;
+                    if (e[3] === 'v') {
+                        // Down from the card, then sideways into the target.
+                        var vy = a.y + a.h;
+                        d = 'M' + acx + ' ' + vy + ' L' + acx + ' ' + (ty - r) + ' Q' + acx + ' ' + ty + ' ' + (acx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;
+                    } else {
+                        // Sideways from the card, then down beside the target.
+                        var hx = toRight ? a.x + a.w : a.x, hy = a.y + a.h / 2;
+                        var gx = toRight ? b.x - 10 : b.x + b.w + 10;
+                        d = 'M' + hx + ' ' + hy + ' L' + (gx - dx * r) + ' ' + hy + ' Q' + gx + ' ' + hy + ' ' + gx + ' ' + (hy + r) +
+                            ' L' + gx + ' ' + (ty - r) + ' Q' + gx + ' ' + ty + ' ' + (gx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;
+                    }
                 } else {
-                    // Another lane: leave from the side facing the target and come in from its side.
+                    // Another column: leave from the side facing the target and come in from its side.
                     var right = bcx > acx;
-                    var sx = right ? ax + ra.width : ax, sy = ay + ra.height / 2;
-                    var ex = right ? bx - 3 : bx + rb.width + 3, ey = by + rb.height / 2;
+                    var sx = right ? a.x + a.w : a.x, sy = a.y + a.h / 2;
+                    var ex = right ? b.x - 3 : b.x + b.w + 3, ey = b.y + b.h / 2;
                     var k = Math.max(34, Math.abs(ex - sx) / 2) * (right ? 1 : -1);
                     d = 'M' + sx + ' ' + sy + ' C' + (sx + k) + ' ' + sy + ' ' + (ex - k) + ' ' + ey + ' ' + ex + ' ' + ey;
                 }
-                var p = document.createElementNS(NS, 'path');
-                p.setAttribute('d', d);
-                p.setAttribute('class', 'edge ' + e[2]);
-                p.setAttribute('marker-end', 'url(#arrow-' + e[2] + ')');
-                if (e[2] === 'story') p.style.setProperty('--u', a.style.getPropertyValue('--u'));
-                edgeLayer.appendChild(p);
+                addPath(d, e, nodeEl[e[0]]);
             });
+            // Longer routes first, so they take the outer slots and the short ones stay close.
+            sideRoutes.sort(function (p, q) { return (boxes[q[1]].y - boxes[q[0]].y) - (boxes[p[1]].y - boxes[p[0]].y); });
+            sideRoutes.forEach(function (e) {
+                var a = boxes[e[0]], b = boxes[e[1]];
+                var lane = Math.round(a.x);
+                var y1 = a.y + a.h / 2, y2 = b.y + b.h / 2;
+                var kl = slot(lane + 'L', y1, y2), kr = slot(lane + 'R', y1, y2);
+                var left = kl <= kr;
+                var k = left ? kl : kr;
+                lanesUsed[lane + (left ? 'L' : 'R')].push({ k: k, y1: y1, y2: y2 });
+                var off = 4 + k * 4, r = 4;
+                var sx = left ? a.x : a.x + a.w, ex = left ? b.x - 3 : b.x + b.w + 3;
+                var gx = left ? Math.min(a.x, b.x) - off : Math.max(a.x + a.w, b.x + b.w) + off;
+                var dir = left ? -1 : 1;
+                var d = 'M' + sx + ' ' + y1 + ' L' + (gx - dir * r) + ' ' + y1 + ' Q' + gx + ' ' + y1 + ' ' + gx + ' ' + (y1 + r) +
+                    ' L' + gx + ' ' + (y2 - r) + ' Q' + gx + ' ' + y2 + ' ' + (gx - dir * r) + ' ' + y2 + ' L' + ex + ' ' + y2;
+                addPath(d, e, nodeEl[e[0]]);
+            });
+        }
+        function addPath(d, e, from) {
+            var p = document.createElementNS(NS, 'path');
+            p.setAttribute('d', d);
+            p.setAttribute('class', 'edge ' + e[2]);
+            p.setAttribute('marker-end', 'url(#arrow-' + e[2] + ')');
+            if (e[2] === 'story') p.style.setProperty('--u', from.style.getPropertyValue('--u'));
+            edgeLayer.appendChild(p);
         }
         var raf;
         function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }

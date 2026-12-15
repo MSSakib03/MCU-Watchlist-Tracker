@@ -1,15 +1,159 @@
 /*
- * MCU Watchlist Tracker — data for the X-Men timeline and the Spider-Man flowchart.
+ * MCU Watchlist Tracker — data for the lane charts: the MCU flowchart, the X-Men timeline
+ * and the Spider-Man flowchart.
  *
  *   lanes  Columns, left to right.
- *   rows   Rows, top to bottom (years for the timeline, release years for the flowchart).
+ *   rows   Rows, top to bottom (years for the timeline, release years for the flowcharts).
+ *          { key, label, sub? }  sub is a small second line, such as the phase.
  *   nodes  { key, id, lane, row, label?, sub? }  id = a title id from data.js or
  *          data-extended.js (its title and watched mark come from there). key defaults to id;
  *          give a key when the same title appears twice.
- *   edges  [from, to, kind]  kind: story (same story continues), cross (a character or story
+ *   edges  [from, to, kind, route?]  kind: story (same story continues), cross (a character or story
  *          crosses into another universe), cameo (a nod or brief appearance), jump (time travel).
+ *          route (optional) draws a line between columns as right angles instead of a curve:
+ *          'v' goes down from the card first, 'h' goes sideways first. Use it where a curve
+ *          would run behind other cards.
+ *   legend Optional labels that replace the default legend text, by edge kind.
+ *   dense  Narrower columns for a chart with many lanes.
+ *   Cards in one cell are listed in the order given. An edge between two cards in the same
+ *   column that would run through another card is drawn around it, along the column's edge.
  */
 window.MCU_CHARTS = {
+    mcu: {
+        title: 'MCU Flowchart',
+        dense: true,
+        legend: { story: 'Same hero or team continues', cross: 'Leads into another column' },
+        lanes: [
+            { key: 'street', label: 'Street level', sub: 'Netflix Defenders, Hawkeye & Born Again', color: '#ff8a8a' },
+            { key: 'heroes', label: 'New heroes', sub: 'Ant-Man, Wakanda & more', color: '#3fbf74' },
+            { key: 'spider', label: 'Spider-Man', sub: 'Tom Holland', color: '#ef5350' },
+            { key: 'cap', label: 'Captain America', sub: 'Steve, Sam, Bucky & the Thunderbolts', color: '#5b9bf0' },
+            { key: 'avengers', label: 'Avengers', sub: 'Iron Man, Hulk & the team-ups', color: '#d4b05a' },
+            { key: 'magic', label: 'Magic', sub: 'Doctor Strange, Wanda & Agatha', color: '#b48cff' },
+            { key: 'cosmic', label: 'Cosmic', sub: 'Guardians, Captain Marvel & the Fantastic Four', color: '#5fd4c4' },
+            { key: 'thor', label: 'Thor & Loki', sub: 'Asgard and the TVA', color: '#f0a35e' }
+        ],
+        rows: [
+            { key: 'r2008', label: '2008', sub: 'Phase 1' }, { key: 'r2010', label: '2010' }, { key: 'r2011', label: '2011' },
+            { key: 'r2012', label: '2012' }, { key: 'r2013', label: '2013', sub: 'Phase 2' }, { key: 'r2014', label: '2014' },
+            { key: 'r2015', label: '2015' }, { key: 'r2016', label: '2016', sub: 'Phase 3' }, { key: 'r2017', label: '2017' },
+            { key: 'r2018', label: '2018' }, { key: 'r2019', label: '2019' }, { key: 'r2021', label: '2021', sub: 'Phase 4' },
+            { key: 'r2022', label: '2022' }, { key: 'r2023', label: '2023', sub: 'Phase 5' }, { key: 'r2024', label: '2024' },
+            { key: 'r2025', label: '2025' }, { key: 'r2026', label: '2026', sub: 'Phase 6' }, { key: 'r2027', label: '2027' }
+        ],
+        nodes: [
+            { id: 'm2', lane: 'avengers', row: 'r2008' },
+            { id: 'o_hulk', lane: 'avengers', row: 'r2008', sub: 'Ross returns in Brave New World' },
+            { id: 'o_im2', lane: 'avengers', row: 'r2010' },
+            { id: 'm3', lane: 'thor', row: 'r2011' },
+            { id: 'm1', lane: 'cap', row: 'r2011' },
+            { id: 'm4', lane: 'avengers', row: 'r2012' },
+            { id: 'o1', lane: 'avengers', row: 'r2013' },
+            { id: 'o_thor2', lane: 'thor', row: 'r2013' },
+            { id: 'm5', lane: 'cap', row: 'r2014' },
+            { id: 'm6', lane: 'cosmic', row: 'r2014' },
+            { id: 'c16', lane: 'street', row: 'r2015' },
+            { id: 'c17', lane: 'street', row: 'r2015' },
+            { id: 'm7', lane: 'avengers', row: 'r2015' },
+            { id: 'm8', lane: 'heroes', row: 'r2015' },
+            { id: 'c20', lane: 'street', row: 'r2016' },
+            { id: 'c21', lane: 'street', row: 'r2016' },
+            { id: 'm9', lane: 'cap', row: 'r2016' },
+            { id: 'm11', lane: 'magic', row: 'r2016' },
+            { id: 'c23', lane: 'street', row: 'r2017' },
+            { id: 'c24', lane: 'street', row: 'r2017', sub: 'The four Netflix heroes team up' },
+            { id: 'c28', lane: 'street', row: 'r2017' },
+            { id: 'o2', lane: 'cosmic', row: 'r2017' },
+            { id: 'm10', lane: 'spider', row: 'r2017' },
+            { id: 'm12', lane: 'thor', row: 'r2017' },
+            { id: 'c29', lane: 'street', row: 'r2018' },
+            { id: 'c30', lane: 'street', row: 'r2018' },
+            { id: 'c31', lane: 'street', row: 'r2018' },
+            { id: 'c32', lane: 'street', row: 'r2018' },
+            { id: 'm13', lane: 'heroes', row: 'r2018' },
+            { id: 'o3', lane: 'heroes', row: 'r2018' },
+            { id: 'm14', lane: 'avengers', row: 'r2018', sub: 'Nearly every hero so far' },
+            { id: 'c34', lane: 'street', row: 'r2019' },
+            { id: 'c35', lane: 'street', row: 'r2019' },
+            { id: 'o_capmar', lane: 'cosmic', row: 'r2019', sub: 'Set in 1995' },
+            { id: 'm15', lane: 'avengers', row: 'r2019' },
+            { id: 'm16', lane: 'spider', row: 'r2019', sub: 'Right after Endgame' },
+            { id: 's_wanda', lane: 'magic', row: 'r2021' },
+            { id: 's_falcon', lane: 'cap', row: 'r2021' },
+            { id: 'o_bw', lane: 'cap', row: 'r2021', sub: 'Set right after Civil War' },
+            { id: 's_loki1', lane: 'thor', row: 'r2021', sub: 'The Loki who escapes in Endgame' },
+            { id: 'o_shang', lane: 'heroes', row: 'r2021' },
+            { id: 'o_eternals', lane: 'cosmic', row: 'r2021' },
+            { id: 's_hawkeye', lane: 'street', row: 'r2021' },
+            { id: 'm19_nwh', lane: 'spider', row: 'r2021' },
+            { id: 's_moon', lane: 'heroes', row: 'r2022' },
+            { id: 's_shehulk', lane: 'heroes', row: 'r2022' },
+            { id: 'o_bp2', lane: 'heroes', row: 'r2022' },
+            { id: 'm20_doc2', lane: 'magic', row: 'r2022', sub: 'After WandaVision and No Way Home' },
+            { id: 'x_wbn', lane: 'magic', row: 'r2022', sub: 'Stands on its own' },
+            { id: 's_msmarvel', lane: 'cosmic', row: 'r2022' },
+            { id: 'o_thor4', lane: 'thor', row: 'r2022' },
+            { id: 'c58', lane: 'cosmic', row: 'r2022', sub: 'Leads into Vol. 3' },
+            { id: 'm21_ant3', lane: 'heroes', row: 'r2023' },
+            { id: 'o_gotg3', lane: 'cosmic', row: 'r2023' },
+            { id: 's_secret', lane: 'cosmic', row: 'r2023', sub: 'The Skrulls from Captain Marvel' },
+            { id: 's_loki2', lane: 'thor', row: 'r2023' },
+            { id: 'o_marvels', lane: 'cosmic', row: 'r2023' },
+            { id: 's_echo', lane: 'street', row: 'r2024', sub: 'Kingpin, after Hawkeye' },
+            { id: 'm23_dw', lane: 'thor', row: 'r2024', sub: 'The TVA from Loki' },
+            { id: 's_agatha', lane: 'magic', row: 'r2024', sub: 'After WandaVision' },
+            { id: 'm24_cap4', lane: 'cap', row: 'r2025' },
+            { id: 'o_thunder', lane: 'cap', row: 'r2025', sub: 'The New Avengers' },
+            { id: 's_daredevil', lane: 'street', row: 'r2025', sub: 'Continues the Netflix Daredevil' },
+            { id: 'c74', lane: 'heroes', row: 'r2025', sub: 'After Wakanda Forever' },
+            { id: 'm25_ff', lane: 'cosmic', row: 'r2025', sub: 'Its own Earth, until the end scene' },
+            { id: 'c76', lane: 'heroes', row: 'r2026' },
+            { id: 's_dd2', lane: 'street', row: 'r2026' },
+            { id: 'x_punisher', lane: 'street', row: 'r2026' },
+            { id: 'o_sp4', lane: 'spider', row: 'r2026' },
+            { id: 's_vision', lane: 'magic', row: 'r2026', sub: 'Vision, after WandaVision' },
+            { id: 'm26_dd', lane: 'avengers', row: 'r2026' },
+            { id: 'x_dd3', lane: 'street', row: 'r2027' },
+            { id: 'm27_sw', lane: 'avengers', row: 'r2027' }
+        ],
+        edges: [
+            // Avengers: the team-ups, and the solo stories that feed them
+            ['m2', 'o_im2', 'story'], ['o_im2', 'm4', 'story'], ['o_hulk', 'm4', 'story'], ['m4', 'o1', 'story'],
+            ['o1', 'm7', 'story'], ['m7', 'm14', 'story'], ['m14', 'm15', 'story'], ['m15', 'm26_dd', 'story'],
+            ['m26_dd', 'm27_sw', 'story'],
+            ['m1', 'm4', 'cross'], ['m3', 'm4', 'cross'], ['m7', 'm9', 'cross'],
+            ['m9', 'm14', 'cross'], ['m11', 'm14', 'cross'], ['m12', 'm14', 'cross', 'v'], ['m13', 'm14', 'cross'], ['o2', 'm14', 'cross'],
+            ['o3', 'm15', 'cross'], ['o_capmar', 'm15', 'cross'],
+            ['m15', 'm16', 'cross'], ['m15', 's_wanda', 'cross'], ['m15', 's_falcon', 'cross'],
+            ['m9', 'm10', 'cross'], ['m25_ff', 'm26_dd', 'cross', 'h'], ['o_thunder', 'm26_dd', 'cross'],
+            // Captain America
+            ['m1', 'm5', 'story'], ['m5', 'm9', 'story'], ['m9', 'o_bw', 'story'], ['o_bw', 'o_thunder', 'story'],
+            ['s_falcon', 'm24_cap4', 'story'], ['m24_cap4', 'o_thunder', 'story'],
+            // Spider-Man
+            ['m10', 'm16', 'story'], ['m16', 'm19_nwh', 'story'], ['m19_nwh', 'o_sp4', 'story'],
+            // Magic
+            ['m11', 'm20_doc2', 'story'], ['s_wanda', 'm20_doc2', 'story'], ['s_wanda', 's_agatha', 'story'], ['s_wanda', 's_vision', 'story'],
+            // Thor, Loki and the TVA
+            ['m3', 'o_thor2', 'story'], ['o_thor2', 'm12', 'story'], ['m12', 'o_thor4', 'story'],
+            ['s_loki1', 's_loki2', 'story'], ['s_loki2', 'm23_dw', 'story'],
+            // Cosmic
+            ['m6', 'o2', 'story'], ['o2', 'c58', 'story'], ['c58', 'o_gotg3', 'story'],
+            ['o_capmar', 'o_marvels', 'story'], ['s_msmarvel', 'o_marvels', 'story'], ['o_capmar', 's_secret', 'story'],
+            // New heroes
+            ['m8', 'o3', 'story'], ['o3', 'm21_ant3', 'story'], ['m13', 'o_bp2', 'story'], ['o_bp2', 'c74', 'story'],
+            // Street level
+            ['c16', 'c20', 'story'], ['c20', 'c24', 'story'], ['c23', 'c24', 'story'], ['c24', 'c32', 'story'],
+            ['c32', 's_daredevil', 'story'], ['s_hawkeye', 's_echo', 'story'], ['s_echo', 's_daredevil', 'story'],
+            ['s_daredevil', 's_dd2', 'story'], ['s_dd2', 'x_punisher', 'story'], ['s_dd2', 'x_dd3', 'story']
+        ],
+        notes: [
+            'Each column follows one group of heroes, by release year. The gold lines show where one column leads into another, and the team-up films in the middle are where the columns meet.',
+            'Essential titles have a gold glow. Cards with a dashed edge are not out yet.',
+            'Animation and the One-Shots are left off to keep the chart readable. You can track them in the Watchlist under “Complete MCU”.',
+            'Crossovers with other Marvel universes are on the X-Men Timeline, the Spider-Man Flowchart and MCU Connections.'
+        ]
+    },
+
     xmen: {
         title: 'X-Men Timeline',
         lanes: [
