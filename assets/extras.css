@@ -218,49 +218,9 @@
 .mv-star { fill: #fff; }
 .mv-star.tw { animation: mvTwinkle 6s ease-in-out infinite; }
 @keyframes mvTwinkle { 0%, 100% { opacity: .15; } 50% { opacity: .9; } }
+html[data-theme="light"] .mv-star { fill: var(--muted); opacity: .22 !important; animation: none; }
 .mv-nebula { opacity: .16; }
-/* Light: a bright sky with real colour in it, so the map reads as strongly by day as by night.
- * Worlds become tinted discs that cast a coloured shadow, the threads and rings are drawn
- * firmer, and the nebulae are mixed in with multiply so they colour the paper, not grey it. */
-html[data-theme="light"] .mv-stage {
-    background:
-        radial-gradient(42% 42% at 50% 50%, rgba(var(--gold-rgb),0.13), transparent 72%),
-        radial-gradient(130% 110% at 50% 0%, #ffffff 0%, #f4f3fa 55%, #e7e8f3 100%);
-    border-color: rgba(28,25,23,0.14);
-    box-shadow: 0 1px 2px rgba(28,25,23,0.06), 0 14px 32px -14px rgba(40,30,80,0.22);
-}
-html[data-theme="light"] .mv-star { fill: #4a4f63; animation: none; }
-html[data-theme="light"] .mv-star:nth-child(3n) { fill: var(--hue-indigo); }
-html[data-theme="light"] .mv-sky { opacity: .5; }
-html[data-theme="light"] .mv-nebula { opacity: .34; mix-blend-mode: multiply; }
-html[data-theme="light"] .mv-glow { opacity: .9; }
-html[data-theme="light"] .mv-orb { stroke: rgba(28,25,23,0.17); }
-html[data-theme="light"] .mv-orb.moons { stroke: rgba(28,25,23,0.13); }
-html[data-theme="light"] .mv-yring { stroke: rgba(var(--gold-rgb),0.55); stroke-width: 1.8; }
-html[data-theme="light"] .mv-ytick { stroke: rgba(var(--gold-rgb),0.6); }
-html[data-theme="light"] .mv-dot { fill: #fff; stroke-width: 1.6; }
-html[data-theme="light"] .mv-dot.w { fill: var(--gold); }
-html[data-theme="light"] .mv-moon-disc { fill: #fff; stroke: var(--text-2); }
-html[data-theme="light"] .mv-thread .base { opacity: .62; stroke-width: 2; }
-html[data-theme="light"] .mv-thread .flow { stroke-width: 2.8; opacity: 1; }
-html[data-theme="light"] .mv-thread .end { fill: #fff; }
-html[data-theme="light"] .mv-world .halo { opacity: .1; }
-html[data-theme="light"] .mv-world:hover .halo, html[data-theme="light"] .mv-world.on .halo { opacity: .22; }
-html[data-theme="light"] .mv-world.sel .halo { opacity: .3; }
-html[data-theme="light"] .mv-world .disc {
-    fill: color-mix(in srgb, var(--c) 11%, #fff); stroke-width: 2.6;
-    filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--c) 22%, transparent));
-}
-html[data-theme="light"] .mv-world.done .disc { fill: color-mix(in srgb, var(--c) 24%, #fff); }
-html[data-theme="light"] .mv-world.sel .disc { fill: color-mix(in srgb, var(--c) 16%, #fff); stroke-width: 3.2; }
-html[data-theme="light"] .mv-world .bub { fill: color-mix(in srgb, var(--c) 7%, #fff); stroke-opacity: 1; }
-html[data-theme="light"] .mv-world .track { stroke: rgba(28,25,23,0.1); }
-html[data-theme="light"] .mv-world.core .disc {
-    fill: #fff; stroke-width: 3;
-    filter: drop-shadow(0 6px 22px rgba(var(--gold-rgb),0.38));
-}
-html[data-theme="light"] .mv-wname { stroke: #fff; stroke-width: 3.5px; }
-html[data-theme="light"] .mv-wearth { stroke: #fff; }
+html[data-theme="light"] .mv-nebula { opacity: .10; }
 .mv-glow { animation: mvPulse 7s ease-in-out infinite; transform-origin: var(--ox, 500px) var(--oy, 480px); }
 @keyframes mvPulse { 0%, 100% { opacity: .85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
 .mv-orb { fill: none; stroke: rgba(var(--ink),0.08); stroke-width: 1.2; stroke-dasharray: 2 7; }
