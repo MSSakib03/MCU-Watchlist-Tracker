@@ -13,7 +13,7 @@
 .watch-btn[aria-pressed="true"] { color: var(--green); background: var(--green-dim); border-color: rgba(var(--green-rgb),0.45); }
 
 /* ── MCU Connections ── */
-.links-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 16px; }
+.links-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 16px; }
 .links-filter .chip { border-radius: 99px; }
 .links-filter .chip[aria-pressed="true"] { color: var(--heading); border-color: var(--u, var(--gold)); background: color-mix(in srgb, var(--u, var(--gold)) 15%, transparent); }
 .links-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
@@ -201,7 +201,8 @@
     position: relative; overflow: hidden; border-radius: 22px; border: 1px solid var(--border);
     background:
         radial-gradient(60% 60% at 50% 50%, rgba(var(--gold-rgb),0.06), transparent 70%),
-        radial-gradient(120% 90% at 50% 0%, var(--surface), var(--bg-2) 70%);
+        radial-gradient(120% 90% at 50% 0%, var(--surface), var(--map-bg) 70%);
+    box-shadow: var(--shadow-card);
 }
 .mv-svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; --k: 1; }
 .mv-svg.grabbing { cursor: grabbing; }
@@ -381,17 +382,20 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 .mv-sub { margin: 4px 0 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
 .mv-meets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .mv-meet { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
-.mv-meet.is-watched { border-color: rgba(var(--gold-rgb),0.35); }
+.mv-meet.is-watched { border-color: color-mix(in srgb, var(--green) 45%, transparent); }
 .mv-meet.upcoming { border-style: dashed; }
 .mv-meet-text { flex: 1; min-width: 0; }
 .mv-meet-text b { font-size: 13px; font-weight: 600; color: var(--heading); }
-.mv-meet-text small { margin-left: 6px; font-size: 11px; color: var(--muted); }
+.mv-meet-text small { margin-left: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .mv-meet-text p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-2); }
 .mv-meet .watch-btn { flex-shrink: 0; }
 .mv-open { margin-top: auto; align-self: flex-start; font-size: 12.5px; font-weight: 600; color: var(--u); text-decoration: none; padding-top: 2px; }
 .mv-open:hover { text-decoration: underline; }
 @media (max-width: 520px) {
-    .mv-filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 0 14px 2px; scrollbar-width: none; }
+    .mv-filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 0 12px 2px; scrollbar-width: none; }
     .mv-filter::-webkit-scrollbar { display: none; }
     .mv-chip { flex-shrink: 0; }
 }
+
+/* Cards stand off the page: a soft shadow in light mode, a faint top light in dark. */
+.sum-card, .link-card, .simple-col, .mv-side, .mv-row, .seg { box-shadow: var(--shadow-card); }

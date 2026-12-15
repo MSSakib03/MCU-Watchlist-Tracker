@@ -67,6 +67,7 @@
 
     function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+    var LIST_TEXT_W = 560;   // the most room the List view gives a row's text and button
     function f1(n) { return Math.round(n * 10) / 10; }
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -78,10 +79,13 @@
         ctx.font = font;
         return ctx.measureText(s).width;
     }
-    function fit(s, max, font) {
-        if (textW(s, font) <= max) return s;
+    // ls: letter spacing in px per character, for text that CSS spaces out.
+    function fit(s, max, font, ls) {
+        ls = ls || 0;
+        function w(x) { return textW(x, font) + ls * x.length; }
+        if (w(s) <= max) return s;
         var lo = 0, hi = s.length;
-        while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (textW(s.slice(0, mid) + '…', font) <= max) lo = mid; else hi = mid - 1; }
+        while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (w(s.slice(0, mid) + '…') <= max) lo = mid; else hi = mid - 1; }
         return lo ? s.slice(0, lo).replace(/[\s,:·–-]+$/, '') + '…' : '';
     }
 
@@ -357,7 +361,7 @@
             '<span><svg viewBox="0 0 30 10"><path d="M2 8C12 8 18 2 28 2" class="k-cross"/></svg>A crossover</span>' +
             '<span><svg viewBox="0 0 30 10"><path d="M2 5H28" class="k-nod"/></svg>A cameo or nod</span>' +
             '<span><svg viewBox="0 0 30 10"><path d="M28 8C26 0 4 0 2 8" class="k-jump"/></svg>Time travel</span>' +
-            '<span><svg viewBox="0 0 30 10"><circle cx="15" cy="5" r="4" class="k-done"/></svg>Watched</span>' +
+            '<span><svg viewBox="0 0 30 10"><circle cx="15" cy="5" r="5" class="k-done"/><path d="M12.6 5.1l1.7 1.7l3.1-3.3" class="k-tick"/></svg>Watched</span>' +
             '<span><svg viewBox="0 0 30 10"><circle cx="15" cy="5" r="4" class="k-soon"/></svg>Not out yet</span>';
         root.appendChild(keyRow);
 
@@ -631,7 +635,9 @@
         function paint(pts, fade) {
             var H = orient === 'h';
             var P = H ? function (a, b) { return [a, b]; } : function (a, b) { return [b + 46, a]; };
-            var W = H ? lay.lenA : (o.width || innerW());
+            // The list stays a readable width and sits in the middle of a wide frame, so the
+            // watched buttons are never a screen away from the names.
+            var W = H ? lay.lenA : Math.min(o.width || innerW(), 46 + lay.lenB + 6 + LIST_TEXT_W);
             var Ht = H ? lay.lenB : lay.lenA;
             svg.setAttribute('width', String(Math.ceil(W)));
             svg.setAttribute('height', String(Math.ceil(Ht)));
@@ -653,9 +659,11 @@
                     if (lab) out.push('<text class="lm-tick" x="' + f1(t.a + 5) + '" y="16">' + esc(lab) + '</text>');
                     if (lab && spec.tick !== 'era') out.push('<text class="lm-tick" x="' + f1(t.a + 5) + '" y="' + f1(lay.lenB - 2) + '">' + esc(lab) + '</text>');
                 } else {
-                    var y = t.a - (i ? o.tickGap * 0.5 : 0);
-                    out.push('<path class="lm-grid" d="M0 ' + f1(t.a - 4) + 'H' + f1(W) + '"/>');
-                    out.push('<text class="lm-tick v" x="6" y="' + f1(t.a - 10) + '">' + esc(fit(t.label, W - 16, '700 11px "DM Sans", system-ui')) + '</text>');
+                    // The era's name heads its rows, in the column of the titles, so the lines
+                    // on the left run on without a word across them.
+                    var tx = 46 + lay.lenB + 6;
+                    out.push('<path class="lm-grid" d="M' + f1(tx - 4) + ' ' + f1(t.a - 4) + 'H' + f1(W - 4) + '"/>');
+                    out.push('<text class="lm-tick v" x="' + f1(tx) + '" y="' + f1(t.a - 10) + '">' + esc(fit(t.label.toUpperCase(), W - tx - 8, '700 10.5px "DM Sans", system-ui', 1.47)) + '</text>');
                 }
             });
             if (lay.today != null) {

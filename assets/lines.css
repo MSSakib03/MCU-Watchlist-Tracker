@@ -65,13 +65,15 @@
     background:
         radial-gradient(1000px 420px at 20% 0, rgba(var(--gold-rgb), 0.05), transparent 70%),
         radial-gradient(900px 400px at 90% 100%, rgba(var(--a2-rgb), 0.05), transparent 70%),
-        var(--bg-2);
+        var(--map-bg);
+    box-shadow: var(--shadow-card);
     cursor: grab;
-    --lm-bg: var(--bg-2);
+    --lm-bg: var(--map-bg);
 }
 .lm-scroll.grab { cursor: grabbing; user-select: none; }
 .is-v .lm-scroll { overflow: visible; cursor: default; }
 .lm-stage { position: relative; }
+.is-v .lm-stage { margin: 0 auto; }
 .lm-svg { display: block; overflow: visible; font-family: 'DM Sans', system-ui, sans-serif; }
 
 .lm-grid { stroke: rgba(var(--ink), 0.06); stroke-width: 1; fill: none; }
@@ -93,12 +95,12 @@
 .lm-rail { fill: none; stroke: var(--lm-bg, var(--bg)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: opacity .25s; }
 .lm-rail.main { stroke-width: 2.4; }
 .is-v .lm-rail { stroke-width: 1.2; }
-.lm-cap { fill: var(--bg-2); stroke-width: 3; }
+.lm-cap { fill: var(--lm-bg, var(--bg-2)); stroke-width: 3; }
 .lm-end { stroke-width: 4; stroke-linecap: round; fill: none; }
-.lm-note { font-size: 10.5px; font-style: italic; fill: var(--muted); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; stroke-linejoin: round; }
-.lm-name text { font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; cursor: pointer; }
+.lm-note { font-size: 10.5px; font-style: italic; fill: var(--muted); paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 4px; stroke-linejoin: round; }
+.lm-name text { font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 4px; cursor: pointer; }
 .lm-name text.sub { font-size: 10.5px; font-weight: 500; fill: var(--muted); }
-.lm-name-inline { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; cursor: pointer; }
+.lm-name-inline { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 4px; cursor: pointer; }
 
 .lm-ev { fill: none; stroke-width: 2.2; opacity: .8; stroke-linecap: round; transition: opacity .25s, stroke-width .2s; }
 .lm-ev.cross { stroke-width: 2.4; }
@@ -109,28 +111,28 @@
 .lm-ev.long.show { opacity: .7; }
 .lm-ev.stub { opacity: .9; }
 .lm-stub { cursor: pointer; transition: opacity .25s; }
-.lm-stub text { font-size: 10.5px; font-weight: 600; fill: var(--text-2); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; }
+.lm-stub text { font-size: 10.5px; font-weight: 600; fill: var(--text-2); paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 4px; }
 .lm-stub:hover text { fill: var(--heading); text-decoration: underline; }
 .lm-stub.dim, .lm-ev.stub.dim { opacity: .2; }
 .lm-svg.hl .lm-stub:not(.lit) { opacity: .22; }
 .lm-svg.hl .lm-ev.long.lit { opacity: 1; stroke-width: 2.6; }
-.lm-jump-t { font-size: 10.5px; font-weight: 600; fill: var(--text-2); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; }
+.lm-jump-t { font-size: 10.5px; font-weight: 600; fill: var(--text-2); paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 4px; }
 
 .lm-st { cursor: pointer; outline: none; transition: opacity .25s; }
 .lm-st .hit { fill: transparent; }
-.lm-st .dot { fill: var(--bg-2); stroke: var(--c); stroke-width: 2.6; transition: fill .2s, r .2s; }
+.lm-st .dot { fill: var(--lm-bg, var(--bg-2)); stroke: var(--c); stroke-width: 2.6; transition: fill .2s, r .2s; }
 .lm-st.key .dot { stroke-width: 3.2; }
 .lm-st .ring { fill: none; stroke: var(--c); stroke-width: 1.6; opacity: .55; }
 .lm-st.inter .dot { fill: var(--surface); stroke-width: 3.4; }
 .lm-st.done .dot { fill: var(--c); }
-.lm-st .tick { fill: none; stroke: var(--bg-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.lm-st.soon .dot { stroke-dasharray: 2 2.4; fill: var(--bg-2); }
+.lm-st .tick { fill: none; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lm-st.soon .dot { stroke-dasharray: 2 2.4; fill: var(--lm-bg, var(--bg-2)); }
 .lm-st:hover .dot, .lm-st:focus-visible .dot, .lm-st.sel .dot { stroke-width: 4; }
 .lm-st:focus-visible .hit, .lm-st.sel .hit { fill: color-mix(in srgb, var(--c) 18%, transparent); stroke: var(--c); stroke-width: 1.5; }
 .lm-st.pulse .ring, .lm-st.pulse .dot { animation: lm-pulse 1.1s ease-out 2; }
 @keyframes lm-pulse { 0% { filter: drop-shadow(0 0 0 var(--c)); } 40% { filter: drop-shadow(0 0 10px var(--c)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
 
-.lm-label { font-size: 11.5px; font-weight: 600; fill: var(--text-2); paint-order: stroke; stroke: var(--bg-2); stroke-width: 3.5px; stroke-linejoin: round; cursor: pointer; transition: opacity .25s; }
+.lm-label { font-size: 11.5px; font-weight: 600; fill: var(--text-2); paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 3.5px; stroke-linejoin: round; cursor: pointer; transition: opacity .25s; }
 .lm-label.key { fill: var(--text); font-weight: 700; }
 .lm-label.soon { fill: var(--muted); font-style: italic; }
 .lm-label.sel { fill: var(--gold); }
@@ -164,11 +166,12 @@
 .lm-key svg { width: 30px; height: 10px; overflow: visible; }
 .lm-key path { fill: none; stroke-linecap: round; }
 .lm-key .k-line { stroke: var(--gold); stroke-width: 4; }
-.lm-key .k-rail { stroke: var(--bg); stroke-width: 1.4; }
+.lm-key .k-rail { stroke: var(--lm-bg, var(--bg)); stroke-width: 1.4; }
 .lm-key .k-cross { stroke: var(--text-2); stroke-width: 2.2; }
 .lm-key .k-nod { stroke: var(--text-2); stroke-width: 2.2; stroke-dasharray: 1 5; }
 .lm-key .k-jump { stroke: var(--text-2); stroke-width: 1.8; stroke-dasharray: 6 4; }
-.lm-key .k-done { fill: var(--gold); stroke: var(--gold); stroke-width: 2; }
+.lm-key .k-done { fill: var(--text-2); stroke: var(--text-2); stroke-width: 1; }
+.lm-key .k-tick { stroke: var(--card); stroke-width: 1.6; stroke-linejoin: round; }
 .lm-key .k-soon { fill: none; stroke: var(--text-2); stroke-width: 2; stroke-dasharray: 2 2; }
 
 /* Hover card */

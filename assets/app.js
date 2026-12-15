@@ -4,7 +4,7 @@
  * order) or the Timeline (story order). Both show the sources picked in the "Showing" menu
  * (saved once for both, under `mcu-sources`). data-view="universe" data-universe="xmen|..."
  * is a related universe's own page.
- * Progress is shared by every view through localStorage keys `mcu-global-<id>-<dl|wt>`.
+ * Progress is shared by every view through localStorage keys `mcu-global-<id>-<dl|wt|sk>` (downloaded, watched, skipped).
  * A link ending in #share=… shows someone else's watched marks instead, read-only (see "Share links").
  */
 (function () {
@@ -348,6 +348,16 @@
         return p;
     }
     var BEFORE = { label: 'Pre-MCU', title: 'Before Iron Man (1992 – 2008)', saga: 'Before the MCU' };
+    // Before Iron Man there is no MCU phase to sit next to, so each series of another
+    // universe (Fox's X-Men, Raimi's Spider-Man, Blade...) gets a section of its own, all under
+    // "Before the MCU". The key is 0:<universe>:<group>.
+    function preKey(t) { return '0:' + t.universe + ':' + t.group; }
+    function isPreKey(k) { return typeof k === 'string' && k.indexOf('0:') === 0; }
+    function preMeta(k) {
+        var p = k.split(':'), U = UNIVERSES[p[1]] || { label: p[1] };
+        var g = (U.groups || []).filter(function (x) { return x.key === p[2]; })[0] || { label: p[2] };
+        return { label: U.label, title: (g.title || g.label).replace(/ \(.*\)$/, ''), saga: BEFORE.saga, multi: g.multi };
+    }
     var SETS = {};
     if (universeKey) (UNIVERSES[universeKey].groups || []).forEach(function (g, i) { SETS[g.key] = { label: g.label, title: g.title, order: i, multi: g.multi }; });
     // Chronological view: MCU eras first (Marvel TV slots into them), then each section of
@@ -356,7 +366,7 @@
     var USECTIONS = {};
     UKEYS.forEach(function (u, ui) {
         (UNIVERSES[u].groups || []).forEach(function (g, gi) {
-            USECTIONS['u-' + u + '-' + g.key] = { label: UNIVERSES[u].label, title: g.title.replace(/ \(.*\)$/, '') + ' · story order', order: 100 + ui * 10 + gi, multi: g.multi };
+            USECTIONS['u-' + u + '-' + g.key] = { label: UNIVERSES[u].label, title: g.title.replace(/ \(.*\)$/, ''), order: 100 + ui * 10 + gi, multi: g.multi };
         });
     });
     function chronoKey(t) { return inMcuTimeline(t) ? t.era : 'u-' + t.universe + '-' + t.group; }
@@ -377,15 +387,24 @@
     // ever puts a title of an earlier group after a later one.
     var groups = [], groupByKey = {};
     items.forEach(function (t) {
-        var gk = view.group === 'era' ? chronoKey(t) : view.group === 'set' ? t.group : t._phase;
+        var gk = view.group === 'era' ? chronoKey(t) : view.group === 'set' ? t.group : (t._phase === 0 && !isMcu(t) ? preKey(t) : t._phase);
         var g = groupByKey[gk];
         if (!g) {
-            var meta = (view.group === 'era' ? (ERAS[gk] || USECTIONS[gk]) : view.group === 'set' ? SETS[gk] : (gk === 0 ? BEFORE : PHASES[gk])) ||
+            var meta = (view.group === 'era' ? (ERAS[gk] || USECTIONS[gk]) : view.group === 'set' ? SETS[gk] : isPreKey(gk) ? preMeta(gk) : (gk === 0 ? BEFORE : PHASES[gk])) ||
                 { label: String(gk), title: '' };
-            g = groupByKey[gk] = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, order: meta.order, multi: meta.multi, items: [] };
+            g = groupByKey[gk] = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, order: meta.order, multi: meta.multi, pre: isPreKey(gk), items: [] };
             groups.push(g);
         }
         g.items.push(t);
+    });
+    // A Before-the-MCU section names the years of the titles in it.
+    groups.forEach(function (g) {
+        if (!g.pre) return;
+        var ys = g.items.map(function (t) { return Number(t.date.slice(0, 4)); });
+        var a = Math.min.apply(null, ys), b = Math.max.apply(null, ys);
+        // A section with one title is named after it, and isn't called a group of worlds.
+        if (g.items.length === 1) { g.title = g.items[0].title.replace(/ \(.*\)$/, ''); g.multi = null; }
+        g.title += ' (' + (a === b ? a : a + ' – ' + b) + ')';
     });
     // A universe page lists its sections in the order data-extended.js gives them.
     if (view.group === 'set') groups.sort(function (a, b) { return (a.order == null ? 99 : a.order) - (b.order == null ? 99 : b.order); });
@@ -410,6 +429,8 @@
         up: '<path d="m18 15-6-6-6 6"/>',
         layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
         x: '<path d="M6 6l12 12M18 6 6 18"/>',
+        sk: '<path d="M5 5l10 7-10 7z"/><path d="M19 5v14"/>',
+        note: '<path d="M4 6h16M4 12h16M4 18h10"/>',
         link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
     };
     function svg(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>'; }
@@ -429,17 +450,20 @@
     var linksOnly = !!universeKey && items.length > 0 && !items.some(function (t) { return t.main; });
     if (linksOnly) items.forEach(function (t) { t.main = !!t.link; });
     var mainLabel = linksOnly ? 'Linked to the MCU' : universeKey ? 'Needed for the MCU' : mixed ? 'Essential & needed' : 'Essential';
+    // Phones get a shorter label, so it is not cut off.
+    var mainShort = linksOnly ? 'MCU links' : universeKey ? 'For the MCU' : mixed ? 'Essential' : 'Essential';
     var dash = el('section', 'dash');
     dash.setAttribute('aria-label', 'Progress');
     dash.innerHTML =
-        '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k gold">' + mainLabel + '</span><span class="dash-v" id="pv-main"></span></div>' +
+        '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k gold"><span class="k-long">' + mainLabel + '</span><span class="k-short">' + mainShort + '</span></span><span class="dash-v" id="pv-main"></span></div>' +
             '<div class="bar" role="progressbar" aria-label="' + mainLabel + ' progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="dash-s" id="ps-main"></div><div class="dash-t" id="pt-main"></div></div>' +
         '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k a2">Everything here</span><span class="dash-v" id="pv-all"></span></div>' +
             '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill a2"></div></div><div class="dash-s" id="ps-all"></div><div class="dash-t" id="pt-all"></div></div>' +
         // The head line matches the two progress cells, so all three labels sit on one line.
         '<div class="dash-cell next"><div class="dash-head"><span class="dash-k">Up next</span><span class="dash-v" aria-hidden="true"><strong>&#8203;</strong></span></div>' +
             '<div class="next-row"><div class="ic">' + svg('play') + '</div><div class="txt"><button class="v" type="button" id="next-title" title="Jump to this title"></button><div class="dash-s" id="next-sub"></div></div>' +
-            '<button class="mini-btn primary" id="next-btn" type="button">' + svg('check') + '<span>Watched</span></button></div></div>';
+            '<div class="next-acts"><button class="mini-btn ghost" id="skip-btn" type="button" title="Skip: I won’t watch this one" aria-label="Skip this title">' + svg('sk') + '<span>Skip</span></button>' +
+            '<button class="mini-btn primary" id="next-btn" type="button" title="Mark as watched">' + svg('check') + '<span>Watched</span></button></div></div></div>';
 
     var toolbar = el('div', 'toolbar');
     toolbar.setAttribute('role', 'search');
@@ -449,7 +473,8 @@
         '<label class="search">' + svg('search') + '<span class="sr-only">Search titles</span>' +
         '<input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off"></label>' +
         '<button class="chip" type="button" id="f-main" aria-pressed="false" title="' + (universeKey ? 'Only titles linked to the MCU' : 'Only essential titles') + '">' + svg('star') + '<span class="lbl">' + (universeKey ? 'MCU links' : 'Essential') + '</span></button>' +
-        '<button class="chip" type="button" id="f-hide" aria-pressed="false" title="Hide watched titles">' + svg('eyeoff') + '<span class="lbl">Hide watched</span></button>' +
+        '<button class="chip" type="button" id="f-hide" aria-pressed="false" title="Hide watched and skipped titles">' + svg('eyeoff') + '<span class="lbl">Hide watched</span></button>' +
+        '<button class="chip" type="button" id="f-notes" aria-pressed="false" title="Show the notes under the titles">' + svg('note') + '<span class="lbl">Notes</span></button>' +
         '<div class="menu"><button class="chip" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">' + svg('more') + '<span class="sr-only">More actions</span></button>' +
         '<div class="menu-panel" id="menu-panel" role="menu" hidden>' +
             '<button type="button" role="menuitem" data-act="export">' + svg('download') + 'Export backup</button>' +
@@ -458,6 +483,7 @@
             '<button type="button" role="menuitem" data-act="share">' + svg('share') + 'Copy progress summary</button>' +
             '<hr>' +
             '<button type="button" role="menuitem" class="danger" data-act="reset-wt">' + svg('trash') + 'Clear watched</button>' +
+            '<button type="button" role="menuitem" class="danger" data-act="reset-sk">' + svg('trash') + 'Clear skipped</button>' +
             '<button type="button" role="menuitem" class="danger" data-act="reset-all">' + svg('trash') + 'Reset everything</button>' +
         '</div></div>' +
         '<input type="file" id="import-file" accept="application/json,.json" hidden>';
@@ -744,6 +770,7 @@
     // Each phase and era has its own colour (see base.css); sections of another universe
     // take that universe's colour.
     function groupColor(k) {
+        if (isPreKey(k)) return (UNIVERSES[k.split(':')[1]] || {}).color || 'var(--ph-0)';
         if (view.group === 'phase') return 'var(--ph-' + (PHASES[k] || k === 0 ? k : 0) + ')';
         if (view.group === 'era') return ERAS[k] ? 'var(--era-' + k + ')' : UNIVERSES[String(k).split('-')[1]].color;
         return UNIVERSES[universeKey].color || 'var(--gold)';
@@ -760,14 +787,18 @@
         body.appendChild(title);
 
         var meta = el('div', 'row-meta');
-        meta.appendChild(text('span', 'badge type', (TYPES[t.type] || {}).label || t.type));
-        if (!isMcu(t) && !universeKey) {
+        meta.appendChild(text('span', 'tp', (TYPES[t.type] || {}).label || t.type));
+        // In a Before-the-MCU section the section already names the universe.
+        if (!isMcu(t) && !universeKey && !(view.group === 'phase' && t._phase === 0)) {
             var ub = text('span', 'badge universe', UNIVERSES[t.universe].label);
             ub.style.setProperty('--u', UNIVERSES[t.universe].color || 'var(--text-2)');
             meta.appendChild(ub);
         }
-        if (isMcu(t)) meta.appendChild(t.main ? text('span', 'badge key', 'Essential') : text('span', 'badge opt', 'Optional'));
+        if (isMcu(t)) meta.appendChild(t.main ? text('span', 'badge key', 'Essential') : text('span', 'opt', 'Optional'));
         else if (t.link) meta.appendChild(text('span', 'badge ' + (t.link === 'needed' ? 'key' : 'link'), linkLabel(t)));
+        var skb = text('span', 'badge skip', 'Skipped');
+        skb.hidden = true;
+        meta.appendChild(skb);
         if (!t._released) meta.appendChild(text('span', 'badge soon', countdownText(t)));
         else if (parseDate(t.date).d && -daysUntil(t) <= 45) meta.appendChild(text('span', 'badge new', 'New'));
         // Date and running time stay together, so a narrow screen never leaves a dot at a line end.
@@ -793,14 +824,20 @@
         body.appendChild(meta);
         if (t.note) body.appendChild(text('p', 'row-note', t.note));
         if (t.why) body.appendChild(text('p', 'row-note why' + (t.link ? ' linked' : ''), t.why));
+        // With the notes hidden, they still show on hover over the title.
+        title.dataset.note = [t.note, t.why].filter(Boolean).join('\n');
         row.appendChild(body);
 
         var actions = el('div', 'row-actions');
-        [['dl', 'Downloaded'], ['wt', 'Watched']].forEach(function (a) {
+        [['sk', 'Skip'], ['dl', 'Downloaded'], ['wt', 'Watched']].forEach(function (a) {
             var b = el('button', 'action-btn', svg(a[0]));
             b.type = 'button';
             b.dataset.type = a[0];
-            if (!t._released) {
+            if (a[0] === 'sk') {
+                // Skip works before release too: an announced title can be skipped ahead.
+                b.dataset.tip = 'Skip';
+                b.setAttribute('aria-label', 'Skip: ' + t.title);
+            } else if (!t._released) {
                 b.disabled = true;
                 b.dataset.tip = 'Not released yet';
                 b.setAttribute('aria-label', a[1] + ': ' + t.title + ' (not released yet)');
@@ -810,7 +847,10 @@
             }
             b.addEventListener('click', function () {
                 var on = b.getAttribute('aria-pressed') !== 'true';
+                if (a[0] === 'sk') { skip(t, on); return; }
                 setOn(t.id, a[0], on);
+                // Watching a skipped title takes it off the skipped list.
+                if (a[0] === 'wt' && on && isOn(t.id, 'sk')) setOn(t.id, 'sk', false);
                 refresh();
             });
             actions.appendChild(b);
@@ -831,7 +871,7 @@
 
     function visible(t) {
         if (filters.main && !(universeKey ? t.link : t.main)) return false;
-        if (filters.hide && isOn(t.id, 'wt')) return false;
+        if (filters.hide && (isOn(t.id, 'wt') || isSkipped(t))) return false;
         if (filters.q) {
             var words = norm(filters.q).split(' ');
             for (var i = 0; i < words.length; i++) if (t._q.indexOf(words[i]) === -1) return false;
@@ -860,19 +900,37 @@
 
     var nextItem = null;
 
+    // A skipped title stays in the list, dimmed, but never comes up next and is left out of
+    // the counts and the time left. A watched mark always wins over a skip.
+    function isSkipped(t) { return isOn(t.id, 'sk') && !isOn(t.id, 'wt'); }
+    function skip(t, on) {
+        if (shared) { setOn(t.id, 'sk', on); return; }
+        setOn(t.id, 'sk', on);
+        refresh();
+        if (on) toast('Skipped “' + t.title + '”. It won’t come up next.', 'Undo', function () { setOn(t.id, 'sk', false); refresh(); toast('Undone'); });
+        else toast('“' + t.title + '” is back in the list');
+    }
+
     function refresh() {
-        var mainTotal = 0, mainDone = 0, allTotal = 0, allDone = 0, upcoming = 0, downloaded = 0, mainUpcoming = 0, unwatched = 0;
+        var mainTotal = 0, mainDone = 0, allTotal = 0, allDone = 0, upcoming = 0, downloaded = 0, mainUpcoming = 0, unwatched = 0, skipped = 0;
         // Minutes: watched and left, for everything here and for the essential titles.
         var tm = { allW: 0, allL: 0, mainW: 0, mainL: 0, approx: false, unknown: 0 };
         nextItem = null;
 
         items.forEach(function (t) {
-            var wt = isOn(t.id, 'wt'), dl = isOn(t.id, 'dl');
+            var wt = isOn(t.id, 'wt'), dl = isOn(t.id, 'dl'), sk = !(wt && t._released) && isOn(t.id, 'sk');
             var row = rowsById[t.id];
             row.classList.toggle('is-watched', wt && t._released);
+            row.classList.toggle('is-skipped', sk);
             row.querySelector('[data-type="wt"]').setAttribute('aria-pressed', String(wt && t._released));
             row.querySelector('[data-type="dl"]').setAttribute('aria-pressed', String(dl && t._released));
+            var skBtn = row.querySelector('[data-type="sk"]');
+            skBtn.setAttribute('aria-pressed', String(sk));
+            skBtn.disabled = wt && t._released;
+            skBtn.dataset.tip = skBtn.disabled ? 'Already watched' : sk ? 'Skipped: click to undo' : 'Skip';
+            row.querySelector('.badge.skip').hidden = !sk;
             row.classList.remove('is-next');
+            if (sk) { skipped++; return; }
             if (!t._released) { upcoming++; if (t.main) mainUpcoming++; return; }
             allTotal++; if (wt) allDone++; if (dl) downloaded++;
             if (t.main) { mainTotal++; if (wt) mainDone++; }
@@ -893,25 +951,26 @@
         document.getElementById('ps-main').textContent = Math.round(pct(mainDone, mainTotal)) + '% done' +
             (mainUpcoming ? ' · ' + mainUpcoming + ' more coming' : '');
         document.getElementById('ps-all').textContent = Math.round(pct(allDone, allTotal)) + '% done' + (downloaded ? ' · ' + downloaded + ' downloaded' : '') +
-            (upcoming ? ' · ' + upcoming + ' coming' : '');
+            (upcoming ? ' · ' + upcoming + ' coming' : '') + (skipped ? ' · ' + skipped + ' skipped' : '');
 
         paintTime(tm);
 
         // Up next
-        var nt = document.getElementById('next-title'), ns = document.getElementById('next-sub'), nb = document.getElementById('next-btn');
+        var nt = document.getElementById('next-title'), ns = document.getElementById('next-sub'), nb = document.getElementById('next-btn'), sb = document.getElementById('skip-btn');
         if (nextItem) {
             nt.textContent = nextItem.title;
             ns.textContent = (TYPES[nextItem.type] || {}).label + ' · ' + fmtDate(nextItem) + (isMcu(nextItem) ? (nextItem.main ? ' · Essential' : ' · Optional') : (universeKey ? '' : ' · ' + UNIVERSES[nextItem.universe].label) + (nextItem.link ? ' · ' + linkLabel(nextItem) : ''));
-            nb.hidden = false;
+            nb.hidden = false; sb.hidden = false;
+            sb.setAttribute('aria-label', 'Skip ' + nextItem.title);
             rowsById[nextItem.id].classList.add('is-next');
         } else if (unwatched) {
             nt.textContent = 'Nothing here matches your filters';
             ns.textContent = unwatched + ' unwatched title' + (unwatched === 1 ? '' : 's') + ' hidden by search or filters.';
-            nb.hidden = true;
+            nb.hidden = true; sb.hidden = true;
         } else {
-            nt.textContent = allTotal ? 'All caught up!' : '—';
-            ns.textContent = allTotal ? 'You have watched everything released in this list.' : '';
-            nb.hidden = true;
+            nt.textContent = allTotal || skipped ? 'All caught up!' : '—';
+            ns.textContent = allTotal || skipped ? 'You have watched ' + (skipped ? 'or skipped ' : '') + 'everything released in this list.' : '';
+            nb.hidden = true; sb.hidden = true;
         }
 
         // Sections
@@ -921,14 +980,14 @@
                 var show = visible(t);
                 rowsById[t.id].hidden = !show;
                 if (show) shown++;
-                if (t._released) { total++; if (isOn(t.id, 'wt')) done++; }
+                if (t._released && !isSkipped(t)) { total++; if (isOn(t.id, 'wt')) done++; }
             });
             g.el.hidden = shown === 0;
-            g.countEl.textContent = total ? done + ' / ' + total : 'Upcoming';
+            g.countEl.textContent = total ? done + ' / ' + total : g.items.some(function (t) { return t._released; }) ? 'Skipped' : 'Upcoming';
             var complete = total > 0 && done === total;
             g.el.classList.toggle('done', complete);
             g.allBtn.disabled = total === 0;
-            var shownRel = g.items.filter(function (t) { return t._released && visible(t); });
+            var shownRel = g.items.filter(function (t) { return t._released && !isSkipped(t) && visible(t); });
             var shownDone = shownRel.length > 0 && shownRel.every(function (t) { return isOn(t.id, 'wt'); });
             if (!shownRel.length) shownDone = complete;
             complete = shownDone;
@@ -951,12 +1010,13 @@
     // Marks (or unmarks) only the released titles currently shown in the section, so the
     // search and filters are respected. The toast offers an Undo.
     function toggleGroup(g) {
-        var rel = g.items.filter(function (t) { return t._released; });
+        var rel = g.items.filter(function (t) { return t._released && !isSkipped(t); });
+        if (!rel.length) return;
         var shown = rel.filter(visible);
         var filtered = shown.length < rel.length;
         var target = shown.length ? shown : rel;
         var allDone = target.every(function (t) { return isOn(t.id, 'wt'); });
-        var gName = view.group === 'set' ? g.title.replace(/ \(.*\)$/, '') : USECTIONS[g.key] ? g.title.replace(/ · story order$/, '') : g.key === 0 ? 'Before the MCU' : g.label;
+        var gName = view.group === 'set' || g.pre ? g.title.replace(/ \(.*\)$/, '') : USECTIONS[g.key] ? g.title.replace(/ · story order$/, '') : g.key === 0 ? 'Before the MCU' : g.label;
         if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + gName + ' as unwatched?')) return;
         var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt')]; });
         target.forEach(function (t) { setOn(t.id, 'wt', !allDone); });
@@ -980,6 +1040,24 @@
     var q = document.getElementById('q');
     var fMain = document.getElementById('f-main');
     var fHide = document.getElementById('f-hide');
+    var fNotes = document.getElementById('f-notes');
+    // The notes under the titles: off unless turned on, one setting for every list page.
+    var notesOn = store.get('mcu-ui-notes') === 'true';
+    function paintNotes() {
+        app.classList.toggle('show-notes', notesOn);
+        fNotes.setAttribute('aria-pressed', String(notesOn));
+        fNotes.title = notesOn ? 'Hide the notes under the titles' : 'Show the notes under the titles';
+        items.forEach(function (t) {
+            var h = rowsById[t.id].querySelector('.row-title');
+            if (h.dataset.note && !notesOn) h.title = h.dataset.note; else h.removeAttribute('title');
+        });
+    }
+    paintNotes();
+    fNotes.addEventListener('click', function () {
+        notesOn = !notesOn;
+        if (notesOn) store.set('mcu-ui-notes', 'true'); else store.remove('mcu-ui-notes');
+        paintNotes();
+    });
     fMain.setAttribute('aria-pressed', String(filters.main));
     fHide.setAttribute('aria-pressed', String(filters.hide));
 
@@ -1005,6 +1083,7 @@
         refresh();
         toast('Marked “' + t.title + '” as watched');
     });
+    document.getElementById('skip-btn').addEventListener('click', function () { if (nextItem) skip(nextItem, true); });
     document.getElementById('next-title').addEventListener('click', function () {
         if (!nextItem) return;
         var row = rowsById[nextItem.id], sec = row.closest('.section');
@@ -1060,7 +1139,7 @@
                 function () { window.prompt('Copy your share link:', s); });
         },
         share: function () {
-            var all = items.filter(function (t) { return t._released; }), wl = all.filter(function (t) { return isOn(t.id, 'wt'); }), w = wl.length;
+            var all = items.filter(function (t) { return t._released && !isSkipped(t); }), wl = all.filter(function (t) { return isOn(t.id, 'wt'); }), w = wl.length;
             var main = all.filter(function (t) { return t.main; }), mw = main.filter(function (t) { return isOn(t.id, 'wt'); }).length;
             var mins = wl.reduce(function (n, t) { var r = runtimeOf(t); return n + (r ? r.min : 0); }, 0);
             var msg = 'MCU Watchlist (' + view.name + '): ' + w + '/' + all.length + ' titles watched (' + Math.round(pct(w, all.length)) + '%), essential ' +
@@ -1072,8 +1151,15 @@
             progressKeys().forEach(function (k) { if (/-wt$/.test(k)) store.remove(k); });
             refresh(); toast('Watched marks cleared');
         },
+        'reset-sk': function () {
+            var n = progressKeys().filter(function (k) { return /-sk$/.test(k); });
+            if (!n.length) { toast('Nothing is skipped.'); return; }
+            if (!window.confirm('Bring back all ' + n.length + ' skipped title' + (n.length === 1 ? '' : 's') + '? This affects all views.')) return;
+            n.forEach(function (k) { store.remove(k); });
+            refresh(); toast('Skipped titles are back');
+        },
         'reset-all': function () {
-            if (!window.confirm('Reset ALL progress (watched and downloaded) in every view? Consider exporting a backup first.')) return;
+            if (!window.confirm('Reset ALL progress (watched, downloaded and skipped) in every view? Consider exporting a backup first.')) return;
             progressKeys().forEach(function (k) { store.remove(k); });
             refresh(); toast('All progress reset');
         }
@@ -1093,7 +1179,7 @@
                 var old = !(json && json.app === 'mcu-watchlist-tracker' && json.version >= 2);
                 var marks = {}, entries = 0;
                 Object.keys(prog).forEach(function (k) {
-                    var m = /^(?:mcu-global-)?(.+)-(dl|wt)$/.exec(k);
+                    var m = /^(?:mcu-global-)?(.+)-(dl|wt|sk)$/.exec(k);
                     if (!m) return;
                     entries++;
                     if (prog[k] === true || prog[k] === 'true') marks[m[1] + '|' + m[2]] = [m[1], m[2]];

@@ -155,15 +155,15 @@ window.MCU_TITLES = [
     { id: 'm26_dd',      title: 'Avengers: Doomsday', date: '2026-12-18', type: 'movie', phase: 6, main: true,  chrono: 895, era: 'modern', setIn: 'TBA' },
     { id: 'x_yfns2',     title: 'Your Friendly Neighborhood Spider-Man (Season 2)', date: '2027-01-13', type: 'animation', phase: 6, main: false, chrono: 911, era: 'alt', setIn: 'Alternate Earth' },
     { id: 'x_dd3',       title: 'Daredevil: Born Again (Season 3)', date: '2027-03', type: 'series', phase: 6, main: false, chrono: 897, era: 'modern', setIn: 'TBA' },
-    { id: 'x_mz_ws',     title: 'Marvel Zombies: The Winter Soldier', date: '2027', type: 'animation', phase: 6, main: false, chrono: 904, era: 'alt', setIn: 'Zombie universe', note: 'Special; Marvel plans it for around Halloween.' },
+    { id: 'x_mz_ws',     title: 'Marvel Zombies: The Winter Soldier', date: '2027-10', type: 'animation', phase: 6, main: false, chrono: 904, era: 'alt', setIn: 'Zombie universe', note: 'Special; Marvel plans it for Halloween 2027.' },
     { id: 'm27_sw',      title: 'Avengers: Secret Wars', date: '2027-12-17', type: 'movie', phase: 6, main: true,  chrono: 899, era: 'modern', setIn: 'TBA' },
 
     /* ───────── Announced after Secret Wars (dates can still move) ───────── */
     { id: 'x_xmen28',    title: 'X-Men (title to come)', date: '2028-05-05', type: 'movie', phase: 7, main: false, chrono: 905, era: 'modern', setIn: 'TBA', note: 'Directed by Jake Schreier.' },
     { id: 'x_gr28',      title: 'Ghost Rider', date: '2028-07-28', type: 'movie', phase: 7, main: false, chrono: 906, era: 'modern', setIn: 'TBA', note: 'Ryan Gosling stars; directed by Shawn Levy.' },
-    { id: 'x_mz_fk',     title: 'Marvel Zombies: The Fist of Khonshu', date: '2028', type: 'animation', phase: 7, main: false, chrono: 905, era: 'alt', setIn: 'Zombie universe', note: 'Special with Moon Knight; planned for around Halloween.' },
+    { id: 'x_mz_fk',     title: 'Marvel Zombies: The Fist of Khonshu', date: '2028-10', type: 'animation', phase: 7, main: false, chrono: 905, era: 'alt', setIn: 'Zombie universe', note: 'Special with Moon Knight; planned for Halloween 2028.' },
     { id: 'x_bp3',       title: 'Black Panther 3 (working title)', date: '2028-12-15', type: 'movie', phase: 7, main: false, chrono: 907, era: 'modern', setIn: 'TBA', note: 'Directed by Ryan Coogler.' },
-    { id: 'x_mz_lg',     title: 'Marvel Zombies: The Last Guardian', date: '2029', type: 'animation', phase: 7, main: false, chrono: 906, era: 'alt', setIn: 'Zombie universe', note: 'Special; planned for around Halloween.' }
+    { id: 'x_mz_lg',     title: 'Marvel Zombies: The Last Guardian', date: '2029-10', type: 'animation', phase: 7, main: false, chrono: 906, era: 'alt', setIn: 'Zombie universe', note: 'Special; planned for Halloween 2029.' }
 ];
 
 /*
