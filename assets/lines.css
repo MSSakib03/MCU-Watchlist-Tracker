@@ -72,6 +72,18 @@
     cursor: grab;
     --lm-bg: var(--map-bg);
 }
+/* Light: a bright paper with soft colour in its corners, like the multiverse sky, so the map
+ * frame reads as its own space and not as a blank white box. */
+html[data-theme="light"] .lm-scroll {
+    background:
+        radial-gradient(900px 420px at 12% 0, rgba(var(--gold-rgb), 0.075), transparent 70%),
+        radial-gradient(900px 420px at 92% 100%, rgba(81,64,192, 0.07), transparent 70%),
+        radial-gradient(700px 360px at 60% 40%, rgba(13,113,104, 0.035), transparent 70%),
+        linear-gradient(180deg, #ffffff, #f6f5fa);
+    border-color: rgba(28,25,23,0.14);
+    box-shadow: 0 1px 2px rgba(28,25,23,0.06), 0 14px 32px -16px rgba(40,30,80,0.2);
+}
+html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-scroll.grab { cursor: grabbing; user-select: none; }
 .is-v .lm-scroll { overflow: visible; cursor: default; }
 .lm-stage { position: relative; }
