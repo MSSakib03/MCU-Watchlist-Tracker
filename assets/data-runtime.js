@@ -55,5 +55,12 @@ window.MCU_RUNTIME = {
     /* ── Marvel Television ── */
     tv_aos1: '~950', tv_aos2: '~950', tv_aos3: '~950', tv_aos4: '~950', tv_aos5: '~950',
     tv_aos6: '~560', tv_aos7: '~560', tv_carter1: '~340', tv_carter2: '~420', tv_inhumans: '~345',
-    tv_run1: '~500', tv_run2: '~650', tv_run3: '~450', tv_cloak1: '~430', tv_cloak2: '~430', tv_helstrom: '~450'
+    tv_run1: '~500', tv_run2: '~650', tv_run3: '~450', tv_cloak1: '~430', tv_cloak2: '~430', tv_helstrom: '~450',
+
+    /* ── Rarer titles (folded "deep" sections) ── */
+    xm_pryde: 22, xm_genx: 87, xm_evo: '~1090', xm_wxm: '~600',
+    sp_tv77: '~670', sp_tv81s: '~570',
+    lg_hulk77: '~4030', lg_howard: 111, lg_pun89: 89, lg_cap90: 97, lg_fury98: 90, lg_manthing: 97,
+    lg_bladetv: '~640', lg_emh: '~1140', lg_modok: '~240', lg_hitmonkey: '~490',
+    tv_whih: '~23', tv_teamthor: '~14', tv_slingshot: '~25'
 };

@@ -17,6 +17,7 @@
     var BY_ID = {};
     MCU.forEach(function (t) { BY_ID[t.id] = t; });
     EXT.forEach(function (t) { BY_ID[t.id] = t; });
+    function isDeep(t) { return ((UNIVERSES[t.universe] || {}).groups || []).some(function (g) { return g.key === t.group && g.deep; }); }
 
     /* ── Storage ── */
     var memory = null;
@@ -849,7 +850,8 @@
         function draw() {
             body.innerHTML = '';
             toggles = [];
-            var pool = EXT.filter(function (t) { return pickedU('all') || filter[t.universe]; });
+            // The rarer "deep" titles (see data-extended.js) stay off this page.
+            var pool = EXT.filter(function (t) { return !isDeep(t) && (pickedU('all') || filter[t.universe]); });
             var needed = pool.filter(function (t) { return t.link === 'needed'; });
             var linked = pool.filter(function (t) { return t.link === 'linked'; });
             var skip = pool.filter(function (t) { return !t.link; });

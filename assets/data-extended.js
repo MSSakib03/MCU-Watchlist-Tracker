@@ -18,6 +18,12 @@
  *   to        MCU ids (data.js) the link points to.
  *   why       One line on the link, or on why it can be skipped.
  *
+ * A group with `deep` holds older, rarer or tiny titles that nothing else needs. They stay out
+ * of the way: the section starts folded on its universe's page and leaves that page's progress
+ * and Up next alone, no quick pick or whole-universe tick turns it on (only its own tick under
+ * "Showing" does), and the maps, timelines and the Connections page leave it out. Search
+ * still finds them.
+ *
  * In the Completionist these titles sit next to the MCU phase that was running when they
  * came out. "Essential only" keeps the ones marked needed.
  * NEVER change an existing id: saved progress is keyed on it.
@@ -29,24 +35,28 @@ window.MCU_UNIVERSES = {
     xmen:   { label: 'X-Men', page: 'x-men.html', color: 'var(--u-xmen)', groups: [
         { key: 'fox',      label: 'Fox films',     title: 'Fox’s X-Men Films (2000 – 2020)' },
         { key: 'animated', label: 'Animation', title: 'X-Men: The Animated Series & X-Men ’97', multi: 'Cartoons with worlds of their own, apart from the films' },
-        { key: 'foxtv',    label: 'Legion & Gifted',        title: 'Legion & The Gifted (2017 – 2019)', multi: 'Two shows, each in a world of its own' }
+        { key: 'foxtv',    label: 'Legion & Gifted',        title: 'Legion & The Gifted (2017 – 2019)', multi: 'Two shows, each in a world of its own' },
+        { key: 'deep',     label: 'More X-Men', title: 'More X-Men TV & Cartoons (1989 – 2009)', multi: 'Each one is a world of its own', deep: true }
     ] },
     spider: { label: 'Spider-Man', page: 'spider-man.html', color: 'var(--u-spider)', groups: [
         { key: 'raimi',  label: 'Raimi',  title: 'Sam Raimi Trilogy (2002 – 2007)' },
         { key: 'webb',   label: 'Amazing',   title: 'The Amazing Spider-Man (2012 – 2014)' },
         { key: 'sony',   label: 'Sony',   title: 'Sony’s Live-Action Spider-Man Universe (2018 – 2026)' },
         { key: 'verse',  label: 'Spider-Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)', multi: 'Miles on Earth-1610, Gwen on Earth-65 and many more Earths' },
-        { key: 'toons',  label: 'Animated series', title: 'Spider-Man Animated Series (1967 – 2021)', multi: 'Every cartoon is its own world' }
+        { key: 'toons',  label: 'Animated series', title: 'Spider-Man Animated Series (1967 – 2021)', multi: 'Every cartoon is its own world' },
+        { key: 'deep',   label: 'Older TV', title: 'Older Spider-Man TV (1977 – 1981)', multi: 'Two shows, each in a world of its own', deep: true }
     ] },
     legacy: { label: 'Classic Marvel', page: 'classic-marvel.html', color: 'var(--u-legacy)', multi: true, groups: [
         { key: 'ff',    label: 'Fantastic Four', title: 'Fantastic Four Films (2005 – 2015)', multi: 'The 2005 – 2007 films and the 2015 film are two separate worlds' },
         { key: 'blade', label: 'Blade',          title: 'Blade Trilogy (1998 – 2004)' },
         { key: 'dd',    label: 'Daredevil & Elektra', title: 'Daredevil & Elektra (2003 – 2005)' },
-        { key: 'more',  label: 'Hulk, Punisher & Ghost Rider', title: 'Hulk, Punisher & Ghost Rider (2003 – 2012)', multi: 'Unrelated films, each in its own world' }
+        { key: 'more',  label: 'Hulk, Punisher & Ghost Rider', title: 'Hulk, Punisher & Ghost Rider (2003 – 2012)', multi: 'Unrelated films, each in its own world' },
+        { key: 'deep',  label: 'Rarer films & TV', title: 'Rarer Films, TV & Cartoons (1977 – 2024)', multi: 'Unrelated titles, each in its own world', deep: true }
     ] },
     tv:     { label: 'Marvel TV', page: 'marvel-tv.html', color: 'var(--u-tv)', sharedTimeline: true, multi: true, groups: [
         { key: 'abc',   label: 'ABC',   title: 'ABC Series (2013 – 2020)' },
-        { key: 'young', label: 'Hulu & Freeform',  title: 'Hulu & Freeform Series (2017 – 2020)' }
+        { key: 'young', label: 'Hulu & Freeform',  title: 'Hulu & Freeform Series (2017 – 2020)' },
+        { key: 'web',   label: 'Web shorts', title: 'Web Shorts (2015 – 2018)', deep: true }
     ] }
 };
 
@@ -75,6 +85,11 @@ window.MCU_EXTENDED = [
     { id: 'xm_gifted1', universe: 'xmen', group: 'foxtv', title: 'The Gifted (Season 1)', date: '2017-10-02', type: 'series', chrono: 20, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
     { id: 'xm_gifted2', universe: 'xmen', group: 'foxtv', title: 'The Gifted (Season 2)', date: '2018-09-25', type: 'series', chrono: 21, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
 
+    { id: 'xm_pryde',   universe: 'xmen', group: 'deep', title: 'Pryde of the X-Men', date: '1989', type: 'animation', chrono: 10, setIn: 'Its own continuity', why: 'Not needed: a one-off cartoon pilot.', note: 'Kitty Pryde joins the X-Men to stop Magneto steering a comet into Earth.' },
+    { id: 'xm_genx',    universe: 'xmen', group: 'deep', title: 'Generation X', date: '1996-02-20', type: 'movie', chrono: 20, setIn: '1990s', why: 'Not needed: a TV film with no links to the MCU or the X-Men films.', note: 'Emma Frost and Banshee train teenage mutants. A TV pilot that never became a series.' },
+    { id: 'xm_evo',     universe: 'xmen', group: 'deep', title: 'X-Men: Evolution', date: '2000-11-04', type: 'animation', chrono: 30, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Four seasons with the X-Men as high-school teens.' },
+    { id: 'xm_wxm',     universe: 'xmen', group: 'deep', title: 'Wolverine and the X-Men', date: '2009-01-23', type: 'animation', chrono: 40, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Wolverine leads the X-Men after Professor X and Jean go missing.' },
+
     /* ── Spider-Man ── */
     { id: 'sp_raimi1',  universe: 'spider', group: 'raimi', title: 'Spider-Man', date: '2002-05-03', type: 'movie', chrono: 10, setIn: '2002', link: 'needed', to: ['m19_nwh'], why: 'Tobey Maguire’s Peter Parker and Willem Dafoe’s Green Goblin return in No Way Home.' },
     { id: 'sp_raimi2',  universe: 'spider', group: 'raimi', title: 'Spider-Man 2', date: '2004-06-30', type: 'movie', chrono: 20, setIn: '2004', link: 'needed', to: ['m19_nwh'], why: 'Alfred Molina’s Doctor Octopus returns in No Way Home.' },
@@ -101,6 +116,9 @@ window.MCU_EXTENDED = [
     { id: 'sp_msm',     universe: 'spider', group: 'toons', title: 'Marvel’s Spider-Man', date: '2017-08-19', type: 'animation', chrono: 80, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.' },
     { id: 'sp_spidey',  universe: 'spider', group: 'toons', title: 'Spidey and His Amazing Friends', date: '2021-08-06', type: 'animation', chrono: 90, setIn: 'Its own continuity', why: 'Not needed: a show for young children.' },
 
+    { id: 'sp_tv77',    universe: 'spider', group: 'deep', title: 'The Amazing Spider-Man (1977 TV series)', date: '1977-09-14', type: 'series', chrono: 10, setIn: 'Late 1970s', why: 'Not needed: its own world.', note: 'Nicholas Hammond as Peter Parker: a TV film, then 13 episodes.' },
+    { id: 'sp_tv81s',   universe: 'spider', group: 'deep', title: 'Spider-Man (1981)', date: '1981', type: 'animation', chrono: 20, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Peter on his own, without the Amazing Friends. Its first air date isn’t on record.' },
+
     /* ── Classic Marvel films (Fox, New Line, Sony and Lionsgate, before or beside the MCU) ── */
     { id: 'lg_ff1',    universe: 'legacy', group: 'ff', title: 'Fantastic Four', date: '2005-07-08', type: 'movie', chrono: 10, setIn: '2005', link: 'linked', to: ['m23_dw'], why: 'Chris Evans plays this film’s Johnny Storm again in Deadpool & Wolverine; it makes the joke land, but it isn’t needed.' },
     { id: 'lg_ff2',    universe: 'legacy', group: 'ff', title: 'Fantastic Four: Rise of the Silver Surfer', date: '2007-06-15', type: 'movie', chrono: 20, setIn: 'After Fantastic Four', why: 'Not needed: Deadpool & Wolverine only needs you to know who this Johnny Storm is.' },
@@ -115,6 +133,17 @@ window.MCU_EXTENDED = [
     { id: 'lg_gr1',    universe: 'legacy', group: 'more', title: 'Ghost Rider', date: '2007-02-16', type: 'movie', chrono: 30, setIn: '2007', why: 'Not needed for the MCU.' },
     { id: 'lg_pun2',   universe: 'legacy', group: 'more', title: 'Punisher: War Zone', date: '2008-12-05', type: 'movie', chrono: 40, setIn: '2008', why: 'Not needed for the MCU.' },
     { id: 'lg_gr2',    universe: 'legacy', group: 'more', title: 'Ghost Rider: Spirit of Vengeance', date: '2012-02-17', type: 'movie', chrono: 50, setIn: 'Years after Ghost Rider', why: 'Not needed for the MCU.' },
+
+    { id: 'lg_hulk77',  universe: 'legacy', group: 'deep', title: 'The Incredible Hulk (1977 TV series)', date: '1977-11-04', type: 'series', chrono: 10, setIn: 'Late 1970s – 1982', link: 'linked', to: ['o_hulk'], why: 'The Incredible Hulk (2008) gives Lou Ferrigno, this show’s Hulk, a cameo and plays its piano theme; nothing depends on it.', note: 'Bill Bixby and Lou Ferrigno. Two TV films open it and three more (1988 – 1990) follow it.' },
+    { id: 'lg_howard',  universe: 'legacy', group: 'deep', title: 'Howard the Duck', date: '1986-08-01', type: 'movie', chrono: 20, setIn: '1986', why: 'Not needed: the MCU’s Howard, from Guardians of the Galaxy, is a new take.' },
+    { id: 'lg_pun89',   universe: 'legacy', group: 'deep', title: 'The Punisher (1989)', date: '1989-10-05', type: 'movie', chrono: 30, setIn: '1989', why: 'Not needed: the MCU’s Punisher is Jon Bernthal’s.', note: 'Dolph Lundgren. Shown in cinemas abroad; in the US it came out on video in 1991.' },
+    { id: 'lg_cap90',   universe: 'legacy', group: 'deep', title: 'Captain America (1990)', date: '1990-12-14', type: 'movie', chrono: 40, setIn: '1943 / 1990s', why: 'Not needed: the MCU’s Steve Rogers starts over in The First Avenger.', note: 'Matt Salinger. Shown in UK cinemas; in the US it came out on video in 1992.' },
+    { id: 'lg_fury98',  universe: 'legacy', group: 'deep', title: 'Nick Fury: Agent of S.H.I.E.L.D.', date: '1998-05-26', type: 'movie', chrono: 50, setIn: '1990s', why: 'Not needed: Samuel L. Jackson’s Fury is a new take.', note: 'A TV film with David Hasselhoff as Fury.' },
+    { id: 'lg_manthing', universe: 'legacy', group: 'deep', title: 'Man-Thing', date: '2005-04-30', type: 'movie', chrono: 60, setIn: '2005', why: 'Not needed: the MCU’s Man-Thing, from Werewolf by Night, is a new take.', note: 'Premiered on the Sci Fi Channel in the US.' },
+    { id: 'lg_bladetv', universe: 'legacy', group: 'deep', title: 'Blade: The Series', date: '2006-06-28', type: 'series', chrono: 70, setIn: '2006', why: 'Not needed: it follows on loosely from the Blade films, with a new Blade.', note: 'Kirk “Sticky Fingaz” Jones as Blade. One season.' },
+    { id: 'lg_emh',     universe: 'legacy', group: 'deep', title: 'The Avengers: Earth’s Mightiest Heroes', date: '2010-10-20', type: 'animation', chrono: 80, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Two seasons; the Avengers form after a mass prison breakout.' },
+    { id: 'lg_modok',   universe: 'legacy', group: 'deep', title: 'M.O.D.O.K.', date: '2021-05-21', type: 'animation', chrono: 90, setIn: 'Its own continuity', why: 'Not needed: its own world, made for adults.', note: 'Stop-motion comedy on Hulu, with Patton Oswalt as M.O.D.O.K.' },
+    { id: 'lg_hitmonkey', universe: 'legacy', group: 'deep', title: 'Hit-Monkey', date: '2021-11-17', type: 'animation', chrono: 100, setIn: 'Its own continuity', why: 'Not needed: its own world, made for adults.', note: 'Two seasons on Hulu: a snow monkey turns assassin.' },
 
     /* ── Marvel Television ── */
     { id: 'tv_aos1',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 1)', date: '2013-09-24', type: 'series', chrono: 320, setIn: '2013 – 2014', era: 'miracles', link: 'linked', to: ['m4', 'm5'], why: 'Set in the MCU: Coulson is alive after The Avengers, and The Winter Soldier’s fall of S.H.I.E.L.D. turns the season around.' },
@@ -133,4 +162,7 @@ window.MCU_EXTENDED = [
     { id: 'tv_cloak1',   universe: 'tv', group: 'young', title: 'Cloak & Dagger (Season 1)', date: '2018-06-07', type: 'series', chrono: 476, setIn: '2018', era: 'accords', why: 'Not needed for the MCU.' },
     { id: 'tv_cloak2',   universe: 'tv', group: 'young', title: 'Cloak & Dagger (Season 2)', date: '2019-04-04', type: 'series', chrono: 477, setIn: '2018 – 2019', era: 'accords', why: 'Not needed for the MCU.' },
     { id: 'tv_helstrom', universe: 'tv', group: 'young', title: 'Helstrom', date: '2020-10-16', type: 'series', chrono: 485, setIn: 'Year not given', era: 'accords', why: 'Not needed for the MCU.' },
+    { id: 'tv_whih',     universe: 'tv', group: 'web', title: 'WHIH Newsfront', date: '2015-07-02', type: 'series', chrono: 398, setIn: '2015 – 2016', era: 'accords', link: 'linked', to: ['m8', 'm9'], why: 'In-world news clips around Ant-Man and Civil War, with Christine Everhart and President Ellis.', note: 'Ten short videos made to promote the two films.' },
+    { id: 'tv_teamthor', universe: 'tv', group: 'web', title: 'Team Thor (3 shorts)', date: '2016-08-28', type: 'short', chrono: 405, setIn: '2016 – 2017', era: 'accords', link: 'linked', to: ['m9', 'm12'], why: 'A comedy about what Thor was doing during Civil War; Darryl turns up again with the Grandmaster after Ragnarok.', note: 'Team Thor, Team Thor: Part 2 and Team Darryl, by Taika Waititi.' },
+    { id: 'tv_slingshot', universe: 'tv', group: 'web', title: 'Agents of S.H.I.E.L.D.: Slingshot', date: '2016-12-13', type: 'series', chrono: 446, setIn: '2016', era: 'accords', link: 'linked', to: ['m9'], why: 'Yo-Yo has to sign the Sokovia Accords from Civil War.', note: 'Six short web episodes, set during Agents of S.H.I.E.L.D. Season 4.' },
 ];

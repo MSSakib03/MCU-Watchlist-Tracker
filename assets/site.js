@@ -180,6 +180,7 @@
         return DATA;
     }
     function uni(t) { return t.universe || 'mcu'; }
+    function isDeep(t) { return ((data().U[uni(t)] || {}).groups || []).some(function (g) { return g.key === t.group && g.deep; }); }
     function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function isOut(t) {
         if (t.released === true) return true;
@@ -292,6 +293,8 @@
                 // Otherwise, the more words that start a word of the title, the higher it goes.
                 Math.max(4, 10 - words.filter(function (w) { return (' ' + e.title).indexOf(' ' + w) !== -1; }).length);
             if (uni(e.t) !== 'mcu') score += 0.5;
+            // The rarer "deep" titles (see data-extended.js) come after the others that match as well.
+            if (isDeep(e.t)) score += 0.6;
             res.push({ e: e, score: score, note: inMore });
         });
         // Titles the matched characters are in come after titles that match by name.
