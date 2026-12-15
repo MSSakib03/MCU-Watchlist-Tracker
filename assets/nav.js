@@ -14,11 +14,18 @@
         { key: 'chrono', href: 'chronological.html', label: 'Chronological',
           icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
         { key: 'flowchart', href: 'flowchart.html', label: 'Flowchart',
-          icon: '<rect x="3" y="3" width="6" height="5" rx="1"/><rect x="15" y="3" width="6" height="5" rx="1"/><rect x="9" y="16" width="6" height="5" rx="1"/><path d="M6 8v3h12V8M12 11v5"/>' }
+          icon: '<rect x="3" y="3" width="6" height="5" rx="1"/><rect x="15" y="3" width="6" height="5" rx="1"/><rect x="9" y="16" width="6" height="5" rx="1"/><path d="M6 8v3h12V8M12 11v5"/>' },
+        { key: 'xmen', href: 'x-men.html', label: 'X-Men', extra: true,
+          icon: '<path d="M5 4l14 16M19 4 5 20"/>' },
+        { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', extra: true,
+          icon: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/><circle cx="12" cy="12" r="4.5"/>' },
+        { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', extra: true,
+          icon: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/>' }
     ];
 
     var nav = links.map(function (l) {
-        return '<a class="nav-link" href="' + l.href + '"' + (l.key === page ? ' aria-current="page"' : '') + '>' +
+        return (l.extra && l.key === 'xmen' ? '<span class="nav-sep" aria-hidden="true"></span>' : '') +
+            '<a class="nav-link" href="' + l.href + '"' + (l.key === page ? ' aria-current="page"' : '') + '>' +
             '<svg viewBox="0 0 24 24" aria-hidden="true">' + l.icon + '</svg>' + l.label + '</a>';
     }).join('');
 

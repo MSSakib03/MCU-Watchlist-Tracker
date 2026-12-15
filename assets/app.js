@@ -1,12 +1,19 @@
 /*
  * MCU Watchlist Tracker — shared tracker logic.
- * A page declares its view with <main id="app" data-view="home|movies|complete|chrono">.
+ * A page declares its view with <main id="app" data-view="home|movies|complete|chrono">,
+ * or data-view="universe" data-universe="xmen|spider|tv" for a related universe's own page.
  * Progress is shared by every view through localStorage keys `mcu-global-<id>-<dl|wt>`.
  */
 (function () {
     'use strict';
 
-    var TITLES = window.MCU_TITLES || [];
+    var TITLES = (window.MCU_TITLES || []).concat(window.MCU_EXTENDED || []);
+    var UNIVERSES = window.MCU_UNIVERSES || { mcu: { label: 'MCU' } };
+    TITLES.forEach(function (t) {
+        if (!t.universe) t.universe = 'mcu';
+        if (t.chrono == null) t.chrono = 0;
+    });
+    function isMcu(t) { return t.universe === 'mcu'; }
     var PHASES = window.MCU_PHASES || {};
     var ERAS = window.MCU_ERAS || {};
     var TYPES = window.MCU_TYPES || {};
@@ -17,27 +24,38 @@
     var VIEWS = {
         home: {
             name: 'Movies + Series',
-            filter: function (t) { return t.type === 'movie' || t.type === 'series'; },
+            filter: function (t) { return isMcu(t) && (t.type === 'movie' || t.type === 'series'); },
             group: 'phase', order: 'release', typeFilters: false
         },
         movies: {
             name: 'Movies Only',
-            filter: function (t) { return t.type === 'movie'; },
+            filter: function (t) { return isMcu(t) && t.type === 'movie'; },
             group: 'phase', order: 'release', typeFilters: false
         },
         complete: {
             name: 'Completionist',
-            filter: function () { return true; },
+            filter: function (t) { return selectedUniverses.indexOf(t.universe) !== -1; },
             group: 'phase', order: 'release', typeFilters: true
         },
         chrono: {
             name: 'Chronological',
-            filter: function () { return true; },
+            filter: isMcu,
             group: 'era', order: 'chrono', typeFilters: true
         }
     };
-    var viewKey = VIEWS[app.dataset.view] ? app.dataset.view : 'home';
+    var universeKey = app.dataset.view === 'universe' && UNIVERSES[app.dataset.universe] && app.dataset.universe !== 'mcu'
+        ? app.dataset.universe : null;
+    if (universeKey) {
+        VIEWS['u-' + universeKey] = {
+            name: UNIVERSES[universeKey].label,
+            filter: function (t) { return t.universe === universeKey; },
+            group: 'set', order: 'release', typeFilters: true
+        };
+    }
+    var viewKey = universeKey ? 'u-' + universeKey : (VIEWS[app.dataset.view] ? app.dataset.view : 'home');
     var view = VIEWS[viewKey];
+    // Which universes the Completionist shows (set below, once storage is ready).
+    var selectedUniverses = ['mcu'];
 
     /* ── Storage (falls back to memory when localStorage is blocked) ── */
     // Once a write fails (storage blocked or full), everything switches to memory so that
@@ -162,26 +180,61 @@
         return fmtDate(t);
     }
 
+    /* ── Universes shown in the Completionist ────────────── */
+    if (viewKey === 'complete') {
+        var savedU = uiGet('universes', ['mcu']);
+        if (Array.isArray(savedU)) {
+            savedU = savedU.filter(function (u, i) { return UNIVERSES[u] && savedU.indexOf(u) === i; });
+            if (savedU.length) selectedUniverses = savedU;
+        }
+    }
+
+    // Titles from other universes have no Marvel Studios phase. In the Completionist they sit
+    // next to the MCU phase that was running when they came out ("Before the MCU" if earlier).
+    var phaseStarts = [];
+    TITLES.forEach(function (t) {
+        if (!isMcu(t)) return;
+        var st = sortTime(t);
+        if (phaseStarts[t.phase] == null || st < phaseStarts[t.phase]) phaseStarts[t.phase] = st;
+    });
+    function phaseOf(t) {
+        if (isMcu(t)) return t.phase;
+        var st = sortTime(t), p = 0;
+        phaseStarts.forEach(function (start, ph) { if (start != null && start <= st && ph > p) p = ph; });
+        return p;
+    }
+    var BEFORE = { label: 'Pre-MCU', title: 'Before Iron Man (1992 – 2008)', saga: 'Before the MCU' };
+    var SETS = {};
+    if (universeKey) (UNIVERSES[universeKey].groups || []).forEach(function (g, i) { SETS[g.key] = { label: g.label, title: g.title, order: i }; });
+
     /* ── Build list for this view ─────────────────────────── */
     var items = TITLES.filter(view.filter).slice();
+    items.forEach(function (t) { t._phase = phaseOf(t); });
+    function setOrder(t) { var st = SETS[t.group]; return st ? st.order : 99; }
     items.sort(view.order === 'chrono'
         ? function (a, b) { return a.chrono - b.chrono; }
-        : function (a, b) { return (a.phase - b.phase) || (sortTime(a) - sortTime(b)) || (a.chrono - b.chrono); });
+        : view.group === 'set'
+            ? function (a, b) { return (setOrder(a) - setOrder(b)) || (sortTime(a) - sortTime(b)); }
+            : function (a, b) { return (a._phase - b._phase) || (sortTime(a) - sortTime(b)) || (a.chrono - b.chrono); });
     items.forEach(function (t) { t._released = isReleased(t); });
 
-    // One group per phase or era, in order of first appearance, even if the sort order
+    // One group per phase, era or set, in order of first appearance, even if the sort order
     // ever puts a title of an earlier group after a later one.
     var groups = [], groupByKey = {};
     items.forEach(function (t) {
-        var gk = view.group === 'era' ? t.era : t.phase;
+        var gk = view.group === 'era' ? t.era : view.group === 'set' ? t.group : t._phase;
         var g = groupByKey[gk];
         if (!g) {
-            var meta = (view.group === 'era' ? ERAS[gk] : PHASES[gk]) || { label: String(gk), title: '' };
-            g = groupByKey[gk] = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, items: [] };
+            var meta = (view.group === 'era' ? ERAS[gk] : view.group === 'set' ? SETS[gk] : (gk === 0 ? BEFORE : PHASES[gk])) ||
+                { label: String(gk), title: '' };
+            g = groupByKey[gk] = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, order: meta.order, items: [] };
             groups.push(g);
         }
         g.items.push(t);
     });
+    // A universe page lists its sections in the order data-extended.js gives them.
+    if (view.group === 'set') groups.sort(function (a, b) { return (a.order == null ? 99 : a.order) - (b.order == null ? 99 : b.order); });
+    var mixed = items.some(function (t) { return !isMcu(t); });
 
     /* ── Icons ─────────────────────────────────────────────── */
     var ICON = {
@@ -214,7 +267,7 @@
     var stats = el('section', 'stats');
     stats.setAttribute('aria-label', 'Progress');
     stats.innerHTML =
-        '<div class="stat"><div class="stat-head"><span class="stat-label gold">' + (viewKey === 'movies' ? 'Essential movies' : 'Essential storyline') + '</span><span class="stat-value" id="pv-main"></span></div>' +
+        '<div class="stat"><div class="stat-head"><span class="stat-label gold">' + (universeKey ? 'Ties into the MCU' : viewKey === 'movies' ? 'Essential movies' : mixed ? 'Essential & MCU tie-ins' : 'Essential storyline') + '</span><span class="stat-value" id="pv-main"></span></div>' +
         '<div class="bar" role="progressbar" aria-label="Essential storyline progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="stat-sub" id="ps-main"></div></div>' +
         '<div class="stat"><div class="stat-head"><span class="stat-label red">' + (viewKey === 'home' ? 'Everything in this list' : view.name + ' · Everything') + '</span><span class="stat-value" id="pv-all"></span></div>' +
         '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill red"></div></div><div class="stat-sub" id="ps-all"></div></div>';
@@ -230,7 +283,7 @@
     toolbar.innerHTML =
         '<label class="search">' + svg('search') + '<span class="sr-only">Search titles</span>' +
         '<input id="q" type="search" placeholder="Search titles…  ( / )" autocomplete="off"></label>' +
-        '<button class="chip" type="button" id="f-main" aria-pressed="false">' + svg('star') + 'Essential only</button>' +
+        '<button class="chip" type="button" id="f-main" aria-pressed="false">' + svg('star') + (universeKey ? 'MCU tie-ins only' : 'Essential only') + '</button>' +
         '<button class="chip" type="button" id="f-hide" aria-pressed="false">' + svg('eyeoff') + 'Hide watched</button>' +
         '<div class="menu"><button class="chip" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">' + svg('more') + '<span class="sr-only">More actions</span></button>' +
         '<div class="menu-panel" id="menu-panel" role="menu" hidden>' +
@@ -260,6 +313,32 @@
             typeBar.appendChild(b);
         });
         toolbar.appendChild(typeBar);
+    }
+
+    // Completionist: pick which universes to list alongside (or instead of) the MCU.
+    if (viewKey === 'complete' && window.MCU_EXTENDED) {
+        var uniBar = el('div', 'universe-filters');
+        uniBar.setAttribute('role', 'group');
+        uniBar.setAttribute('aria-label', 'Universes to include');
+        uniBar.appendChild(text('span', 'universe-label', 'Universes'));
+        Object.keys(UNIVERSES).forEach(function (u) {
+            var b = el('button', 'chip universe-chip', svg('check'));
+            b.type = 'button';
+            b.dataset.universe = u;
+            b.setAttribute('aria-pressed', String(selectedUniverses.indexOf(u) !== -1));
+            b.appendChild(document.createTextNode(UNIVERSES[u].label));
+            b.addEventListener('click', function () {
+                var i = selectedUniverses.indexOf(u);
+                if (i !== -1 && selectedUniverses.length === 1) { toast('Keep at least one universe selected.'); return; }
+                var next = selectedUniverses.slice();
+                if (i === -1) next.push(u); else next.splice(i, 1);
+                next.sort(function (a, c) { return Object.keys(UNIVERSES).indexOf(a) - Object.keys(UNIVERSES).indexOf(c); });
+                uiSet('universes', next);
+                window.location.reload();
+            });
+            uniBar.appendChild(b);
+        });
+        toolbar.appendChild(uniBar);
     }
 
     var list = el('div', 'list');
@@ -338,8 +417,9 @@
 
         var meta = el('div', 'row-meta');
         meta.appendChild(text('span', 'badge type', (TYPES[t.type] || {}).label || t.type));
-        if (t.main) meta.appendChild(text('span', 'badge key', 'Essential'));
-        else meta.appendChild(text('span', 'badge opt', 'Optional'));
+        if (!isMcu(t) && !universeKey) meta.appendChild(text('span', 'badge universe', UNIVERSES[t.universe].label));
+        if (t.main) meta.appendChild(text('span', 'badge key', isMcu(t) ? 'Essential' : 'Ties into the MCU'));
+        else if (isMcu(t)) meta.appendChild(text('span', 'badge opt', 'Optional'));
         if (!t._released) meta.appendChild(text('span', 'badge soon', countdownText(t)));
         else if (parseDate(t.date).d && -daysUntil(t) <= 45) meta.appendChild(text('span', 'badge new', 'New'));
         meta.appendChild(text('span', 'when', fmtDate(t)));
@@ -438,7 +518,7 @@
         var nt = document.getElementById('next-title'), ns = document.getElementById('next-sub'), nb = document.getElementById('next-btn');
         if (nextItem) {
             nt.textContent = nextItem.title;
-            ns.textContent = (TYPES[nextItem.type] || {}).label + ' · ' + fmtDate(nextItem) + (nextItem.main ? ' · Essential' : ' · Optional');
+            ns.textContent = (TYPES[nextItem.type] || {}).label + ' · ' + fmtDate(nextItem) + (isMcu(nextItem) ? (nextItem.main ? ' · Essential' : ' · Optional') : (universeKey ? '' : ' · ' + UNIVERSES[nextItem.universe].label) + (nextItem.main ? ' · Ties into the MCU' : ''));
             nb.hidden = false;
             rowsById[nextItem.id].classList.add('is-next');
         } else if (unwatched) {
@@ -494,11 +574,12 @@
         var filtered = shown.length < rel.length;
         var target = shown.length ? shown : rel;
         var allDone = target.every(function (t) { return isOn(t.id, 'wt'); });
-        if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + g.label + ' as unwatched?')) return;
+        var gName = view.group === 'set' ? g.title.replace(/ \(.*\)$/, '') : g.key === 0 ? 'Before the MCU' : g.label;
+        if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + gName + ' as unwatched?')) return;
         var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt')]; });
         target.forEach(function (t) { setOn(t.id, 'wt', !allDone); });
         refresh();
-        var what = target.length + ' title' + (target.length === 1 ? '' : 's') + (filtered ? ' shown' : '') + ' in ' + g.label;
+        var what = target.length + ' title' + (target.length === 1 ? '' : 's') + (filtered ? ' shown' : '') + ' in ' + gName;
         toast((allDone ? 'Unmarked ' : 'Marked ') + what, 'Undo', function () {
             before.forEach(function (b) { setOn(b[0], 'wt', b[1]); });
             refresh();
