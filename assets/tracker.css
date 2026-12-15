@@ -131,6 +131,7 @@ button.v:hover { color: var(--gold-2); }
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; padding: 10px 12px;
     background: var(--gold-dim); border: 1px solid rgba(var(--gold-rgb),0.3); border-radius: var(--radius);
 }
+html[data-theme="light"] .setup { background: var(--card); border-color: var(--border); border-left: 3px solid var(--gold); box-shadow: var(--shadow-card); }
 .setup-q { font-weight: 600; color: var(--heading); font-size: 13.5px; }
 .setup-opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .setup-opts .chip { padding: 5px 10px; font-size: 12px; border-radius: 99px; }
@@ -324,6 +325,14 @@ button.v:hover { color: var(--gold-2); }
 .movie-row.is-watched .row-title { text-decoration: line-through; text-decoration-color: rgba(var(--ink),0.35); color: var(--text-2); }
 .movie-row.is-skipped .row-title { color: var(--text-2); }
 .movie-row.is-skipped::before { opacity: 0.2; }
+/* By day a faded card looks dirty, so a done row keeps full strength and only goes quiet:
+   an off-white card, a grey title and a fainter colour bar. */
+html[data-theme="light"] .movie-row.is-watched, html[data-theme="light"] .movie-row.is-skipped { opacity: 1; background: var(--bg-2); background: color-mix(in srgb, var(--card) 55%, var(--bg)); border-color: rgba(var(--ink),0.08); }
+html[data-theme="light"] .movie-row.is-watched:hover, html[data-theme="light"] .movie-row.is-skipped:hover { background: var(--card); }
+html[data-theme="light"] .movie-row.is-watched::before { opacity: 0.3; }
+html[data-theme="light"] .movie-row.is-watched .row-title, html[data-theme="light"] .movie-row.is-skipped .row-title { color: var(--muted); }
+html[data-theme="light"] .movie-row.is-watched .row-meta, html[data-theme="light"] .movie-row.is-skipped .row-meta { color: var(--muted); }
+html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] .movie-row.is-skipped .badge { opacity: 0.6; }
 .movie-row.is-next { border-color: rgba(var(--gold-rgb),0.5); box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.18), 0 6px 22px rgba(var(--gold-rgb),0.12); }
 .movie-row.flash { animation: flash 1.4s ease; }
 @keyframes flash { 0%, 40% { background: rgba(var(--gold-rgb),0.16); } 100% { background: var(--card); } }

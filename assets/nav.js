@@ -66,7 +66,9 @@
             { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', sub: 'Release order: one route, the essentials, or all', color: 'var(--hue-amber)' },
             { sec: 'Other worlds' },
             { key: 'xtimeline', href: 'x-men-timeline.html', label: 'X-Men Timeline', sub: 'Two timelines by story year', color: 'var(--u-xmen)' },
-            { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', sub: 'Five Spider-Man worlds and their crossovers', color: 'var(--u-spider)' }
+            { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', sub: 'Five Spider-Man worlds and their crossovers', color: 'var(--u-spider)' },
+            { key: 'tvtimeline', href: 'marvel-tv-timeline.html', label: 'Marvel TV Timeline', sub: 'The Defenders, ABC, Hulu and Freeform shows', color: 'var(--u-tv)' },
+            { key: 'ctimeline', href: 'classic-marvel-timeline.html', label: 'Classic Marvel Timeline', sub: 'The films before the MCU and their comebacks', color: 'var(--u-legacy)' }
         ] }
     ];
     function isCur(l) { return !!l.key && l.key === page || (l.also || []).indexOf(page) !== -1; }

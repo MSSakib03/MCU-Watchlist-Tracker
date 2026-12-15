@@ -7,7 +7,7 @@
  *   The fourteen hues are only for data: phases, eras, universes, title types, map lines.
  * Surfaces step up in three levels: page (--bg), card (--card) and floating panel (--panel).
  *   Dark  "Night": near-black page, cards a clear step lighter, a faint glow from above.
- *   Light "Paper": a cool grey page with white cards that carry a solid border and a soft
+ *   Light "Paper": a warm off-white page with white cards that carry a solid border and a soft
  *         shadow, so every card stands off the page.
  * Every text colour and every hue reads at 4.5:1 or more on both the page and a card.
  * The hues are picked in OKLCH at one lightness per theme, so none shouts louder than another.
@@ -78,48 +78,48 @@
 }
 :root[data-theme="light"] {
     color-scheme: light;
-    --bg:        #eaedf3;
-    --bg-rgb:    234,237,243;
-    --bg-2:      #e1e5ed;
+    --bg:        #f3f2ef;
+    --bg-rgb:    243,242,239;
+    --bg-2:      #ebe9e4;
     --surface:   #ffffff;
     --card:      #ffffff;
-    --card-hov:  #f7f9fc;
+    --card-hov:  #fbfaf8;
     --panel:     #ffffff;
-    --ink:       15,23,42;
-    --border:    rgba(15,23,42,0.13);
-    --border-2:  rgba(15,23,42,0.22);
-    --heading:   #0b1222;
-    --glass:     rgba(255,255,255,0.88);
-    --gold:      #c41d2e;
-    --gold-rgb:  196,29,46;
-    --gold-2:    #a3121f;
-    --gold-deep: #8a0e19;
-    --gold-dim:  rgba(196,29,46,0.08);
-    --gold-glo:  rgba(196,29,46,0.16);
+    --ink:       28,25,23;
+    --border:    rgba(28,25,23,0.12);
+    --border-2:  rgba(28,25,23,0.2);
+    --heading:   #0f0d0c;
+    --glass:     rgba(255,255,255,0.9);
+    --gold:      #c8102e;
+    --gold-rgb:  200,16,46;
+    --gold-2:    #a30d25;
+    --gold-deep: #860a1d;
+    --gold-dim:  rgba(200,16,46,0.07);
+    --gold-glo:  rgba(200,16,46,0.15);
     --on-gold:   #ffffff;
-    --a2:        #9f5a00;
-    --a2-rgb:    159,90,0;
-    --a2-deep:   #774300;
-    --red:       #c41d2e;
-    --red-rgb:   196,29,46;
-    --red-2:     #a3121f;
-    --soon:      #b4470b;
-    --soon-rgb:  180,71,11;
-    --danger:    #c41d2e;
-    --green:     #08773f;
-    --green-rgb: 8,119,63;
-    --green-dim: rgba(8,119,63,0.09);
-    --text:      #141a2a;
-    --text-2:    #434b5e;
-    --muted:     #5c6477;
-    --shadow:    0 14px 34px rgba(15,23,42,0.14), 0 2px 6px rgba(15,23,42,0.06);
-    --shadow-sm: 0 1px 2px rgba(15,23,42,0.08);
-    --shadow-card: 0 1px 2px rgba(15,23,42,0.07), 0 2px 8px -3px rgba(15,23,42,0.08);
-    --glow-1:    rgba(196,29,46,0.035);
-    --glow-2:    rgba(41,86,196,0.04);
-    --glow-3:    rgba(118,57,183,0.025);
+    --a2:        #985600;
+    --a2-rgb:    152,86,0;
+    --a2-deep:   #723f00;
+    --red:       #c8102e;
+    --red-rgb:   200,16,46;
+    --red-2:     #a30d25;
+    --soon:      #ae4409;
+    --soon-rgb:  174,68,9;
+    --danger:    #c8102e;
+    --green:     #08733d;
+    --green-rgb: 8,115,61;
+    --green-dim: rgba(8,115,61,0.08);
+    --text:      #1c1917;
+    --text-2:    #45403b;
+    --muted:     #615b55;
+    --shadow:    0 16px 36px rgba(28,25,23,0.13), 0 2px 6px rgba(28,25,23,0.06);
+    --shadow-sm: 0 1px 2px rgba(28,25,23,0.08);
+    --shadow-card: 0 1px 2px rgba(28,25,23,0.05), 0 4px 12px -6px rgba(28,25,23,0.12);
+    --glow-1:    rgba(200,16,46,0.045);
+    --glow-2:    rgba(0,0,0,0);
+    --glow-3:    rgba(0,0,0,0);
     --noise:     0;
-    --map-bg:    #fbfcfe;
+    --map-bg:    #fdfcfa;
 
     --hue-red:     #c2272d;
     --hue-orange:  #ab4a00;
