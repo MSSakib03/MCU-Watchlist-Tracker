@@ -19,6 +19,7 @@
  *   presets  Optional one-tap choices for the chooser: { label, groups: [group keys] }.
  *   lines    One per line, drawn from the middle outwards in the order given on each side.
  *     key, name, short (name on the line itself), color
+ *     multi     true: the line collects several worlds, not one; it is drawn as a double line
  *     side      0 = the main line, -1 = above it (or left of it), 1 = below it (or right)
  *     src       Which titles it holds: 'mcu' (MCU titles on the main timeline that are not
  *               Defenders Saga shows), 'mcu:alt' (era 'alt'), 'mcu:defenders' (Defenders
@@ -73,7 +74,7 @@ window.MCU_LINES = {
             { key: 'street', name: 'Defenders & street level', short: 'Street level', color: 'var(--hue-slate)', side: -1,
               src: ['mcu:defenders'], ids: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3'],
               fork: { from: 'auto', label: 'Netflix' }, gaps: { s_daredevil: 'Back in the MCU' } },
-            { key: 'alt', name: 'What If & other worlds', short: 'Branches', color: 'var(--hue-cyan)', side: -1, src: ['mcu:alt'],
+            { key: 'alt', multi: true, name: 'What If & other worlds', short: 'Branches', color: 'var(--hue-cyan)', side: -1, src: ['mcu:alt'],
               fork: { from: 's_loki1', label: 'The timeline branches' } },
             { key: 'sony', name: 'Sony’s Spider-Man Universe', short: 'Sony', color: 'var(--hue-violet)', side: -1, src: ['spider:sony'],
               origin: 'Sony’s Earth' },
@@ -81,15 +82,15 @@ window.MCU_LINES = {
               origin: 'Earth-120703', end: { merge: 'm19_nwh', label: 'Andrew’s Peter crosses over' } },
             { key: 'raimi', name: 'Raimi Spider-Man', short: 'Raimi', color: 'var(--hue-red)', side: -1, src: ['spider:raimi'],
               origin: 'Earth-96283', end: { merge: 'm19_nwh', label: 'Tobey’s Peter crosses over' } },
-            { key: 'verse', name: 'The Spider-Verse', short: 'Spider-Verse', color: 'var(--hue-pink)', side: -1, src: ['spider:verse'],
+            { key: 'verse', multi: true, name: 'The Spider-Verse', short: 'Spider-Verse', color: 'var(--hue-pink)', side: -1, src: ['spider:verse'],
               origin: 'Earth-1610 & more' },
-            { key: 'sptoons', name: 'Spider-Man cartoons', short: 'Cartoons', color: 'var(--hue-amber)', side: -1, src: ['spider:toons'],
+            { key: 'sptoons', multi: true, name: 'Spider-Man cartoons', short: 'Cartoons', color: 'var(--hue-amber)', side: -1, src: ['spider:toons'],
               origin: 'Many Earths' },
 
             /* Below the main line */
             { key: 'e828', name: 'Earth-828', short: 'Earth-828', color: 'var(--hue-sky)', side: 1, ids: ['m25_ff'],
               origin: 'Earth-828', end: { merge: 'm26_dd', label: 'The Fantastic Four arrive' } },
-            { key: 'tv', name: 'Marvel Television', short: 'Marvel TV', color: 'var(--hue-teal)', side: 1, src: ['tv:abc', 'tv:young'],
+            { key: 'tv', multi: true, name: 'Marvel Television', short: 'Marvel TV', color: 'var(--hue-teal)', side: 1, src: ['tv:abc', 'tv:young'],
               fork: { from: 'm4', label: 'Coulson survives' }, end: { stop: 'No longer counted' } },
             { key: 'xdp', name: 'Wade & Logan', short: 'Deadpool & Logan', color: 'var(--hue-magenta)', side: 1, ids: ['xm_dp1', 'xm_logan', 'xm_dp2'],
               fork: { from: 'xm_dofp', label: 'The new timeline' }, end: { merge: 'm23_dw', label: 'The TVA takes Wade' } },
@@ -99,17 +100,17 @@ window.MCU_LINES = {
             { key: 'xorig', name: 'X-Men: the original timeline', short: 'X-Men · original cast', color: 'var(--hue-yellow)', side: 1,
               ids: ['xm_x1', 'xm_x2', 'xm_x3', 'xm_wolv1', 'xm_wolv2'],
               origin: 'Earth-10005', end: { merge: 'xm_dofp', label: 'Rewritten by Days of Future Past' } },
-            { key: 'xanim', name: 'X-Men: The Animated Series & ’97', short: 'X-Men animated', color: 'var(--hue-blue)', side: 1,
+            { key: 'xanim', multi: true, name: 'X-Men: The Animated Series & ’97', short: 'X-Men animated', color: 'var(--hue-blue)', side: 1,
               src: ['xmen:animated'], origin: 'Earth-92131', gaps: { xm_97_1: 'Picks up right after 1997' } },
-            { key: 'xtv', name: 'Legion & The Gifted', short: 'Legion & Gifted', color: 'var(--hue-lime)', side: 1, src: ['xmen:foxtv'],
+            { key: 'xtv', multi: true, name: 'Legion & The Gifted', short: 'Legion & Gifted', color: 'var(--hue-lime)', side: 1, src: ['xmen:foxtv'],
               origin: 'Their own Earths', end: { stop: 'Ended' } },
-            { key: 'ff', name: 'Fantastic Four films', short: 'Fantastic Four', color: 'var(--hue-sky)', side: 1, src: ['legacy:ff'],
+            { key: 'ff', multi: true, name: 'Fantastic Four films', short: 'Fantastic Four', color: 'var(--hue-sky)', side: 1, src: ['legacy:ff'],
               origin: 'Fox' },
             { key: 'blade', name: 'Blade films', short: 'Blade', color: 'var(--hue-green)', side: 1, src: ['legacy:blade'],
               origin: 'New Line', end: { merge: 'm23_dw', label: 'Blade in the Void' } },
             { key: 'dd', name: 'Daredevil & Elektra', short: 'Daredevil & Elektra', color: 'var(--hue-red)', side: 1, src: ['legacy:dd'],
               origin: 'Fox', end: { merge: 'm23_dw', label: 'Elektra in the Void' } },
-            { key: 'classic', name: 'More classic films', short: 'Hulk, Punisher & Ghost Rider', color: 'var(--hue-slate)', side: 1,
+            { key: 'classic', multi: true, name: 'More classic films', short: 'Hulk, Punisher & Ghost Rider', color: 'var(--hue-slate)', side: 1,
               src: ['legacy:more'], origin: 'Each its own', end: { stop: 'No links' } }
         ],
         events: [
@@ -148,7 +149,7 @@ window.MCU_LINES = {
               fork: { from: 'auto', label: 'Hell’s Kitchen' } },
             { key: 'loki', name: 'Loki’s branch', short: 'Loki', color: 'var(--hue-green)', side: 1, ids: ['s_loki1', 's_loki2'],
               fork: { from: 'm4', label: '2012: Loki escapes with the Tesseract' }, end: { stop: 'Loki holds the timelines together' } },
-            { key: 'alt', name: 'Other branches', short: 'What If & more', color: 'var(--hue-cyan)', side: 1, src: ['mcu:alt'],
+            { key: 'alt', multi: true, name: 'Other branches', short: 'What If & more', color: 'var(--hue-cyan)', side: 1, src: ['mcu:alt'],
               fork: { from: 's_loki1', label: 'The timeline branches' } },
             { key: 'e828', name: 'Earth-828', short: 'Earth-828', color: 'var(--hue-sky)', side: -1, ids: ['m25_ff'],
               origin: 'Earth-828', end: { merge: 'm26_dd', label: 'The Fantastic Four arrive' } }
@@ -165,7 +166,7 @@ window.MCU_LINES = {
         axis: 'release', tick: 'year', essential: true,
         lines: [
             { key: 'main', name: 'The essential path', short: 'Essential path', color: 'var(--u-mcu)', side: 0, src: ['mcu:main'], colorBy: 'phase' },
-            { key: 'alt', name: 'What If & other worlds', short: 'Branches', color: 'var(--hue-cyan)', side: -1, src: ['mcu:alt'],
+            { key: 'alt', multi: true, name: 'What If & other worlds', short: 'Branches', color: 'var(--hue-cyan)', side: -1, src: ['mcu:alt'],
               fork: { from: 's_loki1', label: 'The timeline branches' } },
             { key: 'street', name: 'Defenders & street level', short: 'Street level', color: 'var(--hue-slate)', side: 1,
               src: ['mcu:defenders'], ids: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3'],
@@ -219,7 +220,7 @@ window.MCU_LINES = {
               origin: 'Earth-120703', end: { merge: 'm19_nwh', label: 'Andrew’s Peter crosses over' } },
             { key: 'sony', name: 'Sony’s Spider-Man Universe', short: 'Sony', color: 'var(--hue-violet)', side: 1, src: ['spider:sony'],
               origin: 'Sony’s Earth' },
-            { key: 'verse', name: 'The Spider-Verse', short: 'Spider-Verse', color: 'var(--hue-pink)', side: 1, src: ['spider:verse'],
+            { key: 'verse', multi: true, name: 'The Spider-Verse', short: 'Spider-Verse', color: 'var(--hue-pink)', side: 1, src: ['spider:verse'],
               origin: 'Earth-1610 & more' }
         ],
         events: [

@@ -12,9 +12,22 @@
     function applyTheme(t) {
         root.setAttribute('data-theme', t);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', t === 'light' ? '#f4f5f9' : '#07080f');
+        if (meta) meta.setAttribute('content', t === 'light' ? '#f6f6f9' : '#09090d');
     }
     applyTheme(savedTheme());
+    // <head> adds .preload to hold back transitions until the page has painted in its theme.
+    function ready() { root.classList.remove('preload'); }
+    if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(ready); });
+    else setTimeout(ready, 50);
+    // Fetch the next page while the pointer rests on its link, so moving between pages is quick.
+    try {
+        if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
+            var sr = document.createElement('script');
+            sr.type = 'speculationrules';
+            sr.textContent = JSON.stringify({ prefetch: [{ where: { selector_matches: 'a[href$=".html"], a[href*=".html?"]' }, eagerness: 'moderate' }] });
+            document.head.appendChild(sr);
+        }
+    } catch (e) { /* no speculation rules */ }
 
     var mount = document.getElementById('site-header');
     if (!mount) return;
@@ -32,26 +45,31 @@
     function ic(name, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
     var main = [
         { key: 'home', href: 'index.html', label: 'Watchlist', icon: 'list', also: ['movies', 'complete'] },
-        { key: 'chrono', href: 'chronological.html', label: 'Timeline', icon: 'clock' }
+        { key: 'chrono', href: 'chronological.html', label: 'Story Order', icon: 'clock' }
     ];
+    // Lists to watch from sit under Universes; every picture of the timelines sits under Maps.
     var groups = [
-        { key: 'multiverse', label: 'Multiverse', icon: 'orbit', items: [
-            { key: 'tree', href: 'multiverse-timeline.html', label: 'Multiverse Timeline', sub: 'Every universe as one map of lines', color: 'var(--hue-magenta)' },
-            { key: 'mvmap', href: 'multiverse.html', label: 'Multiverse Map', sub: 'The worlds circling the MCU', color: 'var(--hue-pink)' },
-            { key: 'links', href: 'connections.html', label: 'MCU Connections', sub: 'What the MCU needs from other universes', color: 'var(--u-mcu)' },
+        { key: 'universes', label: 'Universes', icon: 'orbit', items: [
             { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: 'var(--u-xmen)' },
             { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Raimi, Amazing, Sony, Spider-Verse & cartoons', color: 'var(--u-spider)' },
-            { key: 'legacy', href: 'classic-marvel.html', label: 'Classic Marvel', sub: 'Fantastic Four, Blade, Daredevil & more', color: 'var(--u-legacy)' },
-            { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', sub: 'Agents of S.H.I.E.L.D., Agent Carter & more', color: 'var(--u-tv)' }
+            { key: 'legacy', href: 'classic-marvel.html', label: 'Classic Marvel', sub: 'Fantastic Four, Blade, Daredevil & more', color: 'var(--u-legacy)', multi: true },
+            { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', sub: 'Agents of S.H.I.E.L.D., Agent Carter & more', color: 'var(--u-tv)', multi: true },
+            { sec: 'How they meet' },
+            { key: 'links', href: 'connections.html', label: 'MCU Connections', sub: 'What the MCU needs from other universes', color: 'var(--u-mcu)' }
         ] },
-        { key: 'charts', label: 'Charts', icon: 'chart', items: [
-            { key: 'mtimeline', href: 'mcu-timeline.html', label: 'MCU Timeline', sub: 'The Sacred Timeline, its branches and time jumps', color: 'var(--u-mcu)' },
-            { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', sub: 'One route, the essential path, or every story', color: 'var(--hue-amber)' },
+        { key: 'maps', label: 'Maps', icon: 'chart', wide: true, items: [
+            { sec: 'The whole multiverse' },
+            { key: 'mvmap', href: 'multiverse.html', label: 'Multiverse Map', sub: 'Every world circling the MCU', color: 'var(--hue-pink)' },
+            { key: 'tree', href: 'multiverse-timeline.html', label: 'Multiverse Timeline', sub: 'Every universe as one map of lines', color: 'var(--hue-magenta)' },
+            { sec: 'The MCU' },
+            { key: 'mtimeline', href: 'mcu-timeline.html', label: 'MCU Timeline', sub: 'Story order as one line, with its branches', color: 'var(--u-mcu)' },
+            { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', sub: 'Release order: one route, the essentials, or all', color: 'var(--hue-amber)' },
+            { sec: 'Other worlds' },
             { key: 'xtimeline', href: 'x-men-timeline.html', label: 'X-Men Timeline', sub: 'Two timelines by story year', color: 'var(--u-xmen)' },
             { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', sub: 'Five Spider-Man worlds and their crossovers', color: 'var(--u-spider)' }
         ] }
     ];
-    function isCur(l) { return l.key === page || (l.also || []).indexOf(page) !== -1; }
+    function isCur(l) { return !!l.key && l.key === page || (l.also || []).indexOf(page) !== -1; }
     function cur(l) { return isCur(l) ? ' aria-current="page"' : ''; }
     var nav = main.map(function (l) {
         return '<a class="nav-link" href="' + l.href + '"' + cur(l) + '>' + ic(l.icon) + l.label + '</a>';
@@ -60,9 +78,10 @@
         return '<div class="nav-drop">' +
             '<button class="nav-link nav-drop-btn' + (active ? ' has-current' : '') + '" type="button" aria-expanded="false" aria-controls="drop-' + g.key + '">' +
                 ic(g.icon) + g.label + ic('chev', 'chev') + '</button>' +
-            '<div class="drop-panel" id="drop-' + g.key + '">' +
+            '<div class="drop-panel' + (g.wide ? ' wide' : '') + '" id="drop-' + g.key + '">' +
                 g.items.map(function (l) {
-                    return '<a class="drop-link" href="' + l.href + '"' + cur(l) + ' style="--u:' + l.color + '"><i aria-hidden="true"></i>' +
+                    if (l.sec) return '<span class="drop-sec">' + l.sec + '</span>';
+                    return '<a class="drop-link' + (l.multi ? ' multi' : '') + '" href="' + l.href + '"' + cur(l) + ' style="--u:' + l.color + '"><i aria-hidden="true"></i>' +
                         '<span><b>' + l.label + '</b><small>' + l.sub + '</small></span></a>';
                 }).join('') +
             '</div></div>';
@@ -134,10 +153,64 @@
     paintBtn();
     btn.addEventListener('click', function () {
         var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-        applyTheme(next);
+        function swap() {
+            applyTheme(next);
+            paintBtn();
+            document.dispatchEvent(new CustomEvent('mcu-theme', { detail: next }));
+        }
         try { window.localStorage.setItem(THEME_KEY, next); } catch (e) { /* storage blocked */ }
-        paintBtn();
-        document.dispatchEvent(new CustomEvent('mcu-theme', { detail: next }));
+        // Cross-fade the whole page into the other theme where the browser can.
+        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (document.startViewTransition && !still) {
+            root.classList.add('theme-swap');
+            var vt = document.startViewTransition(swap);
+            vt.finished.then(function () { root.classList.remove('theme-swap'); }, function () { root.classList.remove('theme-swap'); });
+        } else swap();
     });
+
+    // The few lines under each page title open from a small ⓘ button beside it.
+    function infoButton() {
+    var hero = document.querySelector('.hero');
+    var heroP = hero && hero.querySelector('p');
+    var heroH = hero && hero.querySelector('h1');
+    if (heroP && heroH) {
+        var tipId = 'page-about';
+        heroP.id = tipId;
+        heroP.classList.add('hero-tip');
+        heroP.hidden = true;
+        var ib = document.createElement('button');
+        ib.type = 'button';
+        ib.className = 'info-btn';
+        ib.setAttribute('aria-label', 'About this page');
+        ib.setAttribute('aria-expanded', 'false');
+        ib.setAttribute('aria-controls', tipId);
+        ib.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg>';
+        heroH.appendChild(ib);
+        // A link in the page's note (to its own map) stays in sight as a small button.
+        var links = heroP.querySelectorAll('a');
+        if (links.length) {
+            var lk = document.createElement('div');
+            lk.className = 'hero-links';
+            links.forEach(function (a) {
+                a.classList.add('hero-link');
+                a.textContent = a.textContent.replace(/\s*→\s*$/, '');
+                lk.appendChild(a);
+            });
+            hero.appendChild(lk);
+        }
+        var close = function () { heroP.hidden = true; ib.setAttribute('aria-expanded', 'false'); };
+        ib.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var open = heroP.hidden;
+            heroP.hidden = !open;
+            ib.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('click', function (e) { if (!heroP.hidden && !heroP.contains(e.target)) close(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !heroP.hidden) { close(); ib.focus(); } });
+    }
+    }
+    // nav.js runs at the top of <body>, before the page's own title exists.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', infoButton);
+    else infoButton();
 
 })();

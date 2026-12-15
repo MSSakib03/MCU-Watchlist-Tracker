@@ -120,70 +120,88 @@
         var cosmos = buildCosmos(M, worlds, centerPool, stats, hours, KIND);
         app.appendChild(cosmos.el);
 
-        /* The worlds, one card each */
-        var grid = el('div', 'mv-grid');
-        var cards = [];
-        function card(id, name, earth, color, page, about, pool, kind) {
-            var c = el('section', 'mv-card' + (kind ? ' ' + kind : ' center'));
-            c.id = id;
-            c.style.setProperty('--u', color);
-            var head = el('header', 'mv-head');
-            head.appendChild(el('i', 'dot'));
-            head.appendChild(text('h2', '', name));
-            head.appendChild(text('span', 'mv-tag', earth));
-            c.appendChild(head);
-            var st = el('div', 'mv-stats');
-            c.appendChild(st);
-            cards.push({ el: st, pool: pool });
-            c.appendChild(text('p', 'mv-about', about));
-            if (kind) c.appendChild(text('div', 'mv-kind', KIND[kind]));
-            grid.appendChild(c);
-            return c;
-        }
-        function meetList(c, label, list) {
-            if (!list.length) return;
-            c.appendChild(text('h3', 'mv-sub', label));
-            var ol = el('ol', 'mv-meets');
-            list.forEach(function (m) {
-                var t = BY_ID[m[0]];
-                if (!t) return;
-                var li = el('li', 'mv-meet' + (released(t) ? '' : ' upcoming'));
-                li.dataset.holder = '';
-                var tx = el('div', 'mv-meet-text');
-                var b = text('b', '', t.title);
-                tx.appendChild(b);
-                tx.appendChild(text('small', '', fmt(t)));
-                tx.appendChild(text('p', '', m[1]));
-                li.appendChild(tx);
-                li.appendChild(watchBtn(t));
-                ol.appendChild(li);
+        /* Below the map: every world in one tidy index, grouped by how it meets the MCU.
+         * One row per world: its name and Earth, how much is watched, the titles where it
+         * meets the MCU (each with its own watched toggle) and a link to its full list. */
+        var rows = [];
+        var index = el('section', 'mv-index');
+        index.setAttribute('aria-labelledby', 'mv-index-h');
+        var ih = el('header', 'mv-index-head');
+        var h2 = text('h2', '', 'All the worlds');
+        h2.id = 'mv-index-h';
+        ih.appendChild(h2);
+        ih.appendChild(text('p', '', 'Grouped by how they meet the MCU. Tap a name to find it on the map.'));
+        index.appendChild(ih);
+        var GROUP_HEAD = { crossover: 'Characters cross over', nod: 'Cameos and nods', branch: 'Branches of the MCU’s multiverse', apart: 'No link to the MCU' };
+        ['crossover', 'nod', 'branch', 'apart'].forEach(function (kind) {
+            var mine = worlds.filter(function (o) { return o.w.kind === kind; });
+            if (!mine.length) return;
+            var grp = el('div', 'mv-grp ' + kind);
+            grp.appendChild(el('h3', 'mv-grp-h', '<i aria-hidden="true"></i>' + GROUP_HEAD[kind] + '<span>' + mine.length + (mine.length === 1 ? ' world' : ' worlds') + '</span>'));
+            var list = el('div', 'mv-rows');
+            mine.forEach(function (o) {
+                var w = o.w;
+                var row = el('article', 'mv-row' + (w.multi ? ' multi' : ''));
+                row.id = 'w-' + w.key;
+                row.style.setProperty('--u', w.color);
+                var mark = el('span', 'mv-mark');
+                mark.setAttribute('aria-hidden', 'true');
+                if (w.multi) mark.innerHTML = '<i></i><i></i><i></i>';
+                row.appendChild(mark);
+                var who = el('div', 'mv-who');
+                var nb = text('button', 'mv-name', w.name);
+                nb.type = 'button';
+                nb.title = 'Show it on the map';
+                nb.addEventListener('click', function () {
+                    cosmos.select(w.key);
+                    cosmos.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                who.appendChild(nb);
+                who.appendChild(el('p', 'mv-earth', esc(w.earth) + (w.multi ? '<span class="mv-group-pill">Group of worlds</span>' : '')));
+                row.appendChild(who);
+                var prog = el('div', 'mv-prog');
+                row.appendChild(prog);
+                rows.push({ el: prog, pool: o.pool });
+                var go = text('a', 'mv-go', 'Open the list →');
+                go.href = w.page;
+                row.appendChild(go);
+                var meets = (w.meets || []).map(function (m) { return [BY_ID[m[0]], m[1]]; }).filter(function (m) { return m[0]; });
+                if (meets.length) {
+                    var ul = el('ul', 'mv-mlist');
+                    ul.setAttribute('aria-label', 'Where ' + w.name + ' meets the MCU');
+                    meets.forEach(function (m) {
+                        var t = m[0];
+                        var li = el('li', 'mv-m' + (released(t) ? '' : ' upcoming'));
+                        li.dataset.holder = '';
+                        li.title = m[1];
+                        li.appendChild(watchBtn(t));
+                        var tx = el('span', 'mv-m-t');
+                        tx.appendChild(text('b', '', t.title));
+                        tx.appendChild(text('small', '', String(parts(t).y || '')));
+                        li.appendChild(tx);
+                        ul.appendChild(li);
+                    });
+                    row.appendChild(ul);
+                } else {
+                    row.appendChild(text('p', 'mv-none', 'Nothing in it meets the MCU.'));
+                }
+                list.appendChild(row);
             });
-            c.appendChild(ol);
-        }
-        function openLink(c, href, label) {
-            var a = text('a', 'mv-open', label + ' →');
-            a.href = href;
-            c.appendChild(a);
-        }
-        var cc = card('w-mcu', M.center.name, M.center.earth, 'var(--u-mcu)', M.center.page, M.center.about, centerPool, null);
-        meetList(cc, 'Other worlds the MCU visits', M.center.visits);
-        openLink(cc, M.center.page, 'Open the Watchlist');
-        worlds.forEach(function (o) {
-            var c = card('w-' + o.w.key, o.w.name, o.w.earth, o.w.color, o.w.page, o.w.about, o.pool, o.w.kind);
-            meetList(c, 'Where it meets the MCU', o.w.meets);
-            openLink(c, o.w.page, 'Open the list');
+            grp.appendChild(list);
+            index.appendChild(grp);
         });
-        app.appendChild(text('h2', 'mv-grid-h', 'Every world, one card each'));
-        app.appendChild(grid);
+        app.appendChild(index);
+        function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
         onPaint = function () {
             cosmos.paint();
-            cards.forEach(function (x) {
-                var s = stats(x.pool);
+            rows.forEach(function (x) {
+                var s = stats(x.pool), f = s.total ? Math.round(s.done / s.total * 100) : 0;
                 var left = hours(s.left, s.approx);
-                x.el.innerHTML = '<b>' + s.done + '</b> of ' + s.total + ' watched' +
-                    (left ? '<span>' + (s.done === s.total ? 'All done' : left + ' left') + '</span>' : s.total && s.done === s.total ? '<span>All done</span>' : '') +
-                    (s.coming ? '<span>' + s.coming + ' coming</span>' : '');
+                x.el.innerHTML = '<div class="mv-prog-bar"><i style="width:' + f + '%"></i></div>' +
+                    '<p><b>' + s.done + '</b> of ' + s.total + ' watched' +
+                    (s.total && s.done === s.total ? '<span>All done</span>' : left ? '<span>' + left + ' left</span>' : '') +
+                    (s.coming ? '<span>' + s.coming + ' coming</span>' : '') + '</p>';
             });
         };
     }
@@ -197,7 +215,12 @@
      * tap a world for its details. */
     function buildCosmos(M, worlds, centerPool, stats, hours, KIND) {
         var NS = 'http://www.w3.org/2000/svg';
-        var W = 1000, Hh = 960, CX = 500, CY = 480;
+        // On a wide screen the orbits are flattened into ovals, so a world coming over the top
+        // slides out to the side as it goes, and the map needs less height. A phone keeps circles.
+        // Each layout lists [radius, stretch across, squash down] from the ring outwards.
+        var WIDE = { W: 1240, H: 760, k: [[194, 1, 1], [272, 1.12, 0.86], [352, 1.25, 0.76], [414, 1.34, 0.70]] },
+            TALL = { W: 1000, H: 960, k: [[194, 1, 1], [414, 1, 1]] };
+        var L = TALL, W = L.W, Hh = L.H, CX = W / 2, CY = Hh / 2;
         var R0 = 80, RY = 150, RM = 121, ORB = { crossover: 272, nod: 352, branch: 352, apart: 414 };
         var Y0 = 2008, Y1 = 2029;
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -207,6 +230,20 @@
         function yearOf(t) { var p = parts(t); return p.y + ((p.m || 6) - 1) / 12 + ((p.d || 15) - 1) / 365; }
         function angOfYear(y) { return -90 + 12 + Math.max(0, Math.min(1, (y - Y0) / (Y1 - Y0))) * 336; }
         function polar(r, deg) { var a = deg * Math.PI / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }
+        // Like polar, but on the flattened orbits: circles near the ring, ovals out where the worlds are.
+        function epolar(r, deg, lay) {
+            lay = lay || L;
+            var a = deg * Math.PI / 180, k = lay.k, sx = 1, sy = 1;
+            if (r >= k[k.length - 1][0]) { sx = k[k.length - 1][1]; sy = k[k.length - 1][2]; }
+            else for (var i = 1; i < k.length; i++) {
+                if (r <= k[i][0]) {
+                    var t = Math.max(0, (r - k[i - 1][0]) / (k[i][0] - k[i - 1][0]));
+                    sx = k[i - 1][1] + (k[i][1] - k[i - 1][1]) * t; sy = k[i - 1][2] + (k[i][2] - k[i - 1][2]) * t;
+                    break;
+                }
+            }
+            return [lay.W / 2 + r * sx * Math.cos(a), lay.H / 2 + r * sy * Math.sin(a)];
+        }
         function f1(n) { return Math.round(n * 10) / 10; }
         function node(tag, attrs, parent) {
             var n = document.createElementNS(NS, tag);
@@ -224,7 +261,7 @@
                 if (t) pts.push({ t: t, text: m[1], ang: angOfYear(yearOf(t)) });
             });
             var ang = pts.length ? pts.reduce(function (s, p) { return s + p.ang; }, 0) / pts.length : null;
-            return { o: o, w: w, kind: w.kind, r: ORB[w.kind] || ORB.apart, want: ang, ang: ang, meets: pts, size: w.kind === 'crossover' ? 34 : 29 };
+            return { o: o, w: w, kind: w.kind, multi: !!w.multi, r: ORB[w.kind] || ORB.apart, want: ang, ang: ang, meets: pts, size: w.kind === 'crossover' ? 34 : 29 };
         });
         // Each orbit's worlds are spread evenly round it, in the order of the years they meet
         // the MCU, and the whole set is turned to sit as close as it can to those years. The
@@ -256,17 +293,37 @@
             mine.forEach(function (x, i) { x.ang = best + i * step; });
         });
         // Worlds on neighbouring orbits that would touch move apart; the inner orbit stays put.
-        for (var pass2 = 0; pass2 < 80; pass2++) {
-            items.forEach(function (A) {
-                items.forEach(function (B) {
-                    if (A === B || A.r <= B.r) return;
-                    var pa = polar(A.r, A.ang), pb = polar(B.r, B.ang);
-                    var dist = Math.hypot(pa[0] - pb[0], pa[1] - pb[1]), need = A.size + B.size + 58;
-                    if (dist < need) {
-                        var dd = ((A.ang - B.ang) % 360 + 540) % 360 - 180;
-                        A.ang += (dd >= 0 ? 1 : -1) * 1.5;
-                    }
-                });
+        // The orbits are ovals, so two worlds are checked wherever the turning map can take them.
+        function closest(A, B) {
+            var m = Infinity;
+            for (var rr = 0; rr < 360; rr += 12) {
+                var pa = epolar(A.r, A.ang + rr, WIDE), pb = epolar(B.r, B.ang + rr, WIDE);
+                m = Math.min(m, Math.hypot(pa[0] - pb[0], pa[1] - pb[1]));
+            }
+            return m;
+        }
+        // Each world past the inner orbit looks for the nearest place where it keeps clear of
+        // every world inside it and of its neighbours on its own orbit.
+        function clearance(A, ang) {
+            var keep = A.ang, worst = 0;
+            A.ang = ang;
+            items.forEach(function (B) {
+                if (B === A || B.r > A.r) return;
+                var need = A.size + B.size + (B.r === A.r ? 30 : 46), dd = need - closest(A, B);
+                if (dd > 0) worst += dd * dd;
+            });
+            A.ang = keep;
+            return worst;
+        }
+        for (var round = 0; round < 3; round++) {
+            items.slice().sort(function (a, b) { return a.r - b.r; }).forEach(function (A) {
+                if (A.r === ORB.crossover) return;
+                var home = A.ang, best2 = home, bestC = Infinity;
+                for (var dA = -90; dA <= 90; dA += 3) {
+                    var c = clearance(A, home + dA) * 4 + dA * dA * 0.05;
+                    if (c < bestC) { bestC = c; best2 = home + dA; }
+                }
+                A.ang = best2;
             });
         }
         // Each world's threads run round the ring on a lane of their own.
@@ -295,13 +352,16 @@
         var motionBtn = el('button', 'mv-tool');
         motionBtn.type = 'button';
         function paintMotionBtn() {
-            motionBtn.innerHTML = moving ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pause' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Turn';
-            motionBtn.setAttribute('aria-label', moving ? 'Stop the map turning' : 'Let the map turn');
+            // Off means fully still: no slow turn, no swing to a chosen world, no glide after a drag.
+            motionBtn.innerHTML = moving ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop spinning' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg>Spin';
+            motionBtn.setAttribute('aria-pressed', String(!moving));
+            motionBtn.title = moving ? 'Hold the map still. You can still drag it round.' : 'Let the map turn slowly';
         }
         paintMotionBtn();
         motionBtn.addEventListener('click', function () {
             moving = !moving;
             try { window.localStorage.setItem(motionKey, moving ? 'on' : 'off'); } catch (e) { /* not kept */ }
+            if (!moving) { spin = 0; target = null; }
             paintMotionBtn(); kick();
         });
         if (reduce) motionBtn.hidden = true;
@@ -318,7 +378,7 @@
 
         var body = el('div', 'mv-body');
         var stage = el('div', 'mv-stage');
-        var svg = node('svg', { viewBox: '0 0 ' + W + ' ' + Hh, class: 'mv-svg', role: 'group', 'aria-label': 'Map of the Marvel multiverse: the MCU in the middle, ' + items.length + ' other worlds round it' });
+        var svg = node('svg', { class: 'mv-svg', role: 'group', 'aria-label': 'Map of the Marvel multiverse: the MCU in the middle, ' + items.length + ' other worlds round it' });
         stage.appendChild(svg);
         var hint = text('p', 'mv-hint', 'Drag to spin · tap a world');
         stage.appendChild(hint);
@@ -342,24 +402,39 @@
         var sky = node('g', { class: 'mv-sky' }, svg);
         var seed = 7;
         function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-        for (var i = 0; i < 170; i++) {
-            var sx = rnd() * W, sy = rnd() * Hh, sr = 0.4 + rnd() * rnd() * 1.6;
+        for (var i = 0; i < 190; i++) {
+            var sx = rnd() * 1120, sy = rnd() * 960, sr = 0.4 + rnd() * rnd() * 1.6;
             var st = node('circle', { cx: f1(sx), cy: f1(sy), r: f1(sr), class: 'mv-star' + (i % 6 === 0 ? ' tw' : '') }, sky);
             st.style.opacity = String(0.25 + rnd() * 0.6);
             if (i % 6 === 0) st.style.animationDelay = (-rnd() * 6).toFixed(2) + 's';
         }
         var neb = node('g', { class: 'mv-nebula', filter: 'url(#mvBlur)' }, svg);
-        [['var(--u-spider)', 210, 690, 150], ['var(--u-xmen)', 800, 250, 170], ['var(--hue-violet)', 820, 720, 130], ['var(--hue-teal)', 180, 200, 120]].forEach(function (n) {
-            node('circle', { cx: n[1], cy: n[2], r: n[3], fill: n[0] }, neb);
+        var nebs = [['var(--u-spider)', -0.29, 0.22, 150], ['var(--u-xmen)', 0.3, -0.24, 170], ['var(--hue-violet)', 0.32, 0.25, 130], ['var(--hue-teal)', -0.32, -0.29, 120]].map(function (n) {
+            return { n: n, el: node('circle', { r: n[3], fill: n[0] }, neb) };
         });
-        node('circle', { cx: CX, cy: CY, r: R0 + 90, fill: 'url(#mvCore)', class: 'mv-glow' }, svg);
+        var glow = node('circle', { r: R0 + 90, fill: 'url(#mvCore)', class: 'mv-glow' }, svg);
         var orbits = node('g', { class: 'mv-orbits' }, svg);
-        [ORB.crossover, ORB.nod, ORB.apart].forEach(function (r) { node('circle', { cx: CX, cy: CY, r: r, class: 'mv-orb' }, orbits); });
-        node('circle', { cx: CX, cy: CY, r: RM, class: 'mv-orb moons' }, orbits);
+        var orbEls = [ORB.crossover, ORB.nod, ORB.apart].map(function (r) { return { r: r, el: node('ellipse', { class: 'mv-orb' }, orbits) }; });
+        var moonOrb = node('circle', { r: RM, class: 'mv-orb moons' }, orbits);
+        // Puts the parts that don't turn where the current layout wants them.
+        function layout(lay) {
+            L = lay; W = lay.W; Hh = lay.H; CX = W / 2; CY = Hh / 2;
+            svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
+            sky.setAttribute('transform', 'translate(' + (W - 1120) / 2 + ' ' + (Hh - 960) / 2 + ')');
+            nebs.forEach(function (x) { x.el.setAttribute('cx', f1(CX + x.n[1] * W)); x.el.setAttribute('cy', f1(CY + x.n[2] * Hh)); });
+            [glow, moonOrb, gYearRing].forEach(function (c) { c.setAttribute('cx', CX); c.setAttribute('cy', CY); });
+            orbEls.forEach(function (o) {
+                var p = epolar(o.r, 0), q = epolar(o.r, 90);
+                o.el.setAttribute('cx', CX); o.el.setAttribute('cy', CY);
+                o.el.setAttribute('rx', f1(p[0] - CX)); o.el.setAttribute('ry', f1(q[1] - CY));
+            });
+            gCore.setAttribute('transform', 'translate(' + CX + ' ' + CY + ')');
+            svg.style.setProperty('--ox', CX + 'px'); svg.style.setProperty('--oy', CY + 'px');
+        }
 
         /* Moving layers, redrawn as the map turns */
         var gYear = node('g', { class: 'mv-years' }, svg);
-        node('circle', { cx: CX, cy: CY, r: RY, class: 'mv-yring' }, gYear);
+        var gYearRing = node('circle', { r: RY, class: 'mv-yring' }, gYear);
         var ticks = [];
         for (var y = Y0; y <= 2028; y++) {
             var big = (y - Y0) % 4 === 0;
@@ -408,10 +483,16 @@
 
         var gWorlds = node('g', { class: 'mv-worlds' }, svg);
         items.forEach(function (it) {
-            var g = node('g', { class: 'mv-world ' + it.kind, tabindex: '0', role: 'button', 'data-k': it.w.key }, gWorlds);
+            var g = node('g', { class: 'mv-world ' + it.kind + (it.multi ? ' multi' : ''), tabindex: '0', role: 'button', 'data-k': it.w.key }, gWorlds);
             g.style.setProperty('--c', it.w.color);
-            g.setAttribute('aria-label', it.w.name + ', ' + KIND[it.kind]);
+            g.setAttribute('aria-label', it.w.name + ', ' + (it.multi ? 'a group of several worlds, ' : '') + KIND[it.kind]);
             node('circle', { r: it.size + 16, class: 'halo' }, g);
+            // A group of several worlds is drawn as a cluster: smaller worlds peeking out behind.
+            if (it.multi) {
+                [[-0.78, -0.66, 0.5], [0.86, -0.5, 0.42], [0.2, 0.98, 0.34]].forEach(function (b) {
+                    node('circle', { cx: f1(b[0] * it.size), cy: f1(b[1] * it.size), r: f1(b[2] * it.size), class: 'bub' }, g);
+                });
+            }
             node('circle', { r: it.size, class: 'disc' }, g);
             node('circle', { r: it.size + 6, class: 'track' }, g);
             var arc = node('circle', { r: it.size + 6, class: 'arc', transform: 'rotate(-90)' }, g);
@@ -423,7 +504,6 @@
             bindWorld(g, it.w.key);
         });
         var gCore = node('g', { class: 'mv-world core', tabindex: '0', role: 'button', 'data-k': 'mcu', 'aria-label': 'The MCU, ' + M.center.earth }, svg);
-        gCore.setAttribute('transform', 'translate(' + CX + ' ' + CY + ')');
         node('circle', { r: R0, class: 'disc' }, gCore);
         node('circle', { r: R0 + 8, class: 'track' }, gCore);
         var coreArc = node('circle', { r: R0 + 8, class: 'arc', transform: 'rotate(-90)' }, gCore);
@@ -454,7 +534,7 @@
                 m.line.setAttribute('x2', f1(p[0])); m.line.setAttribute('y2', f1(p[1]));
             });
             items.forEach(function (it) {
-                var p = polar(it.r, it.ang + rot);
+                var p = epolar(it.r, it.ang + rot);
                 it.x = p[0]; it.y = p[1];
                 it.g.setAttribute('transform', 'translate(' + f1(p[0]) + ' ' + f1(p[1]) + ')' + (nodeScale !== 1 ? ' scale(' + nodeScale + ')' : ''));
             });
@@ -462,13 +542,15 @@
                 // In from the world, round the ring on the world's own lane, then onto the date.
                 var it = th.it, aw = it.ang + rot, ap = th.m.ang + rot, rl = it.lane;
                 var delta = ((ap - aw) % 360 + 540) % 360 - 180, sg = delta < 0 ? -1 : 1, ad = Math.abs(delta);
-                var P0 = polar(it.r - it.size * nodeScale - 4, aw), P3 = polar(RY + 3, ap), d;
+                // Leave the world from the edge that faces the middle.
+                var cx0 = it.x - CX, cy0 = it.y - CY, cl = Math.hypot(cx0, cy0) || 1, gap = it.size * nodeScale + 4;
+                var P0 = [it.x - cx0 / cl * gap, it.y - cy0 / cl * gap], P3 = polar(RY + 3, ap), d;
                 function pt(p) { return f1(p[0]) + ' ' + f1(p[1]); }
                 if (ad < 7) {
-                    d = 'M' + pt(P0) + 'C' + pt(polar(it.r * 0.72, aw)) + ' ' + pt(polar(RY * 1.3, ap)) + ' ' + pt(P3);
+                    d = 'M' + pt(P0) + 'C' + pt(epolar(it.r * 0.72, aw)) + ' ' + pt(polar(RY * 1.3, ap)) + ' ' + pt(P3);
                 } else {
                     var e = Math.min(9, ad / 3), Q1 = polar(rl, aw + sg * e), Q2 = polar(rl, ap - sg * e);
-                    d = 'M' + pt(P0) + 'C' + pt(polar(rl + (it.r - it.size - rl) * 0.4, aw)) + ' ' + pt(polar(rl, aw + sg * e * 0.25)) + ' ' + pt(Q1) +
+                    d = 'M' + pt(P0) + 'C' + pt(epolar(rl + (it.r - it.size - rl) * 0.4, aw)) + ' ' + pt(polar(rl, aw + sg * e * 0.25)) + ' ' + pt(Q1) +
                         'A' + rl + ' ' + rl + ' 0 ' + (ad - 2 * e > 180 ? 1 : 0) + ' ' + (sg > 0 ? 1 : 0) + ' ' + pt(Q2) +
                         'C' + pt(polar(rl, ap - sg * e * 0.25)) + ' ' + pt(polar(RY + 3 + (rl - RY) * 0.45, ap)) + ' ' + pt(P3);
                 }
@@ -522,7 +604,7 @@
         function endDrag(e) {
             if (!dragging || (e && e.pointerId !== dragging.id)) return;
             var moved = dragging.moved;
-            if (moved) { spin = Math.max(-0.6, Math.min(0.6, dragging.v)); svg.classList.remove('grabbing'); justDragged = true; setTimeout(function () { justDragged = false; }, 0); }
+            if (moved) { spin = moving ? Math.max(-0.6, Math.min(0.6, dragging.v)) : 0; svg.classList.remove('grabbing'); justDragged = true; setTimeout(function () { justDragged = false; }, 0); }
             dragging = null;
             kick();
         }
@@ -609,7 +691,7 @@
                 list = it.w.meets || [];
                 linkLabel = 'Open the list';
                 // Turn the map so the chosen world comes round to the right-hand side.
-                if (!reduce) { target = -it.ang; kick(); }
+                if (!reduce && moving) { target = -it.ang; kick(); }
             }
             var h = el('header', 'mv-s-head', '<i class="dot"></i><h2>' + esc(head) + '</h2>');
             side.appendChild(h);
@@ -639,7 +721,7 @@
             }
             var links = el('div', 'mv-s-links');
             var a1 = text('a', 'mv-open', linkLabel + ' →'); a1.href = page; links.appendChild(a1);
-            var a2 = text('a', 'mv-open quiet', 'See the card ↓'); a2.href = '#w-' + key; links.appendChild(a2);
+            if (key !== 'mcu') { var a2 = text('a', 'mv-open quiet', 'In the list below ↓'); a2.href = '#w-' + key; links.appendChild(a2); }
             side.appendChild(links);
             paintToggles();
         }
@@ -670,6 +752,8 @@
         // Text stays readable when the map is drawn small on a phone.
         function scale() {
             var w = stage.clientWidth || W;
+            var lay = w < 600 ? TALL : WIDE;
+            if (lay !== L || !svg.getAttribute('viewBox')) layout(lay);
             var k = Math.max(1, Math.min(2.3, W / w * 0.8));
             nodeScale = w < 600 ? 1.35 : 1;
             svg.style.setProperty('--k', String(k));
@@ -683,7 +767,8 @@
         target = null; rot = 0;
         place();
         kick();
-        return { el: wrap, paint: paint };
+        svg.__turnTo = function (d) { rot = d; place(); };   // for tests
+        return { el: wrap, paint: paint, select: select };
     }
 
     /* ── MCU Connections page ─────────────────────────────── */
@@ -848,8 +933,11 @@
                 b.addEventListener('click', function () { setMode(m[0], true); });
                 seg.appendChild(b);
             });
+            // The chart style sits beside the page title, so the line map below keeps one toolbar.
+            var hero = app.querySelector('.hero');
             var top = el('div', 'chart-top');
-            top.appendChild(seg);
+            if (hero) { seg.classList.add('hero-seg'); hero.appendChild(seg); }
+            else top.appendChild(seg);
             top.appendChild(prog);
             app.appendChild(top);
             if (lineWrap) app.appendChild(lineWrap);
@@ -1076,7 +1164,7 @@
             }
             full.hidden = m !== 'full';
             prog.hidden = m === 'line';
-            app.querySelectorAll('.chart-top .seg [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+            app.querySelectorAll('.seg[aria-label="Chart style"] [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
             if (m === 'full') schedule();
             if (onPaint) onPaint();
         }
