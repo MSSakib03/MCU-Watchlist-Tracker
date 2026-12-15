@@ -368,6 +368,121 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 .badge.new  { color: var(--green); border-color: rgba(var(--green-rgb),0.4); background: var(--green-dim); }
 .badge.skip { color: var(--text-2); border-color: var(--border-2); background: rgba(var(--ink),0.05); }
 
+/* Narrow phones: the search gets its own line, and the filter buttons share the next one. */
+@media (max-width: 400px) {
+    .toolbar .search { flex: 1 1 100%; }
+    .toolbar > .chip, .toolbar > .char-wrap, .toolbar > .menu { flex: 1 1 0; min-width: 0; }
+    .toolbar > .chip, .toolbar > .char-wrap > .chip, .toolbar > .menu > .chip { width: 100%; justify-content: center; }
+}
+
+/* ── Characters filter ─────────────────────────────────────── */
+.char-wrap { position: relative; }
+.char-wrap[hidden] { display: none; }
+#f-chars .lbl { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.ch-n {
+    display: none; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center;
+    background: var(--gold); color: var(--on-gold);
+}
+.char-panel {
+    position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 120; width: min(420px, calc(100vw - 24px));
+    display: flex; flex-direction: column; max-height: min(560px, calc(100vh - 140px));
+    background: var(--panel); border: 1px solid var(--border-2); border-radius: 12px; box-shadow: var(--shadow);
+}
+.char-panel[hidden], .ch-n[hidden] { display: none !important; }
+.cp-mode { display: flex; gap: 4px; margin: 2px 14px 8px; padding: 3px; border-radius: 9px; background: rgba(var(--ink),0.05); }
+.cp-mode[hidden] { display: none; }
+.cp-mode button {
+    flex: 1; border: 0; background: none; border-radius: 7px; padding: 6px 8px; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 600; color: var(--muted);
+}
+.cp-mode button[aria-pressed="true"] { background: var(--card); color: var(--heading); box-shadow: var(--shadow-card); }
+.cp-list { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+.cp-ch {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;
+    font: inherit; font-size: 12.5px; font-weight: 500; color: var(--text-2);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 99px; padding: 5px 10px;
+    transition: color .15s, background .15s, border-color .15s;
+}
+.cp-ch small { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cp-ch:hover { color: var(--text); border-color: var(--border-2); }
+.cp-ch[aria-pressed="true"] { color: var(--gold-2); background: var(--gold-dim); border-color: rgba(var(--gold-rgb),0.45); }
+.cp-ch[aria-pressed="true"] small { color: inherit; opacity: 0.75; }
+.cp-note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.char-panel .sp-foot { justify-content: space-between; }
+
+.row-meta .char-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.row-meta .char-tags[hidden] { display: none; }
+.char-tag {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+    padding: 1px 8px; border-radius: 99px; color: var(--gold-2); background: var(--gold-dim); border: 1px solid rgba(var(--gold-rgb),0.35);
+}
+.char-tag::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.char-tag.small { color: var(--text-2); background: none; border: 1px dashed var(--border-2); font-weight: 500; }
+.char-tag.small::after { content: '· small part'; font-weight: 400; color: var(--muted); }
+
+@media (max-width: 640px) {
+    .ch-n { display: inline-block; }
+    .char-panel {
+        position: fixed; top: auto; left: 0; right: 0; bottom: 0; transform: none; width: 100%; max-height: 78vh;
+        border-radius: 16px 16px 0 0; border-bottom: 0;
+    }
+    body.chars-open::after { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 110; }
+}
+
+/* ── Episodes ──────────────────────────────────────────────── */
+/* The chip in a series row shows how far through it you are; it opens a panel of numbered
+   episode buttons, one line per season. */
+.ep-btn {
+    --ep: 0%;
+    display: inline-flex; align-items: center; gap: 5px; position: relative; overflow: hidden; cursor: pointer;
+    font: inherit; font-size: 11.5px; font-weight: 600; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    background: rgba(var(--ink),0.04); border: 1px solid var(--border-2); border-radius: 99px; padding: 2px 8px 2px 7px; line-height: 1.5;
+}
+.ep-btn::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--ep);
+    background: color-mix(in srgb, var(--green) 18%, transparent); transition: width .25s;
+}
+.ep-btn > * { position: relative; }
+.ep-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.ep-btn svg:last-child { width: 11px; height: 11px; transition: transform .2s; opacity: 0.7; }
+.ep-btn[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.ep-btn:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 50%, var(--border-2)); }
+.ep-btn.part { color: var(--text); border-color: rgba(var(--green-rgb),0.45); }
+.movie-row.is-partial::before { background: linear-gradient(180deg, var(--green) 0 50%, var(--accent) 50%); }
+.movie-row.ep-open { align-items: flex-start; }
+.movie-row.ep-open .row-num, .movie-row.ep-open .row-actions { margin-top: 3px; }
+
+.ep-panel { margin-top: 10px; padding: 10px 10px 8px; border-radius: 10px; background: rgba(var(--ink),0.03); border: 1px solid var(--border); }
+.ep-panel[hidden] { display: none; }
+.ep-season { display: flex; align-items: flex-start; gap: 8px; }
+.ep-season + .ep-season { margin-top: 6px; }
+.ep-grid { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; min-width: 0; }
+.ep, .ep-s {
+    min-width: 30px; height: 28px; padding: 0 6px; border-radius: 7px; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--text-2); background: var(--card); border: 1px solid var(--border-2);
+    transition: background .15s, border-color .15s, color .15s, transform .1s;
+}
+.ep:hover, .ep-s:hover { border-color: color-mix(in srgb, var(--green) 55%, var(--border-2)); color: var(--text); }
+.ep:active, .ep-s:active { transform: scale(0.93); }
+.ep[aria-pressed="true"] { background: var(--green-dim); border-color: rgba(var(--green-rgb),0.5); color: var(--green); }
+.ep.next { border-color: rgba(var(--gold-rgb),0.7); box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.25); color: var(--heading); }
+.ep-s { flex-shrink: 0; min-width: 34px; color: var(--muted); background: none; border-style: dashed; letter-spacing: 0.02em; }
+.ep-s.part { color: var(--text); border-style: solid; }
+.ep-s[aria-pressed="true"] { color: var(--green); border: 1px solid rgba(var(--green-rgb),0.5); background: var(--green-dim); }
+.ep-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.ep-clear { background: none; border: 0; padding: 2px 0; font: inherit; color: var(--text-2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.ep-clear:hover { color: var(--danger); }
+.ep-clear[hidden] { display: none; }
+html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
+@media (hover: none) { .ep-shift { display: none; } }
+@media (max-width: 520px) {
+    /* The panel runs under the row's buttons too (28 + 36 + 36 + two 4px gaps, plus the 10px row gap). */
+    .ep-panel { margin-right: -118px; padding: 8px 8px 6px; }
+    .ep, .ep-s { min-width: 32px; height: 30px; }
+    .ep-season { flex-direction: column; gap: 5px; }
+}
+
 /* Legend badges outside rows */
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
 .legend .badge { --accent: var(--c-movie); }

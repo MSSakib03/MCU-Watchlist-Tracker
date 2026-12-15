@@ -5,6 +5,7 @@
  * (saved once for both, under `mcu-sources`). data-view="universe" data-universe="xmen|..."
  * is a related universe's own page.
  * Progress is shared by every view through localStorage keys `mcu-global-<id>-<dl|wt|sk>` (downloaded, watched, skipped).
+ * A series with an entry in data-episodes.js can also be ticked episode by episode (`mcu-global-<id>-ep`).
  * A link ending in #share=… shows someone else's watched marks instead, read-only (see "Share links").
  * A link ending in #t=<id> opens the list at that title (the site search uses it).
  */
@@ -146,6 +147,52 @@
     function setOn(id, type, on) {
         if (shared) { toast('These are someone else’s marks. Go back to yours to make changes.'); return; }
         storeOn(id, type, on);
+    }
+
+    /* ── Episodes (data-episodes.js) ───────────────────────── */
+    // A series can be ticked episode by episode. The ticks are saved as one string of 0s and 1s
+    // under `<id>-ep`; ticking the last one marks the title watched and drops the string, and a
+    // watched title counts every episode as seen. Share links stay title by title.
+    var EPISODES = window.MCU_EPISODES || {};
+    function seasonsOf(t) {
+        var v = EPISODES[t.id];
+        if (v == null) return null;
+        return Array.isArray(v) ? v : [v];
+    }
+    function epTotal(t) { var s = seasonsOf(t); return s ? s.reduce(function (a, b) { return a + b; }, 0) : 0; }
+    function epBits(t) {
+        var n = epTotal(t), out = [], i;
+        if (!n) return out;
+        var all = isOn(t.id, 'wt'), str = all || shared ? '' : store.get(key(t.id, 'ep')) || '';
+        for (i = 0; i < n; i++) out.push(all || str.charAt(i) === '1');
+        return out;
+    }
+    function epCount(bits) { return bits.filter(Boolean).length; }
+    function saveEp(t, bits) {
+        if (shared) { toast('These are someone else’s marks. Go back to yours to make changes.'); return; }
+        var done = epCount(bits);
+        if (done && done === bits.length) { storeOn(t.id, 'wt', true); store.remove(key(t.id, 'ep')); }
+        else {
+            storeOn(t.id, 'wt', false);
+            if (done) store.set(key(t.id, 'ep'), bits.map(function (b) { return b ? '1' : '0'; }).join(''));
+            else store.remove(key(t.id, 'ep'));
+        }
+        // Watching any of it takes it off the skipped list.
+        if (done) storeOn(t.id, 'sk', false);
+    }
+    // "Season 2, episode 3" for index 15 of a multi-season row; "Episode 3" otherwise.
+    function epName(t, i, short) {
+        var s = seasonsOf(t), si = 0;
+        while (si < s.length - 1 && i >= s[si]) { i -= s[si]; si++; }
+        if (s.length === 1) return (short ? 'Ep ' : 'Episode ') + (i + 1);
+        return short ? 'S' + (si + 1) + ' E' + (i + 1) : 'Season ' + (si + 1) + ', episode ' + (i + 1);
+    }
+    // A whole-title mark: also clears any episode ticks, and watching takes it off the skipped list.
+    function setWatched(id, on) {
+        setOn(id, 'wt', on);
+        if (shared) return;
+        store.remove(key(id, 'ep'));
+        if (on) storeOn(id, 'sk', false);
     }
 
     /* ── Share links ───────────────────────────────────────── */
@@ -432,7 +479,9 @@
         x: '<path d="M6 6l12 12M18 6 6 18"/>',
         sk: '<path d="M5 5l10 7-10 7z"/><path d="M19 5v14"/>',
         note: '<path d="M4 6h16M4 12h16M4 18h10"/>',
-        link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
+        link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+        tv: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/>',
+        person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
     };
     function svg(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>'; }
     function el(tag, cls, html) {
@@ -474,6 +523,9 @@
         '<label class="search">' + svg('search') + '<span class="sr-only">Search titles</span>' +
         '<input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off"></label>' +
         '<button class="chip" type="button" id="f-main" aria-pressed="false" title="' + (universeKey ? 'Only titles linked to the MCU' : 'Only essential titles') + '">' + svg('star') + '<span class="lbl">' + (universeKey ? 'MCU links' : 'Essential') + '</span></button>' +
+        '<div class="char-wrap"><button class="chip" type="button" id="f-chars" aria-haspopup="dialog" aria-expanded="false" aria-controls="char-panel" title="Show only titles with the characters you pick">' +
+            svg('person') + '<span class="lbl" id="f-chars-lbl">Characters</span><span class="ch-n" id="f-chars-n" hidden></span></button>' +
+            '<div class="char-panel" id="char-panel" role="dialog" aria-label="Show titles with these characters" hidden></div></div>' +
         '<button class="chip" type="button" id="f-hide" aria-pressed="false" title="Hide watched and skipped titles">' + svg('eyeoff') + '<span class="lbl">Hide watched</span></button>' +
         '<button class="chip" type="button" id="f-notes" aria-pressed="false" title="Show the notes under the titles">' + svg('note') + '<span class="lbl">Notes</span></button>' +
         '<div class="menu"><button class="chip" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">' + svg('more') + '<span class="sr-only">More actions</span></button>' +
@@ -819,6 +871,25 @@
             when.appendChild(len);
         }
         meta.appendChild(when);
+        // A released series with known episode counts can be ticked episode by episode.
+        var epPanel = null;
+        if (t._released && seasonsOf(t)) {
+            var eb = el('button', 'ep-btn', svg('tv') + '<span class="ep-n"></span>' + svg('chev'));
+            eb.type = 'button';
+            eb.setAttribute('aria-expanded', 'false');
+            eb.setAttribute('aria-controls', 'ep-' + t.id);
+            meta.appendChild(eb);
+            epPanel = el('div', 'ep-panel');
+            epPanel.id = 'ep-' + t.id;
+            epPanel.hidden = true;
+            eb.addEventListener('click', function () {
+                buildEp(t, epPanel);
+                epPanel.hidden = !epPanel.hidden;
+                eb.setAttribute('aria-expanded', String(!epPanel.hidden));
+                row.classList.toggle('ep-open', !epPanel.hidden);
+                if (!epPanel.hidden) paintEp(t, row);
+            });
+        }
         if (viewKey === 'chrono') {
             if (t.setIn) { meta.appendChild(el('span', 'sep')); meta.appendChild(text('span', 'set', 'Set: ' + t.setIn)); }
             if (isMcu(t)) {
@@ -828,6 +899,9 @@
                 meta.appendChild(ph);
             }
         }
+        var ct = el('span', 'char-tags');
+        ct.hidden = true;
+        meta.appendChild(ct);
         body.appendChild(meta);
         // In spoiler-free mode (site.js) a note stays blurred until its titles are watched: a
         // title's own note waits for that title, a "why" for the MCU titles it points to.
@@ -835,6 +909,7 @@
         if (t.why) { var wp = text('p', 'row-note why' + (t.link ? ' linked' : ''), t.why); wp.dataset.spoil = spoilIds(t).join(' '); body.appendChild(wp); }
         // With the notes hidden, they still show on hover over the title.
         title.dataset.note = [t.note, t.why].filter(Boolean).join('\n');
+        if (epPanel) body.appendChild(epPanel);
         row.appendChild(body);
 
         var actions = el('div', 'row-actions');
@@ -857,9 +932,9 @@
             b.addEventListener('click', function () {
                 var on = b.getAttribute('aria-pressed') !== 'true';
                 if (a[0] === 'sk') { skip(t, on); return; }
-                setOn(t.id, a[0], on);
-                // Watching a skipped title takes it off the skipped list.
-                if (a[0] === 'wt' && on && isOn(t.id, 'sk')) setOn(t.id, 'sk', false);
+                // Watching a skipped title takes it off the skipped list, and a whole-title
+                // mark replaces any episode ticks.
+                if (a[0] === 'wt') setWatched(t.id, on); else setOn(t.id, a[0], on);
                 refresh();
             });
             actions.appendChild(b);
@@ -868,12 +943,114 @@
         return row;
     }
 
+    /* ── Episode panel ───────────────────────────────────────── */
+    // Numbered chips, one row per season. A season label ticks or clears that season, and
+    // Shift-click ticks every episode between the last one clicked and this one.
+    var lastEp = {};
+    function buildEp(t, panel) {
+        if (panel.dataset.built) return;
+        panel.dataset.built = '1';
+        var seasons = seasonsOf(t), idx = 0, html = '';
+        seasons.forEach(function (n, si) {
+            html += '<div class="ep-season">';
+            if (seasons.length > 1) html += '<button type="button" class="ep-s" data-s="' + si + '" title="Tick or clear all of season ' + (si + 1) + '">S' + (si + 1) + '</button>';
+            html += '<div class="ep-grid">';
+            for (var i = 0; i < n; i++, idx++) html += '<button type="button" class="ep" data-i="' + idx + '" aria-label="' + epName(t, idx) + '">' + (i + 1) + '</button>';
+            html += '</div></div>';
+        });
+        html += '<div class="ep-foot"><span class="ep-tip">Tap an episode once you’ve seen it' + (seasons.length > 1 ? ', or a season to tick all of it' : '') + '. <span class="ep-shift">Shift-click ticks a run.</span></span>' +
+            '<button type="button" class="ep-clear">Clear ticks</button></div>';
+        panel.innerHTML = html;
+        panel.addEventListener('click', function (e) {
+            var b = e.target.closest('button');
+            if (!b || !panel.contains(b)) return;
+            var before = epBits(t), bits = before.slice(), wasDone = epCount(before) === before.length;
+            if (b.classList.contains('ep')) {
+                var i = Number(b.dataset.i), on = !bits[i];
+                if (e.shiftKey && lastEp[t.id] != null && lastEp[t.id] !== i) {
+                    on = bits[lastEp[t.id]];
+                    for (var j = Math.min(i, lastEp[t.id]); j <= Math.max(i, lastEp[t.id]); j++) bits[j] = on;
+                } else bits[i] = on;
+                lastEp[t.id] = i;
+            } else if (b.classList.contains('ep-s')) {
+                var si = Number(b.dataset.s), start = 0;
+                for (var k = 0; k < si; k++) start += seasonsOf(t)[k];
+                var end = start + seasonsOf(t)[si], full = bits.slice(start, end).every(Boolean);
+                for (var m = start; m < end; m++) bits[m] = !full;
+            } else if (b.classList.contains('ep-clear')) {
+                bits = bits.map(function () { return false; });
+                saveEp(t, bits);
+                refresh();
+                var str = before.map(function (x) { return x ? '1' : '0'; }).join('');
+                toast('Cleared the episode ticks on “' + t.title + '”', 'Undo', function () {
+                    saveEp(t, str.split('').map(function (c) { return c === '1'; }));
+                    refresh();
+                    toast('Undone');
+                });
+                return;
+            } else return;
+            saveEp(t, bits);
+            refresh();
+            var done = epCount(bits) === bits.length;
+            if (done && !wasDone) toast('Every episode ticked: “' + t.title + '” is watched');
+        });
+    }
+    function paintEp(t, row) {
+        var eb = row.querySelector('.ep-btn');
+        if (!eb) return;
+        var bits = epBits(t), done = epCount(bits), total = bits.length, next = done && done < total ? bits.indexOf(false) : -1;
+        eb.querySelector('.ep-n').textContent = !done ? total + ' episodes' : done === total ? 'All ' + total + ' episodes' : done + ' of ' + total + ' episodes';
+        eb.title = (eb.getAttribute('aria-expanded') === 'true' ? 'Hide' : 'Show') + ' the episodes' + (next >= 0 ? '. Next: ' + epName(t, next).toLowerCase() : '');
+        eb.style.setProperty('--ep', (total ? done / total * 100 : 0) + '%');
+        eb.classList.toggle('part', done > 0 && done < total);
+        row.classList.toggle('is-partial', done > 0 && done < total);
+        var panel = row.querySelector('.ep-panel');
+        if (!panel || !panel.dataset.built || panel.hidden) return;
+        panel.querySelectorAll('.ep').forEach(function (b) {
+            var i = Number(b.dataset.i);
+            b.setAttribute('aria-pressed', String(bits[i]));
+            b.classList.toggle('next', i === next);
+        });
+        var start = 0;
+        panel.querySelectorAll('.ep-s').forEach(function (b, si) {
+            var n = seasonsOf(t)[si], part = bits.slice(start, start + n), c = epCount(part);
+            b.setAttribute('aria-pressed', String(c === n));
+            b.classList.toggle('part', c > 0 && c < n);
+            b.setAttribute('aria-label', 'Season ' + (si + 1) + ': ' + c + ' of ' + n + ' ticked. ' + (c === n ? 'Clear' : 'Tick') + ' the whole season');
+            start += n;
+        });
+        panel.querySelector('.ep-clear').hidden = !done || shared;
+    }
+
     /* ── State → DOM ──────────────────────────────────────── */
+    /* ── Characters (data-characters.js) ───────────────────── */
+    // The Characters filter keeps titles with the picked characters: any of them, or all of
+    // them together. A small part (a cameo, a credits scene) is marked in the row and, in
+    // spoiler-free mode, only counts once that title is watched.
+    var CHARS = window.MCU_CHARACTERS || {};
+    var CH_LEAD = {}, CH_SMALL = {};
+    Object.keys(CHARS).forEach(function (k) {
+        CH_LEAD[k] = {}; CH_SMALL[k] = {};
+        CHARS[k].lead.forEach(function (id) { CH_LEAD[k][id] = 1; });
+        (CHARS[k].small || []).forEach(function (id) { CH_SMALL[k][id] = 1; });
+    });
+    function charShort(k) { return CHARS[k].label.replace(/ \(.*\)$/, ''); }
+    function charPart(k, t) {
+        if (CH_LEAD[k][t.id]) return 'lead';
+        if (CH_SMALL[k][t.id] && !(window.MCU_SITE && MCU_SITE.spoilers() && !isOn(t.id, 'wt'))) return 'small';
+        return null;
+    }
+    // Only characters with a title in this list are offered.
+    var CH_KEYS = Object.keys(CHARS).filter(function (k) { return items.some(function (t) { return CH_LEAD[k][t.id] || CH_SMALL[k][t.id]; }); });
+
     var filters = {
         q: '',
         main: !!uiGet('main', false),
-        hide: !!uiGet('hide', false)
+        hide: !!uiGet('hide', false),
+        chars: (uiGet('chars', []) || []).filter(function (k) { return CH_KEYS.indexOf(k) !== -1; }),
+        charAll: !!uiGet('charAll', false)
     };
+    function charHits(t) { return filters.chars.filter(function (k) { return charPart(k, t); }); }
 
     function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     items.forEach(function (t) { t._q = norm(t.title + ' ' + (TYPES[t.type] || {}).label + ' ' + t.date.slice(0, 4)); });
@@ -884,11 +1061,29 @@
         if (t.id === forceId) return true;
         if (filters.main && !(universeKey ? t.link : t.main)) return false;
         if (filters.hide && (isOn(t.id, 'wt') || isSkipped(t))) return false;
+        if (filters.chars.length) {
+            var hits = charHits(t).length;
+            if (filters.charAll ? hits < filters.chars.length : !hits) return false;
+        }
         if (filters.q) {
             var words = norm(filters.q).split(' ');
             for (var i = 0; i < words.length; i++) if (t._q.indexOf(words[i]) === -1) return false;
         }
         return true;
+    }
+
+    function paintCharTags(t, row) {
+        var ct = row.querySelector('.char-tags');
+        if (!filters.chars.length) { ct.hidden = true; return; }
+        var hits = charHits(t);
+        ct.hidden = !hits.length;
+        ct.innerHTML = '';
+        hits.forEach(function (k) {
+            var small = charPart(k, t) === 'small';
+            var tag = text('span', 'char-tag' + (small ? ' small' : ''), charShort(k));
+            tag.title = small ? charShort(k) + ' has a small part here, like a cameo or a credits scene' : charShort(k) + ' has a main part here';
+            ct.appendChild(tag);
+        });
     }
 
     function setBar(id, pct) {
@@ -910,7 +1105,7 @@
         pm.title = note; pa.title = note;
     }
 
-    var nextItem = null;
+    var nextItem = null, nextEp = -1;
 
     // A skipped title stays in the list, dimmed, but never comes up next and is left out of
     // the counts and the time left. A watched mark always wins over a skip.
@@ -924,7 +1119,7 @@
     }
 
     function refresh() {
-        var mainTotal = 0, mainDone = 0, allTotal = 0, allDone = 0, upcoming = 0, downloaded = 0, mainUpcoming = 0, unwatched = 0, skipped = 0;
+        var mainTotal = 0, mainDone = 0, allTotal = 0, allDone = 0, upcoming = 0, downloaded = 0, mainUpcoming = 0, unwatched = 0, skipped = 0, partial = 0;
         // Minutes: watched and left, for everything here and for the essential titles.
         var tm = { allW: 0, allL: 0, mainW: 0, mainL: 0, approx: false, unknown: 0 };
         nextItem = null;
@@ -942,16 +1137,21 @@
             skBtn.dataset.tip = skBtn.disabled ? 'Already watched' : sk ? 'Skipped: click to undo' : 'Skip';
             row.querySelector('.badge.skip').hidden = !sk;
             row.classList.remove('is-next');
+            paintEp(t, row);
+            paintCharTags(t, row);
             if (sk) { skipped++; return; }
             if (!t._released) { upcoming++; if (t.main) mainUpcoming++; return; }
             allTotal++; if (wt) allDone++; if (dl) downloaded++;
             if (t.main) { mainTotal++; if (wt) mainDone++; }
+            // A series part-way through counts its ticked episodes as watched time.
+            var seen = wt ? 1 : 0;
+            if (!wt && seasonsOf(t)) { var eb = epBits(t), ec = epCount(eb); if (ec) { seen = ec / eb.length; partial++; } }
             var rt = runtimeOf(t);
             if (!rt) tm.unknown++;
             else {
                 if (rt.approx) tm.approx = true;
-                if (wt) tm.allW += rt.min; else tm.allL += rt.min;
-                if (t.main) { if (wt) tm.mainW += rt.min; else tm.mainL += rt.min; }
+                tm.allW += rt.min * seen; tm.allL += rt.min * (1 - seen);
+                if (t.main) { tm.mainW += rt.min * seen; tm.mainL += rt.min * (1 - seen); }
             }
             if (!wt) { unwatched++; if (!nextItem && visible(t)) nextItem = t; }
         });
@@ -962,16 +1162,32 @@
         setBar('pb-all', pct(allDone, allTotal));
         document.getElementById('ps-main').textContent = Math.round(pct(mainDone, mainTotal)) + '% done' +
             (mainUpcoming ? ' · ' + mainUpcoming + ' more coming' : '');
-        document.getElementById('ps-all').textContent = Math.round(pct(allDone, allTotal)) + '% done' + (downloaded ? ' · ' + downloaded + ' downloaded' : '') +
+        document.getElementById('ps-all').textContent = Math.round(pct(allDone, allTotal)) + '% done' + (partial ? ' · ' + partial + ' in progress' : '') + (downloaded ? ' · ' + downloaded + ' downloaded' : '') +
             (upcoming ? ' · ' + upcoming + ' coming' : '') + (skipped ? ' · ' + skipped + ' skipped' : '');
 
         paintTime(tm);
 
         // Up next
         var nt = document.getElementById('next-title'), ns = document.getElementById('next-sub'), nb = document.getElementById('next-btn'), sb = document.getElementById('skip-btn');
+        nextEp = -1;
+        if (nextItem && seasonsOf(nextItem)) {
+            var nbits = epBits(nextItem);
+            if (epCount(nbits)) nextEp = nbits.indexOf(false);
+        }
+        var nbl = nb.querySelector('span');
         if (nextItem) {
             nt.textContent = nextItem.title;
-            ns.textContent = (TYPES[nextItem.type] || {}).label + ' · ' + fmtDate(nextItem) + (isMcu(nextItem) ? (nextItem.main ? ' · Essential' : ' · Optional') : (universeKey ? '' : ' · ' + UNIVERSES[nextItem.universe].label) + (nextItem.link ? ' · ' + linkLabel(nextItem) : ''));
+            if (nextEp >= 0) {
+                // A series part-way through: the next episode comes up, and the button ticks it.
+                var nbits2 = epBits(nextItem);
+                ns.textContent = epName(nextItem, nextEp) + ' next · ' + epCount(nbits2) + ' of ' + nbits2.length + ' seen';
+                nbl.textContent = epName(nextItem, nextEp, true);
+                nb.title = 'Mark ' + epName(nextItem, nextEp).toLowerCase() + ' as watched';
+            } else {
+                ns.textContent = (TYPES[nextItem.type] || {}).label + ' · ' + fmtDate(nextItem) + (isMcu(nextItem) ? (nextItem.main ? ' · Essential' : ' · Optional') : (universeKey ? '' : ' · ' + UNIVERSES[nextItem.universe].label) + (nextItem.link ? ' · ' + linkLabel(nextItem) : ''));
+                nbl.textContent = 'Watched';
+                nb.title = 'Mark as watched';
+            }
             nb.hidden = false; sb.hidden = false;
             sb.setAttribute('aria-label', 'Skip ' + nextItem.title);
             rowsById[nextItem.id].classList.add('is-next');
@@ -1031,12 +1247,12 @@
         var allDone = target.every(function (t) { return isOn(t.id, 'wt'); });
         var gName = view.group === 'set' || g.pre ? g.title.replace(/ \(.*\)$/, '') : USECTIONS[g.key] ? g.title.replace(/ · story order$/, '') : g.key === 0 ? 'Before the MCU' : g.label;
         if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + gName + ' as unwatched?')) return;
-        var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt')]; });
-        target.forEach(function (t) { setOn(t.id, 'wt', !allDone); });
+        var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt'), store.get(key(t.id, 'ep'))]; });
+        target.forEach(function (t) { setWatched(t.id, !allDone); });
         refresh();
         var what = target.length + ' title' + (target.length === 1 ? '' : 's') + (filtered ? ' shown' : '') + ' in ' + gName;
         toast((allDone ? 'Unmarked ' : 'Marked ') + what, 'Undo', function () {
-            before.forEach(function (b) { setOn(b[0], 'wt', b[1]); });
+            before.forEach(function (b) { setOn(b[0], 'wt', b[1]); if (b[2] && !shared) store.set(key(b[0], 'ep'), b[2]); });
             refresh();
             toast('Undone');
         });
@@ -1090,10 +1306,95 @@
     fHide.addEventListener('click', function () {
         filters.hide = !filters.hide; forceId = null; fHide.setAttribute('aria-pressed', String(filters.hide)); uiSet('hide', filters.hide); refresh();
     });
+
+    // Characters: a panel of name chips under the Characters button.
+    var chBtn = document.getElementById('f-chars'), chPanel = document.getElementById('char-panel');
+    if (!CH_KEYS.length) chBtn.parentNode.hidden = true;
+    function saveChars() { uiSet('chars', filters.chars); uiSet('charAll', filters.charAll); }
+    function paintCharBtn() {
+        var n = filters.chars.length;
+        chBtn.setAttribute('aria-pressed', String(n > 0));
+        document.getElementById('f-chars-lbl').textContent = !n ? 'Characters' : n === 1 ? charShort(filters.chars[0]) : n + ' characters';
+        var cn = document.getElementById('f-chars-n');
+        cn.hidden = !n; cn.textContent = String(n);
+        chBtn.title = n ? 'Showing titles with ' + filters.chars.map(charShort).join(filters.charAll ? ' and ' : ' or ') : 'Show only titles with the characters you pick';
+    }
+    function buildChars() {
+        chPanel.innerHTML =
+            '<div class="sp-top"><b>Titles with…</b><button type="button" class="sp-x" data-cp="close" aria-label="Close">' + svg('x') + '</button></div>' +
+            '<div class="cp-mode" role="group" aria-label="When you pick more than one"><button type="button" data-mode="any">Any of them</button><button type="button" data-mode="all">All of them together</button></div>' +
+            '<div class="sp-scroll"><div class="cp-list"></div><p class="cp-note">A dashed outline in the list marks a small part, like a cameo or a credits scene.</p></div>' +
+            '<div class="sp-foot"><button type="button" class="mini-btn" data-cp="clear">Clear</button><button type="button" class="mini-btn primary" data-cp="close">Done</button></div>';
+        var list = chPanel.querySelector('.cp-list');
+        CH_KEYS.forEach(function (k) {
+            var b = el('button', 'cp-ch');
+            b.type = 'button';
+            b.dataset.ch = k;
+            b.title = [CHARS[k].label].concat(CHARS[k].names || []).join(' · ');
+            b.appendChild(text('span', '', charShort(k)));
+            b.appendChild(text('small', '', ''));
+            list.appendChild(b);
+        });
+        chPanel.addEventListener('click', function (e) {
+            var b = e.target.closest('button');
+            if (!b) return;
+            if (b.dataset.cp === 'close') { closeChars(); chBtn.focus(); return; }
+            if (b.dataset.cp === 'clear') filters.chars = [];
+            else if (b.dataset.mode) filters.charAll = b.dataset.mode === 'all';
+            else if (b.dataset.ch) {
+                var i = filters.chars.indexOf(b.dataset.ch);
+                if (i === -1) filters.chars.push(b.dataset.ch); else filters.chars.splice(i, 1);
+            } else return;
+            forceId = null;
+            saveChars(); paintCharBtn(); paintCharPanel(); refresh();
+        });
+    }
+    function paintCharPanel() {
+        if (!chPanel.firstChild) return;
+        chPanel.querySelectorAll('.cp-ch').forEach(function (b) {
+            var k = b.dataset.ch, n = items.filter(function (t) { return charPart(k, t); }).length;
+            b.setAttribute('aria-pressed', String(filters.chars.indexOf(k) !== -1));
+            b.querySelector('small').textContent = String(n);
+            b.setAttribute('aria-label', charShort(k) + ', ' + n + ' title' + (n === 1 ? '' : 's'));
+        });
+        var mode = chPanel.querySelector('.cp-mode');
+        mode.hidden = filters.chars.length < 2;
+        mode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.mode === 'all') === filters.charAll)); });
+        chPanel.querySelector('[data-cp="clear"]').disabled = !filters.chars.length;
+    }
+    function openChars() {
+        if (!chPanel.firstChild) buildChars();
+        paintCharPanel();
+        chPanel.hidden = false;
+        chBtn.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('chars-open');
+        var first = chPanel.querySelector('.cp-ch[aria-pressed="true"]') || chPanel.querySelector('.cp-ch');
+        if (first) first.focus();
+    }
+    function closeChars() {
+        chPanel.hidden = true;
+        chBtn.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('chars-open');
+    }
+    chBtn.addEventListener('click', function (e) { e.stopPropagation(); if (chPanel.hidden) openChars(); else closeChars(); });
+    document.addEventListener('click', function (e) { if (!chPanel.hidden && !chPanel.contains(e.target) && !chBtn.contains(e.target)) closeChars(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !chPanel.hidden) { closeChars(); chBtn.focus(); } });
+    // A small part counts only when watched in spoiler-free mode, so the counts move with it.
+    document.addEventListener('mcu-spoilers', function () { paintCharPanel(); refresh(); });
+    paintCharBtn();
+
     document.getElementById('next-btn').addEventListener('click', function () {
         if (!nextItem) return;
         var t = nextItem;
-        setOn(t.id, 'wt', true);
+        if (nextEp >= 0) {
+            var bits = epBits(t), name = epName(t, nextEp);
+            bits[nextEp] = true;
+            saveEp(t, bits);
+            refresh();
+            toast(epCount(bits) === bits.length ? 'That was the last episode: “' + t.title + '” is watched' : 'Ticked ' + name.charAt(0).toLowerCase() + name.slice(1) + ' of “' + t.title + '”');
+            return;
+        }
+        setWatched(t.id, true);
         refresh();
         toast('Marked “' + t.title + '” as watched');
     });
@@ -1151,8 +1452,8 @@
             copy(msg).then(function () { toast('Copied: ' + msg); }, function () { window.prompt('Copy your summary:', msg); });
         },
         'reset-wt': function () {
-            if (!window.confirm('Clear every “watched” mark? Downloads are kept. This affects all views.')) return;
-            progressKeys().forEach(function (k) { if (/-wt$/.test(k)) store.remove(k); });
+            if (!window.confirm('Clear every “watched” mark and episode tick? Downloads are kept. This affects all views.')) return;
+            progressKeys().forEach(function (k) { if (/-(wt|ep)$/.test(k)) store.remove(k); });
             refresh(); toast('Watched marks cleared');
         },
         'reset-sk': function () {
@@ -1257,6 +1558,31 @@
     function hashJump() {
         var m = /^#t=([a-z0-9_]+)$/i.exec(window.location.hash);
         if (m) jumpTo(m[1]);
+        var c = /^#c=([a-z0-9-]+)$/i.exec(window.location.hash);
+        if (c && CHARS[c[1]]) showChar(c[1]);
+    }
+    // #c=<character>: the list filtered to one character (from the site search). If some of
+    // their titles are in parts of the list that aren't shown, offer to add those parts.
+    function showChar(k) {
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+        var ids = CHARS[k].lead.concat((CHARS[k].small || []).filter(function (id) { return !(window.MCU_SITE && MCU_SITE.spoilers() && !isOn(id, 'wt')); }));
+        var missing = ids.filter(function (id) { return BY_ID[id] && !rowsById[id]; });
+        if (CH_KEYS.indexOf(k) !== -1) {
+            filters.chars = [k];
+            forceId = null;
+            saveChars(); paintCharBtn(); paintCharPanel(); refresh();
+            window.scrollTo({ top: listTop(), behavior: 'smooth' });
+        }
+        if (missing.length && view.picker) {
+            var add = cleanSources(selected.concat(missing.map(function (id) { return srcOf(BY_ID[id]); })));
+            var shown = ids.length - missing.length;
+            toast((shown ? missing.length + ' more title' + (missing.length === 1 ? '' : 's') + ' with ' : 'The titles with ') + charShort(k) + ' ' + (missing.length === 1 && shown ? 'isn’t' : 'aren’t') + ' in the list you’re showing.', 'Add ' + (missing.length === 1 ? 'it' : 'them'), function () {
+                if (linkedOnly && missing.some(function (id) { var t = BY_ID[id]; return !isMcu(t) && !t.link; })) linkedOnly = false;
+                saveSources(add, linkedOnly);
+                try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#c=' + k); } catch (e) { /* ignore */ }
+                window.location.reload();
+            });
+        } else if (CH_KEYS.indexOf(k) === -1) toast('None of the titles with ' + charShort(k) + ' are on this page.');
     }
     window.addEventListener('hashchange', hashJump);
 
@@ -1275,5 +1601,5 @@
         }
     } catch (e) { /* ignore */ }
     // Wait a frame so the header offset and fonts are in place before scrolling to a title.
-    if (/^#t=/.test(window.location.hash)) setTimeout(hashJump, 60);
+    if (/^#[tc]=/.test(window.location.hash)) setTimeout(hashJump, 60);
 })();
