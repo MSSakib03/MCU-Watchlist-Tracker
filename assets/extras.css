@@ -75,7 +75,7 @@
     border-left: 3px solid var(--u); transition: transform .15s, border-color .2s, opacity .2s;
 }
 .cnode:hover { transform: translateY(-1px); border-color: var(--u); }
-.cnode.key { box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.35), 0 0 18px rgba(var(--gold-rgb),0.16); }
+.cnode.key { box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.6), 0 0 16px rgba(var(--gold-rgb),0.3); }
 .cnode.upcoming { border-style: dashed; border-left-style: solid; }
 .cnode.is-watched { opacity: 0.6; }
 .cnode.is-watched b { text-decoration: line-through; text-decoration-color: rgba(var(--ink),0.35); }
@@ -105,3 +105,16 @@
     .row-label { font-size: 11px; }
     .chart-scroll { margin: 0 -12px; padding: 0 12px 10px; }
 }
+
+/* Charts with many columns (the MCU flowchart) */
+.wrap.xwide { max-width: 1560px; }
+.chart-grid.dense { grid-template-columns: 74px repeat(var(--lanes), minmax(132px, 1fr)); min-width: calc(74px + var(--lanes) * 144px); column-gap: 14px; row-gap: 18px; }
+.chart-grid.dense .lane-head b { font-size: 11px; letter-spacing: 0.12em; }
+.chart-grid.dense .lane-head small { font-size: 10.5px; line-height: 1.3; }
+.chart-grid.dense .cnode { padding: 7px 7px 7px 9px; gap: 6px; }
+.chart-grid.dense .cnode-text b { font-size: 12px; }
+.chart-grid.dense .cnode-sub { font-size: 10.5px; }
+.chart-grid.dense .cnode .watch-btn { width: 24px; height: 24px; }
+.row-label small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.chart-hint { display: none; text-align: center; font-size: 12px; color: var(--muted); margin: -10px 0 12px; }
+@media (max-width: 760px) { .chart-hint { display: block; } }
