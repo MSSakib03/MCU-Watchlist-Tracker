@@ -12,7 +12,7 @@
     function applyTheme(t) {
         root.setAttribute('data-theme', t);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', t === 'light' ? '#f4f5f9' : '#090a12');
+        if (meta) meta.setAttribute('content', t === 'light' ? '#f4f5f9' : '#07080f');
     }
     applyTheme(savedTheme());
 
@@ -36,7 +36,8 @@
     ];
     var groups = [
         { key: 'multiverse', label: 'Multiverse', icon: 'orbit', items: [
-            { key: 'mvmap', href: 'multiverse.html', label: 'Multiverse Map', sub: 'Every world and where it meets the MCU', color: 'var(--hue-pink)' },
+            { key: 'tree', href: 'multiverse-timeline.html', label: 'Multiverse Timeline', sub: 'Every universe as one map of lines', color: 'var(--hue-magenta)' },
+            { key: 'mvmap', href: 'multiverse.html', label: 'Multiverse Map', sub: 'The worlds circling the MCU', color: 'var(--hue-pink)' },
             { key: 'links', href: 'connections.html', label: 'MCU Connections', sub: 'What the MCU needs from other universes', color: 'var(--u-mcu)' },
             { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: 'var(--u-xmen)' },
             { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Raimi, Amazing, Sony, Spider-Verse & cartoons', color: 'var(--u-spider)' },
@@ -44,8 +45,9 @@
             { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', sub: 'Agents of S.H.I.E.L.D., Agent Carter & more', color: 'var(--u-tv)' }
         ] },
         { key: 'charts', label: 'Charts', icon: 'chart', items: [
-            { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', sub: 'The essential path, or how every story connects', color: 'var(--u-mcu)' },
-            { key: 'xtimeline', href: 'x-men-timeline.html', label: 'X-Men Timeline', sub: 'The Fox films in five steps, or by year', color: 'var(--u-xmen)' },
+            { key: 'mtimeline', href: 'mcu-timeline.html', label: 'MCU Timeline', sub: 'The Sacred Timeline, its branches and time jumps', color: 'var(--u-mcu)' },
+            { key: 'flowchart', href: 'flowchart.html', label: 'MCU Flowchart', sub: 'One route, the essential path, or every story', color: 'var(--hue-amber)' },
+            { key: 'xtimeline', href: 'x-men-timeline.html', label: 'X-Men Timeline', sub: 'Two timelines by story year', color: 'var(--u-xmen)' },
             { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', sub: 'Five Spider-Man worlds and their crossovers', color: 'var(--u-spider)' }
         ] }
     ];

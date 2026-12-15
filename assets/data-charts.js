@@ -320,12 +320,13 @@ window.MCU_MULTIVERSE = {
     center: {
         name: 'The MCU', earth: 'Earth-616', page: 'index.html?show=complete',
         about: 'Marvel Studios’ films and series and the Defenders Saga, on what Loki calls the Sacred Timeline. Every other circle here is measured against it.',
+        // [title, what the MCU visits there, short name for the map]
         visits: [
-            ['s_loki1', 'The TVA and the end of time'],
-            ['m20_doc2', 'Earth-838, home of the Illuminati'],
-            ['m21_ant3', 'The Quantum Realm'],
-            ['m23_dw', 'The Void, where the TVA dumps what it prunes'],
-            ['m25_ff', 'Earth-828, home of the Fantastic Four']
+            ['s_loki1', 'The TVA and the end of time', 'The TVA'],
+            ['m20_doc2', 'Earth-838, home of the Illuminati', 'Earth-838'],
+            ['m21_ant3', 'The Quantum Realm', 'Quantum Realm'],
+            ['m23_dw', 'The Void, where the TVA dumps what it prunes', 'The Void'],
+            ['m25_ff', 'Earth-828, home of the Fantastic Four', 'Earth-828']
         ]
     },
     worlds: [
@@ -337,15 +338,15 @@ window.MCU_MULTIVERSE = {
               ['m23_dw', 'The TVA brings Deadpool into the MCU, with a Wolverine from another world.'],
               ['m26_dd', 'Professor X, Magneto, Cyclops, Mystique, Nightcrawler and Beast return from the original films.']
           ] },
-        { key: 'raimi', name: 'Raimi Spider-Man', short: 'Raimi', earth: 'Earth-96283', color: 'var(--u-spider)', page: 'spider-man.html',
+        { key: 'raimi', name: 'Raimi Spider-Man', short: 'Raimi', earth: 'Earth-96283', color: 'var(--hue-red)', page: 'spider-man.html',
           src: ['spider:raimi'], kind: 'crossover',
           about: 'Sam Raimi’s three films with Tobey Maguire.',
           meets: [['m19_nwh', 'Tobey Maguire’s Peter Parker crosses over, with Doc Ock, the Green Goblin and Sandman.']] },
-        { key: 'webb', name: 'The Amazing Spider-Man', short: 'Amazing', earth: 'Earth-120703', color: 'var(--u-spider)', page: 'spider-man.html',
+        { key: 'webb', name: 'The Amazing Spider-Man', short: 'Amazing', earth: 'Earth-120703', color: 'var(--hue-orange)', page: 'spider-man.html',
           src: ['spider:webb'], kind: 'crossover',
           about: 'Marc Webb’s two films with Andrew Garfield.',
           meets: [['m19_nwh', 'Andrew Garfield’s Peter Parker crosses over, with Electro and the Lizard.']] },
-        { key: 'sony', name: 'Sony’s Spider-Man Universe', short: 'Venom', earth: 'Its own Earth', mini: 'Own Earth',  color: 'var(--u-spider)', page: 'spider-man.html',
+        { key: 'sony', name: 'Sony’s Spider-Man Universe', short: 'Venom', earth: 'Its own Earth', mini: 'Own Earth',  color: 'var(--hue-violet)', page: 'spider-man.html',
           src: ['spider:sony'], kind: 'crossover',
           about: 'The Venom films, Morbius, Madame Web, Kraven and Spider-Noir.',
           meets: [
@@ -353,15 +354,15 @@ window.MCU_MULTIVERSE = {
               ['m19_nwh', 'Eddie is sent home and leaves a bit of the symbiote behind.'],
               ['sp_morbius', 'The end scene drops the MCU’s Vulture into Morbius’s world.']
           ] },
-        { key: 'verse', name: 'The Spider-Verse', short: 'Spider-Verse', earth: 'Earth-1610 & more', color: 'var(--u-spider)', page: 'spider-man.html',
+        { key: 'verse', name: 'The Spider-Verse', short: 'Spider-Verse', earth: 'Earth-1610 & more', color: 'var(--hue-pink)', page: 'spider-man.html',
           src: ['spider:verse'], kind: 'nod',
           about: 'The animated Spider-Verse films with Miles Morales and Gwen Stacy.',
           meets: [['sp_verse2', 'A live-action Prowler turns up: Donald Glover, Aaron Davis in Homecoming.']] },
-        { key: 'cartoons', name: 'Animated series', short: 'Cartoons', earth: 'Many Earths', color: 'var(--u-legacy)', page: 'spider-man.html',
+        { key: 'cartoons', name: 'Animated series', short: 'Cartoons', earth: 'Many Earths', color: 'var(--hue-amber)', page: 'spider-man.html',
           src: ['xmen:animated', 'spider:toons'], kind: 'apart',
           about: 'X-Men: The Animated Series, X-Men ’97 and the Spider-Man cartoons from 1967 on. Each is its own world.',
           meets: [] },
-        { key: 'legacy', name: 'Classic Marvel films', short: 'Classic', earth: 'Many Earths', color: 'var(--u-legacy)', page: 'classic-marvel.html',
+        { key: 'legacy', name: 'Classic Marvel films', short: 'Classic', earth: 'Many Earths', color: 'var(--hue-green)', page: 'classic-marvel.html',
           src: ['legacy:ff', 'legacy:blade', 'legacy:dd', 'legacy:more'], kind: 'crossover',
           about: 'Fantastic Four, Blade, Daredevil, Elektra, Hulk, the Punisher and Ghost Rider, before the MCU.',
           meets: [['m23_dw', 'In the Void, Blade, Elektra and Johnny Storm return, played by Wesley Snipes, Jennifer Garner and Chris Evans.']] },
@@ -372,7 +373,7 @@ window.MCU_MULTIVERSE = {
               ['o_thor2', 'Agents of S.H.I.E.L.D. cleans up after the battle in London.'],
               ['m5', 'Agents of S.H.I.E.L.D. lives through the fall of S.H.I.E.L.D. from this film.']
           ] },
-        { key: 'alt', name: 'What If & other worlds', short: 'What If', earth: 'MCU branches', mini: 'Branches',  color: 'var(--hue-pink)', page: 'chronological.html',
+        { key: 'alt', name: 'What If & other worlds', short: 'What If', earth: 'MCU branches', mini: 'Branches',  color: 'var(--hue-cyan)', page: 'chronological.html',
           src: ['mcu:alt'], kind: 'branch',
           about: 'What If...?, Marvel Zombies and Your Friendly Neighborhood Spider-Man: Marvel Studios shows set in other branches of the MCU’s own multiverse.',
           meets: [
