@@ -1,0 +1,153 @@
+/*
+ * MCU Watchlist Tracker — single source of truth for every title.
+ *
+ * Fields
+ *   id      Storage id. NEVER change an existing id: saved progress is keyed on it
+ *           (localStorage key = `mcu-global-<id>-<dl|wt>`).
+ *   title   Display title.
+ *   date    US release date (YYYY-MM-DD). Use YYYY-MM or YYYY when the day is unknown.
+ *   type    movie | series | defenders | animation | short | special
+ *   phase   Marvel Studios phase (1–6). Defenders Saga shows use the phase they aired in.
+ *   main    true = essential for the main Infinity / Multiverse Saga storyline.
+ *   chrono  In-universe order (lower = earlier). Used by the chronological view.
+ *   era     Era key for the chronological view (see ERAS).
+ *   setIn   Short in-universe setting label, shown in the chronological view.
+ *   note    Optional one-line context.
+ *   released  Optional. Forces "released" when only a year/month is known.
+ *
+ * Last reviewed: December 2026.
+ */
+window.MCU_PHASES = {
+    1: { label: 'Phase 01', title: 'Avengers Assembled', saga: 'Infinity Saga' },
+    2: { label: 'Phase 02', title: 'Stones & New Threats', saga: 'Infinity Saga' },
+    3: { label: 'Phase 03', title: 'Infinity War & Endgame', saga: 'Infinity Saga' },
+    4: { label: 'Phase 04', title: 'Aftermath & the Multiverse', saga: 'Multiverse Saga' },
+    5: { label: 'Phase 05', title: 'Kang, Quantum & New Avengers', saga: 'Multiverse Saga' },
+    6: { label: 'Phase 06', title: 'The Road to Secret Wars', saga: 'Multiverse Saga' }
+};
+
+window.MCU_ERAS = {
+    past:     { label: 'Era 01', title: 'The Distant Past & the 20th Century' },
+    rise:     { label: 'Era 02', title: 'Rise of the Avengers (2010 – 2012)' },
+    miracles: { label: 'Era 03', title: 'The Age of Miracles (2012 – 2015)' },
+    accords:  { label: 'Era 04', title: 'Sokovia Accords to Infinity War (2016 – 2018)' },
+    blip:     { label: 'Era 05', title: 'The Blip & Its Aftermath (2023 – 2025)' },
+    modern:   { label: 'Era 06', title: 'The New Age & the Multiversal War (2025 – )' },
+    alt:      { label: 'Elsewhere', title: 'Alternate Universes (watch any time)' }
+};
+
+window.MCU_TYPES = {
+    movie:     { label: 'Movie',     short: 'M' },
+    series:    { label: 'Series',    short: 'TV' },
+    defenders: { label: 'Defenders', short: 'DEF' },
+    animation: { label: 'Animation', short: 'A' },
+    short:     { label: 'One-Shot',  short: 'S' },
+    special:   { label: 'Special',   short: 'SP' }
+};
+
+window.MCU_TITLES = [
+    /* ───────── Phase 1 ───────── */
+    { id: 'm2',     title: 'Iron Man', date: '2008-05-02', type: 'movie', phase: 1, main: true,  chrono: 200, era: 'rise', setIn: '2010' },
+    { id: 'o_hulk', title: 'The Incredible Hulk', date: '2008-06-13', type: 'movie', phase: 1, main: false, chrono: 220, era: 'rise', setIn: '2011' },
+    { id: 'o_im2',  title: 'Iron Man 2', date: '2010-05-07', type: 'movie', phase: 1, main: false, chrono: 210, era: 'rise', setIn: '2011' },
+    { id: 'c4',     title: 'The Consultant', date: '2011-09-13', type: 'short', phase: 1, main: false, chrono: 250, era: 'rise', setIn: '2011' },
+    { id: 'm3',     title: 'Thor', date: '2011-05-06', type: 'movie', phase: 1, main: true,  chrono: 240, era: 'rise', setIn: '2011' },
+    { id: 'c5',     title: "A Funny Thing Happened on the Way to Thor's Hammer", date: '2011-10-25', type: 'short', phase: 1, main: false, chrono: 230, era: 'rise', setIn: '2011' },
+    { id: 'm1',     title: 'Captain America: The First Avenger', date: '2011-07-22', type: 'movie', phase: 1, main: true,  chrono: 110, era: 'past', setIn: '1942 – 1945' },
+    { id: 'm4',     title: 'The Avengers', date: '2012-05-04', type: 'movie', phase: 1, main: true,  chrono: 260, era: 'rise', setIn: '2012' },
+    { id: 'c10',    title: 'Item 47', date: '2012-09-25', type: 'short', phase: 1, main: false, chrono: 270, era: 'rise', setIn: '2012' },
+
+    /* ───────── Phase 2 ───────── */
+    { id: 'o1',      title: 'Iron Man 3', date: '2013-05-03', type: 'movie', phase: 2, main: false, chrono: 300, era: 'miracles', setIn: 'Dec 2012' },
+    { id: 'c8',      title: 'Agent Carter (One-Shot)', date: '2013-09-24', type: 'short', phase: 2, main: false, chrono: 120, era: 'past', setIn: '1946' },
+    { id: 'o_thor2', title: 'Thor: The Dark World', date: '2013-11-08', type: 'movie', phase: 2, main: false, chrono: 320, era: 'miracles', setIn: '2013' },
+    { id: 'c12',     title: 'All Hail the King', date: '2014-02-04', type: 'short', phase: 2, main: false, chrono: 310, era: 'miracles', setIn: '2013' },
+    { id: 'm5',      title: 'Captain America: The Winter Soldier', date: '2014-04-04', type: 'movie', phase: 2, main: true,  chrono: 330, era: 'miracles', setIn: '2014' },
+    { id: 'm6',      title: 'Guardians of the Galaxy', date: '2014-08-01', type: 'movie', phase: 2, main: true,  chrono: 340, era: 'miracles', setIn: '2014' },
+    { id: 'c16',     title: 'Daredevil (Season 1)', date: '2015-04-10', type: 'defenders', phase: 2, main: false, chrono: 380, era: 'miracles', setIn: '2015' },
+    { id: 'm7',      title: 'Avengers: Age of Ultron', date: '2015-05-01', type: 'movie', phase: 2, main: true,  chrono: 370, era: 'miracles', setIn: '2015' },
+    { id: 'm8',      title: 'Ant-Man', date: '2015-07-17', type: 'movie', phase: 2, main: true,  chrono: 375, era: 'miracles', setIn: '2015' },
+    { id: 'c17',     title: 'Jessica Jones (Season 1)', date: '2015-11-20', type: 'defenders', phase: 2, main: false, chrono: 385, era: 'miracles', setIn: '2015' },
+
+    /* ───────── Phase 3 ───────── */
+    { id: 'c20',      title: 'Daredevil (Season 2)', date: '2016-03-18', type: 'defenders', phase: 3, main: false, chrono: 390, era: 'miracles', setIn: '2015 – 2016' },
+    { id: 'm9',       title: 'Captain America: Civil War', date: '2016-05-06', type: 'movie', phase: 3, main: true,  chrono: 400, era: 'accords', setIn: '2016' },
+    { id: 'c21',      title: 'Luke Cage (Season 1)', date: '2016-09-30', type: 'defenders', phase: 3, main: false, chrono: 395, era: 'miracles', setIn: '2015 – 2016' },
+    { id: 'm11',      title: 'Doctor Strange', date: '2016-11-04', type: 'movie', phase: 3, main: true,  chrono: 450, era: 'accords', setIn: '2016 – 2017' },
+    { id: 'c23',      title: 'Iron Fist (Season 1)', date: '2017-03-17', type: 'defenders', phase: 3, main: false, chrono: 420, era: 'accords', setIn: '2016' },
+    { id: 'o2',       title: 'Guardians of the Galaxy Vol. 2', date: '2017-05-05', type: 'movie', phase: 3, main: false, chrono: 345, era: 'miracles', setIn: '2014' },
+    { id: 'm10',      title: 'Spider-Man: Homecoming', date: '2017-07-07', type: 'movie', phase: 3, main: true,  chrono: 430, era: 'accords', setIn: '2016' },
+    { id: 'c24',      title: 'The Defenders', date: '2017-08-18', type: 'defenders', phase: 3, main: false, chrono: 425, era: 'accords', setIn: '2016' },
+    { id: 'm12',      title: 'Thor: Ragnarok', date: '2017-11-03', type: 'movie', phase: 3, main: true,  chrono: 480, era: 'accords', setIn: '2017' },
+    { id: 'c28',      title: 'The Punisher (Season 1)', date: '2017-11-17', type: 'defenders', phase: 3, main: false, chrono: 440, era: 'accords', setIn: '2016 – 2017' },
+    { id: 'm13',      title: 'Black Panther', date: '2018-02-16', type: 'movie', phase: 3, main: true,  chrono: 415, era: 'accords', setIn: '2016' },
+    { id: 'c29',      title: 'Jessica Jones (Season 2)', date: '2018-03-08', type: 'defenders', phase: 3, main: false, chrono: 455, era: 'accords', setIn: '2017' },
+    { id: 'm14',      title: 'Avengers: Infinity War', date: '2018-04-27', type: 'movie', phase: 3, main: true,  chrono: 500, era: 'accords', setIn: '2018' },
+    { id: 'c30',      title: 'Luke Cage (Season 2)', date: '2018-06-22', type: 'defenders', phase: 3, main: false, chrono: 460, era: 'accords', setIn: '2017' },
+    { id: 'o3',       title: 'Ant-Man and the Wasp', date: '2018-07-06', type: 'movie', phase: 3, main: false, chrono: 490, era: 'accords', setIn: '2018' },
+    { id: 'c31',      title: 'Iron Fist (Season 2)', date: '2018-09-07', type: 'defenders', phase: 3, main: false, chrono: 465, era: 'accords', setIn: '2017' },
+    { id: 'c32',      title: 'Daredevil (Season 3)', date: '2018-10-19', type: 'defenders', phase: 3, main: false, chrono: 470, era: 'accords', setIn: '2017' },
+    { id: 'c34',      title: 'The Punisher (Season 2)', date: '2019-01-18', type: 'defenders', phase: 3, main: false, chrono: 472, era: 'accords', setIn: '2017 – 2018' },
+    { id: 'o_capmar', title: 'Captain Marvel', date: '2019-03-08', type: 'movie', phase: 3, main: false, chrono: 130, era: 'past', setIn: '1995' },
+    { id: 'm15',      title: 'Avengers: Endgame', date: '2019-04-26', type: 'movie', phase: 3, main: true,  chrono: 600, era: 'blip', setIn: '2018 / 2023' },
+    { id: 'c35',      title: 'Jessica Jones (Season 3)', date: '2019-06-14', type: 'defenders', phase: 3, main: false, chrono: 475, era: 'accords', setIn: '2018' },
+    { id: 'm16',      title: 'Spider-Man: Far From Home', date: '2019-07-02', type: 'movie', phase: 3, main: true,  chrono: 660, era: 'blip', setIn: '2024' },
+
+    /* ───────── Phase 4 ───────── */
+    { id: 's_wanda',    title: 'WandaVision', date: '2021-01-15', type: 'series', phase: 4, main: true,  chrono: 620, era: 'blip', setIn: '2023' },
+    { id: 's_falcon',   title: 'The Falcon and the Winter Soldier', date: '2021-03-19', type: 'series', phase: 4, main: false, chrono: 640, era: 'blip', setIn: '2024' },
+    { id: 's_loki1',    title: 'Loki (Season 1)', date: '2021-06-09', type: 'series', phase: 4, main: true,  chrono: 610, era: 'blip', setIn: 'Outside time', note: 'Starts in 2012 — the branch Loki from Endgame.' },
+    { id: 'o_bw',       title: 'Black Widow', date: '2021-07-09', type: 'movie', phase: 4, main: false, chrono: 410, era: 'accords', setIn: '2016' },
+    { id: 'c46',        title: 'What If...? (Season 1)', date: '2021-08-11', type: 'animation', phase: 4, main: false, chrono: 900, era: 'alt', setIn: 'Multiverse' },
+    { id: 'o_shang',    title: 'Shang-Chi and the Legend of the Ten Rings', date: '2021-09-03', type: 'movie', phase: 4, main: false, chrono: 630, era: 'blip', setIn: '2024' },
+    { id: 'o_eternals', title: 'Eternals', date: '2021-11-05', type: 'movie', phase: 4, main: false, chrono: 670, era: 'blip', setIn: '2024' },
+    { id: 's_hawkeye',  title: 'Hawkeye', date: '2021-11-24', type: 'series', phase: 4, main: false, chrono: 700, era: 'blip', setIn: 'Christmas 2024' },
+    { id: 'm19_nwh',    title: 'Spider-Man: No Way Home', date: '2021-12-17', type: 'movie', phase: 4, main: true,  chrono: 680, era: 'blip', setIn: '2024' },
+    { id: 's_moon',     title: 'Moon Knight', date: '2022-03-30', type: 'series', phase: 4, main: false, chrono: 710, era: 'blip', setIn: '2025' },
+    { id: 'm20_doc2',   title: 'Doctor Strange in the Multiverse of Madness', date: '2022-05-06', type: 'movie', phase: 4, main: true,  chrono: 690, era: 'blip', setIn: '2024' },
+    { id: 's_msmarvel', title: 'Ms. Marvel', date: '2022-06-08', type: 'series', phase: 4, main: false, chrono: 750, era: 'blip', setIn: '2025' },
+    { id: 'o_thor4',    title: 'Thor: Love and Thunder', date: '2022-07-08', type: 'movie', phase: 4, main: false, chrono: 760, era: 'blip', setIn: '2025' },
+    { id: 'c55',        title: 'I Am Groot (Seasons 1 – 2)', date: '2022-08-10', type: 'animation', phase: 4, main: false, chrono: 347, era: 'miracles', setIn: '2014' },
+    { id: 's_shehulk',  title: 'She-Hulk: Attorney at Law', date: '2022-08-18', type: 'series', phase: 4, main: false, chrono: 740, era: 'blip', setIn: '2025' },
+    { id: 'x_wbn',      title: 'Werewolf by Night', date: '2022-10-07', type: 'special', phase: 4, main: false, chrono: 715, era: 'blip', setIn: 'Unknown' },
+    { id: 'o_bp2',      title: 'Black Panther: Wakanda Forever', date: '2022-11-11', type: 'movie', phase: 4, main: false, chrono: 720, era: 'blip', setIn: '2025' },
+    { id: 'c58',        title: 'The Guardians of the Galaxy Holiday Special', date: '2022-11-25', type: 'special', phase: 4, main: false, chrono: 770, era: 'blip', setIn: 'Christmas 2025' },
+
+    /* ───────── Phase 5 ───────── */
+    { id: 'm21_ant3',    title: 'Ant-Man and the Wasp: Quantumania', date: '2023-02-17', type: 'movie', phase: 5, main: true,  chrono: 780, era: 'blip', setIn: '2025' },
+    { id: 'o_gotg3',     title: 'Guardians of the Galaxy Vol. 3', date: '2023-05-05', type: 'movie', phase: 5, main: false, chrono: 790, era: 'blip', setIn: '2026' },
+    { id: 's_secret',    title: 'Secret Invasion', date: '2023-06-21', type: 'series', phase: 5, main: false, chrono: 795, era: 'blip', setIn: '2025' },
+    { id: 's_loki2',     title: 'Loki (Season 2)', date: '2023-10-05', type: 'series', phase: 5, main: true,  chrono: 612, era: 'blip', setIn: 'Outside time' },
+    { id: 'o_marvels',   title: 'The Marvels', date: '2023-11-10', type: 'movie', phase: 5, main: false, chrono: 800, era: 'blip', setIn: '2026' },
+    { id: 'c64',         title: 'What If...? (Season 2)', date: '2023-12-22', type: 'animation', phase: 5, main: false, chrono: 901, era: 'alt', setIn: 'Multiverse' },
+    { id: 's_echo',      title: 'Echo', date: '2024-01-09', type: 'series', phase: 5, main: false, chrono: 730, era: 'blip', setIn: '2025' },
+    { id: 'm23_dw',      title: 'Deadpool & Wolverine', date: '2024-07-26', type: 'movie', phase: 5, main: true,  chrono: 805, era: 'blip', setIn: '2024 (Earth-10005)', note: 'Multiverse crossover — leans on the TVA from Loki.' },
+    { id: 's_agatha',    title: 'Agatha All Along', date: '2024-09-18', type: 'series', phase: 5, main: false, chrono: 810, era: 'blip', setIn: '2026' },
+    { id: 'x_whatif3',   title: 'What If...? (Season 3)', date: '2024-12-22', type: 'animation', phase: 5, main: false, chrono: 902, era: 'alt', setIn: 'Multiverse' },
+    { id: 'c69',         title: 'Your Friendly Neighborhood Spider-Man', date: '2025-01-29', type: 'animation', phase: 5, main: false, chrono: 910, era: 'alt', setIn: 'Alternate Earth' },
+    { id: 'm24_cap4',    title: 'Captain America: Brave New World', date: '2025-02-14', type: 'movie', phase: 5, main: true,  chrono: 850, era: 'modern', setIn: 'c. 2027' },
+    { id: 's_daredevil', title: 'Daredevil: Born Again (Season 1)', date: '2025-03-04', type: 'series', phase: 5, main: false, chrono: 855, era: 'modern', setIn: 'c. 2026' },
+    { id: 'o_thunder',   title: 'Thunderbolts*', date: '2025-05-02', type: 'movie', phase: 5, main: true,  chrono: 860, era: 'modern', setIn: 'c. 2027' },
+    { id: 'c74',         title: 'Ironheart', date: '2025-06-24', type: 'series', phase: 5, main: false, chrono: 820, era: 'blip', setIn: '2025 – 2026' },
+    { id: 'c68',         title: 'Eyes of Wakanda', date: '2025-08-01', type: 'animation', phase: 5, main: false, chrono: 100, era: 'past', setIn: '1260 BC – 1896' },
+    { id: 'c70',         title: 'Marvel Zombies', date: '2025-09-24', type: 'animation', phase: 5, main: false, chrono: 903, era: 'alt', setIn: 'Zombie universe', note: 'Follows the What If...? zombie episode.' },
+
+    /* ───────── Phase 6 ───────── */
+    { id: 'm25_ff',      title: 'The Fantastic Four: First Steps', date: '2025-07-25', type: 'movie', phase: 6, main: true,  chrono: 890, era: 'modern', setIn: '1964 (Earth-828)', note: 'Set on its own Earth; the post-credits scene leads into Thunderbolts* and Doomsday.' },
+    { id: 'c76',         title: 'Wonder Man', date: '2026-01-27', type: 'series', phase: 6, main: false, chrono: 865, era: 'modern', setIn: 'Post-Blip' },
+    { id: 's_dd2',       title: 'Daredevil: Born Again (Season 2)', date: '2026-03-24', type: 'series', phase: 6, main: false, chrono: 870, era: 'modern', setIn: 'After Born Again S1' },
+    { id: 'x_punisher',  title: 'The Punisher: One Last Kill', date: '2026', type: 'special', phase: 6, main: false, released: true, chrono: 872, era: 'modern', setIn: 'After Born Again S2' },
+    { id: 'o_sp4',       title: 'Spider-Man: Brand New Day', date: '2026-07-31', type: 'movie', phase: 6, main: false, chrono: 875, era: 'modern', setIn: 'Years after No Way Home' },
+    { id: 's_vision',    title: 'VisionQuest', date: '2026-10-14', type: 'series', phase: 6, main: false, chrono: 880, era: 'modern', setIn: 'Post-WandaVision' },
+    { id: 'm26_dd',      title: 'Avengers: Doomsday', date: '2026-12-18', type: 'movie', phase: 6, main: true,  chrono: 895, era: 'modern', setIn: 'TBA' },
+    { id: 'm27_sw',      title: 'Avengers: Secret Wars', date: '2027-12-17', type: 'movie', phase: 6, main: true,  chrono: 899, era: 'modern', setIn: 'TBA' }
+];
+
+/*
+ * Old versions of the chronological page stored some *combined* rows under a single id.
+ * `c38` ("The Punisher S2 / Jessica Jones S3") never matched a real title, so its saved
+ * state is copied onto the two titles it stood for, once.
+ */
+window.MCU_LEGACY_IDS = {
+    c38: ['c34', 'c35']
+};
