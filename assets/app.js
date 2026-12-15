@@ -12,6 +12,10 @@
 (function () {
     'use strict';
 
+    // Measured first, while the page is still small: reading the header's height after the whole list
+    // is built would make the browser lay the long page out an extra time before it first shows.
+    headerOffset();
+
     var TITLES = (window.MCU_TITLES || []).concat(window.MCU_EXTENDED || []);
     var UNIVERSES = window.MCU_UNIVERSES || { mcu: { label: 'MCU' } };
     TITLES.forEach(function (t) {
@@ -999,16 +1003,16 @@
         var eb = row.querySelector('.ep-btn');
         if (!eb) return;
         var bits = epBits(t), done = epCount(bits), total = bits.length, next = done && done < total ? bits.indexOf(false) : -1;
-        eb.querySelector('.ep-n').textContent = !done ? total + ' episodes' : done === total ? 'All ' + total + ' episodes' : done + ' of ' + total + ' episodes';
-        eb.title = (eb.getAttribute('aria-expanded') === 'true' ? 'Hide' : 'Show') + ' the episodes' + (next >= 0 ? '. Next: ' + epName(t, next).toLowerCase() : '');
-        eb.style.setProperty('--ep', (total ? done / total * 100 : 0) + '%');
+        setText(eb.querySelector('.ep-n'), !done ? total + ' episodes' : done === total ? 'All ' + total + ' episodes' : done + ' of ' + total + ' episodes');
+        setProp(eb, 'title', (eb.getAttribute('aria-expanded') === 'true' ? 'Hide' : 'Show') + ' the episodes' + (next >= 0 ? '. Next: ' + epName(t, next).toLowerCase() : ''));
+        setVar(eb, '--ep', (total ? done / total * 100 : 0) + '%');
         eb.classList.toggle('part', done > 0 && done < total);
         row.classList.toggle('is-partial', done > 0 && done < total);
         var panel = row.querySelector('.ep-panel');
         if (!panel || !panel.dataset.built || panel.hidden) return;
         panel.querySelectorAll('.ep').forEach(function (b) {
             var i = Number(b.dataset.i);
-            b.setAttribute('aria-pressed', String(bits[i]));
+            setAttr(b, 'aria-pressed', String(bits[i]));
             b.classList.toggle('next', i === next);
         });
         var start = 0;
@@ -1074,9 +1078,12 @@
 
     function paintCharTags(t, row) {
         var ct = row.querySelector('.char-tags');
-        if (!filters.chars.length) { ct.hidden = true; return; }
+        if (!filters.chars.length) { setHidden(ct, true); return; }
         var hits = charHits(t);
-        ct.hidden = !hits.length;
+        setHidden(ct, !hits.length);
+        var sig = hits.map(function (k) { return k + ':' + charPart(k, t); }).join(' ');
+        if (ct._sig === sig) return;
+        ct._sig = sig;
         ct.innerHTML = '';
         hits.forEach(function (k) {
             var small = charPart(k, t) === 'small';
@@ -1086,10 +1093,18 @@
         });
     }
 
+    // Each refresh touches every row, so these only write when the value really changes. Writing
+    // the same text or attribute again still makes the browser redo the layout and repaint the list.
+    function setText(n, v) { if (n.textContent !== v) n.textContent = v; }
+    function setHtml(n, v) { if (n._html !== v) { n.innerHTML = v; n._html = v; } }
+    function setAttr(n, k, v) { if (n.getAttribute(k) !== v) n.setAttribute(k, v); }
+    function setHidden(n, v) { if (n.hidden !== v) n.hidden = v; }
+    function setProp(n, k, v) { if (n[k] !== v) n[k] = v; }
+    function setVar(n, k, v) { if (n.style.getPropertyValue(k) !== v) n.style.setProperty(k, v); }
     function setBar(id, pct) {
         var bar = document.getElementById(id);
-        bar.firstChild.style.width = pct + '%';
-        bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+        if (bar.firstChild.style.width !== pct + '%') bar.firstChild.style.width = pct + '%';
+        setAttr(bar, 'aria-valuenow', String(Math.round(pct)));
     }
     function pct(a, b) { return b ? (a / b) * 100 : 0; }
 
@@ -1099,10 +1114,10 @@
         var note = 'Running time of the released titles here' + (tm.approx ? '. Series are added up from their episodes, so they are approximate' : '') +
             (tm.unknown ? '. ' + tm.unknown + ' title' + (tm.unknown === 1 ? ' has' : 's have') + ' no running time yet and ' + (tm.unknown === 1 ? 'is' : 'are') + ' not counted' : '') + '.';
         var pm = document.getElementById('pt-main'), pa = document.getElementById('pt-all');
-        pm.innerHTML = CLOCK + '<span>' + (tm.mainL ? a + fmtMin(tm.mainL) + ' left' : tm.mainW ? 'All ' + a + fmtMin(tm.mainW) + ' watched' : '—') +
-            (tm.mainL && tm.mainW ? ' <i>of ' + a + fmtMin(tm.mainW + tm.mainL) + '</i>' : '') + '</span>';
-        pa.innerHTML = CLOCK + '<span>' + a + fmtMin(tm.allW) + '<em> watched</em> · <b>' + a + fmtMin(tm.allL) + ' left</b></span>';
-        pm.title = note; pa.title = note;
+        setHtml(pm, CLOCK + '<span>' + (tm.mainL ? a + fmtMin(tm.mainL) + ' left' : tm.mainW ? 'All ' + a + fmtMin(tm.mainW) + ' watched' : '—') +
+            (tm.mainL && tm.mainW ? ' <i>of ' + a + fmtMin(tm.mainW + tm.mainL) + '</i>' : '') + '</span>');
+        setHtml(pa, CLOCK + '<span>' + a + fmtMin(tm.allW) + '<em> watched</em> · <b>' + a + fmtMin(tm.allL) + ' left</b></span>');
+        setProp(pm, 'title', note); setProp(pa, 'title', note);
     }
 
     var nextItem = null, nextEp = -1;
@@ -1129,14 +1144,14 @@
             var row = rowsById[t.id];
             row.classList.toggle('is-watched', wt && t._released);
             row.classList.toggle('is-skipped', sk);
-            row.querySelector('[data-type="wt"]').setAttribute('aria-pressed', String(wt && t._released));
-            row.querySelector('[data-type="dl"]').setAttribute('aria-pressed', String(dl && t._released));
+            setAttr(row.querySelector('[data-type="wt"]'), 'aria-pressed', String(wt && t._released));
+            setAttr(row.querySelector('[data-type="dl"]'), 'aria-pressed', String(dl && t._released));
             var skBtn = row.querySelector('[data-type="sk"]');
-            skBtn.setAttribute('aria-pressed', String(sk));
-            skBtn.disabled = wt && t._released;
-            skBtn.dataset.tip = skBtn.disabled ? 'Already watched' : sk ? 'Skipped: click to undo' : 'Skip';
-            row.querySelector('.badge.skip').hidden = !sk;
-            row.classList.remove('is-next');
+            setAttr(skBtn, 'aria-pressed', String(sk));
+            setProp(skBtn, 'disabled', !!(wt && t._released));
+            setAttr(skBtn, 'data-tip', skBtn.disabled ? 'Already watched' : sk ? 'Skipped: click to undo' : 'Skip');
+            setHidden(row.querySelector('.badge.skip'), !sk);
+            if (row.classList.contains('is-next')) row.classList.remove('is-next');
             paintEp(t, row);
             paintCharTags(t, row);
             if (sk) { skipped++; return; }
@@ -1156,14 +1171,14 @@
             if (!wt) { unwatched++; if (!nextItem && visible(t)) nextItem = t; }
         });
 
-        document.getElementById('pv-main').innerHTML = '<strong>' + mainDone + '</strong> / ' + mainTotal;
-        document.getElementById('pv-all').innerHTML = '<strong>' + allDone + '</strong> / ' + allTotal;
+        setHtml(document.getElementById('pv-main'), '<strong>' + mainDone + '</strong> / ' + mainTotal);
+        setHtml(document.getElementById('pv-all'), '<strong>' + allDone + '</strong> / ' + allTotal);
         setBar('pb-main', pct(mainDone, mainTotal));
         setBar('pb-all', pct(allDone, allTotal));
-        document.getElementById('ps-main').textContent = Math.round(pct(mainDone, mainTotal)) + '% done' +
-            (mainUpcoming ? ' · ' + mainUpcoming + ' more coming' : '');
-        document.getElementById('ps-all').textContent = Math.round(pct(allDone, allTotal)) + '% done' + (partial ? ' · ' + partial + ' in progress' : '') + (downloaded ? ' · ' + downloaded + ' downloaded' : '') +
-            (upcoming ? ' · ' + upcoming + ' coming' : '') + (skipped ? ' · ' + skipped + ' skipped' : '');
+        setText(document.getElementById('ps-main'), Math.round(pct(mainDone, mainTotal)) + '% done' +
+            (mainUpcoming ? ' · ' + mainUpcoming + ' more coming' : ''));
+        setText(document.getElementById('ps-all'), Math.round(pct(allDone, allTotal)) + '% done' + (partial ? ' · ' + partial + ' in progress' : '') + (downloaded ? ' · ' + downloaded + ' downloaded' : '') +
+            (upcoming ? ' · ' + upcoming + ' coming' : '') + (skipped ? ' · ' + skipped + ' skipped' : ''));
 
         paintTime(tm);
 
@@ -1206,33 +1221,33 @@
             var total = 0, done = 0, shown = 0;
             g.items.forEach(function (t) {
                 var show = visible(t);
-                rowsById[t.id].hidden = !show;
+                setHidden(rowsById[t.id], !show);
                 if (show) shown++;
                 if (t._released && !isSkipped(t)) { total++; if (isOn(t.id, 'wt')) done++; }
             });
-            g.el.hidden = shown === 0;
-            g.countEl.textContent = total ? done + ' / ' + total : g.items.some(function (t) { return t._released; }) ? 'Skipped' : 'Upcoming';
+            setHidden(g.el, shown === 0);
+            setText(g.countEl, total ? done + ' / ' + total : g.items.some(function (t) { return t._released; }) ? 'Skipped' : 'Upcoming');
             var complete = total > 0 && done === total;
             g.el.classList.toggle('done', complete);
-            g.allBtn.disabled = total === 0;
+            setProp(g.allBtn, 'disabled', total === 0);
             var shownRel = g.items.filter(function (t) { return t._released && !isSkipped(t) && visible(t); });
             var shownDone = shownRel.length > 0 && shownRel.every(function (t) { return isOn(t.id, 'wt'); });
             if (!shownRel.length) shownDone = complete;
             complete = shownDone;
-            g.allBtn.querySelector('.lbl').textContent = complete ? 'Unmark all' : 'Mark all';
-            g.allBtn.setAttribute('aria-label', (complete ? 'Unmark all in ' : 'Mark all watched in ') + g.label + ' ' + g.title);
+            setText(g.allBtn.querySelector('.lbl'), complete ? 'Unmark all' : 'Mark all');
+            setAttr(g.allBtn, 'aria-label', (complete ? 'Unmark all in ' : 'Mark all watched in ') + g.label + ' ' + g.title);
         });
         // Saga dividers follow their first section's visibility.
         sections.forEach(function (g, i) {
             if (!g.sagaEl) return;
             var any = false;
             for (var j = i; j < sections.length && (j === i || !sections[j].sagaEl); j++) if (!sections[j].el.hidden) any = true;
-            g.sagaEl.hidden = !any;
+            setHidden(g.sagaEl, !any);
         });
-        empty.hidden = sections.some(function (g) { return !g.el.hidden; });
+        setHidden(empty, sections.some(function (g) { return !g.el.hidden; }));
 
         var foot = document.getElementById('total-count');
-        if (foot) foot.textContent = String(items.length);
+        if (foot) setText(foot, String(items.length));
         if (window.MCU_SITE) { MCU_SITE.paint(); if (fNotes) paintNotes(); }
     }
 
@@ -1552,7 +1567,6 @@
         var h = document.querySelector('.site-header');
         if (h) document.documentElement.style.setProperty('--header-h', (h.offsetHeight + 8) + 'px');
     }
-    headerOffset();
     window.addEventListener('resize', headerOffset);
 
     // Keep several open tabs/pages in sync.

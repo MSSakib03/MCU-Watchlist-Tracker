@@ -254,6 +254,7 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 .mv-thread .end { fill: var(--bg-2); stroke: var(--c); stroke-width: 2; }
 .mv-thread.w .end { fill: var(--c); }
 @keyframes mvFlow { to { stroke-dashoffset: -30; } }
+.mv-rest .mv-thread .flow, .mv-rest .mv-star.tw, .mv-rest .mv-glow { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
     .mv-thread .flow, .mv-star.tw, .mv-glow { animation: none; }
 }
