@@ -8,6 +8,10 @@
  *   mcuFlow     The Line view of the MCU Flowchart: the essential path in release order.
  *   xmen        The Line view of the X-Men Timeline, in story order.
  *   spider      The Line view of the Spider-Man Flowchart, in release order.
+ *   tv          The Marvel TV Timeline page: the Netflix heroes, the ABC, Hulu and Freeform
+ *               shows, and where they meet the MCU, in release order.
+ *   classic     The Classic Marvel Timeline page: the films before and beside the MCU, and
+ *               where each hero was brought back or rebooted, in release order.
  *
  * Each map
  *   axis     'release' (by release date) or 'story' (by when it happens: chrono in data.js,
@@ -228,6 +232,91 @@ window.MCU_LINES = {
             ['m19_nwh', 'sp_venom3', 'cross', 'Eddie is sent home'],
             ['m19_nwh', 'sp_morbius', 'cross', 'The Vulture lands here'],
             ['m10', 'sp_verse2', 'nod', 'Donald Glover’s Prowler']
+        ]
+    },
+
+    tv: {
+        axis: 'release', tick: 'year', essential: false,
+        lines: [
+            /* The Netflix heroes, each on a line of their own, meet in The Defenders */
+            { key: 'jj', name: 'Jessica Jones', short: 'Jessica Jones', color: 'var(--hue-violet)', side: -1, ids: ['c17', 'c29', 'c35'],
+              origin: 'Netflix', end: { stop: 'Ended, 2019' } },
+            { key: 'lc', name: 'Luke Cage', short: 'Luke Cage', color: 'var(--hue-amber)', side: -1, ids: ['c21', 'c30'],
+              origin: 'Netflix', end: { stop: 'Ended, 2018' } },
+            { key: 'if', name: 'Iron Fist', short: 'Iron Fist', color: 'var(--hue-lime)', side: -1, ids: ['c23', 'c31'],
+              origin: 'Netflix', end: { stop: 'Ended, 2018' } },
+            { key: 'def', name: 'The Defenders', short: 'The Defenders', color: 'var(--hue-slate)', side: -1, ids: ['c24'],
+              origin: 'All four together', end: { stop: 'One season' } },
+            { key: 'pun', name: 'The Punisher', short: 'The Punisher', color: 'var(--hue-cyan)', side: -1, ids: ['c28', 'c34', 'x_punisher'],
+              origin: 'Netflix', gaps: { x_punisher: 'Back in the MCU' } },
+            { key: 'dd', name: 'Daredevil', short: 'Daredevil', color: 'var(--hue-red)', side: -1, ids: ['c16', 'c20', 'c32', 's_daredevil', 's_dd2', 'x_dd3'],
+              origin: 'Netflix', gaps: { s_daredevil: 'Back on Disney+' } },
+
+            /* The MCU itself: the films and shows the TV series touch */
+            { key: 'mcu', name: 'The MCU', short: 'MCU', color: 'var(--u-mcu)', side: 0,
+              ids: ['m1', 'c8', 'm4', 'o_thor2', 'm5', 'm7', 'm9', 'm14', 'm19_nwh', 'm20_doc2', 's_hawkeye', 's_shehulk', 's_echo'], origin: 'Earth-616' },
+
+            /* ABC, Hulu and Freeform */
+            { key: 'carter', name: 'Agent Carter', short: 'Agent Carter', color: 'var(--hue-blue)', side: 1, ids: ['tv_carter1', 'tv_carter2'],
+              origin: 'ABC', end: { stop: 'Cancelled, 2016' } },
+            { key: 'aos', name: 'Agents of S.H.I.E.L.D.', short: 'Agents of S.H.I.E.L.D.', color: 'var(--hue-teal)', side: 1, src: ['tv:abc'], not: ['tv_carter1', 'tv_carter2', 'tv_inhumans'],
+              fork: { from: 'm4', label: 'Coulson survives' }, end: { stop: 'Drifts from the films' } },
+            { key: 'inh', name: 'Inhumans', short: 'Inhumans', color: 'var(--hue-indigo)', side: 1, ids: ['tv_inhumans'],
+              origin: 'ABC', end: { stop: 'One season' } },
+            { key: 'run', name: 'Runaways', short: 'Runaways', color: 'var(--hue-pink)', side: 1, ids: ['tv_run1', 'tv_run2', 'tv_run3'],
+              origin: 'Hulu', end: { stop: 'Ended, 2019' } },
+            { key: 'cloak', name: 'Cloak & Dagger', short: 'Cloak & Dagger', color: 'var(--hue-magenta)', side: 1, ids: ['tv_cloak1', 'tv_cloak2'],
+              origin: 'Freeform', end: { merge: 'tv_run3', label: 'They team up with the Runaways' } },
+            { key: 'hel', name: 'Helstrom', short: 'Helstrom', color: 'var(--hue-orange)', side: 1, ids: ['tv_helstrom'],
+              origin: 'Hulu', end: { stop: 'One season' } }
+        ],
+        events: [
+            ['c16', 'c24', 'cross', 'Matt joins The Defenders'],
+            ['c17', 'c24', 'cross', 'Jessica joins'],
+            ['c21', 'c24', 'cross', 'Luke joins'],
+            ['c23', 'c24', 'cross', 'Danny joins'],
+            ['c20', 'c28', 'cross', 'Frank Castle first appears in Daredevil'],
+            ['c32', 's_hawkeye', 'cross', 'Kingpin turns up in Hawkeye'],
+            ['c32', 'm19_nwh', 'nod', 'Matt Murdock is Peter’s lawyer'],
+            ['c32', 's_shehulk', 'cross', 'Daredevil meets She-Hulk'],
+            ['s_echo', 's_daredevil', 'cross', 'Kingpin heads home'],
+            ['m1', 'tv_carter1', 'nod', 'Peggy Carter after the war'],
+            ['c8', 'tv_carter1', 'nod', 'The One-Shot leads into the show'],
+            ['o_thor2', 'tv_aos1', 'nod', 'Cleaning up after Greenwich'],
+            ['m5', 'tv_aos1', 'cross', 'S.H.I.E.L.D. falls mid-season'],
+            ['tv_aos2', 'm7', 'cross', 'The helicarrier from the Theta Protocol'],
+            ['m9', 'tv_aos4', 'nod', 'The Sokovia Accords reach S.H.I.E.L.D.'],
+            ['m14', 'tv_aos5', 'nod', 'Thanos’s attack is mentioned'],
+            ['tv_inhumans', 'm20_doc2', 'nod', 'Anson Mount plays Black Bolt again']
+        ]
+    },
+
+    classic: {
+        axis: 'release', tick: 'year', essential: false,
+        lines: [
+            { key: 'blade', name: 'Blade trilogy', short: 'Blade', color: 'var(--hue-green)', side: -1, src: ['legacy:blade'],
+              origin: 'New Line', end: { merge: 'm23_dw', label: 'Blade in the Void' } },
+            { key: 'dd', name: 'Daredevil & Elektra', short: 'Daredevil & Elektra', color: 'var(--hue-red)', side: -1, src: ['legacy:dd'],
+              origin: 'Fox', end: { merge: 'm23_dw', label: 'Elektra in the Void' } },
+            { key: 'ff', name: 'Fantastic Four (2005 – 2007)', short: 'Fantastic Four', color: 'var(--hue-sky)', side: -1, ids: ['lg_ff1', 'lg_ff2'],
+              origin: 'Fox', end: { merge: 'm23_dw', label: 'Johnny Storm in the Void' } },
+
+            { key: 'mcu', name: 'The MCU', short: 'MCU', color: 'var(--u-mcu)', side: 0,
+              ids: ['m2', 'o_hulk', 'c16', 'c28', 'm23_dw', 'm25_ff', 'm26_dd'], origin: 'Earth-616' },
+
+            { key: 'hulk', name: 'Hulk (2003)', short: 'Hulk', color: 'var(--hue-lime)', side: 1, ids: ['lg_hulk'],
+              origin: 'Universal', end: { stop: 'Recast in the MCU' } },
+            { key: 'pun', name: 'The Punisher films', short: 'Punisher', color: 'var(--hue-slate)', side: 1, ids: ['lg_pun1', 'lg_pun2'],
+              origin: 'Lionsgate', end: { stop: 'A new Frank on Netflix' } },
+            { key: 'gr', name: 'Ghost Rider films', short: 'Ghost Rider', color: 'var(--hue-orange)', side: 1, ids: ['lg_gr1', 'lg_gr2'],
+              origin: 'Sony', end: { stop: 'Not back yet' } },
+            { key: 'ff15', name: 'Fantastic Four (2015)', short: 'Fantastic Four (2015)', color: 'var(--hue-indigo)', side: 1, ids: ['lg_ff3'],
+              origin: 'Fox', end: { stop: 'A world of its own' } }
+        ],
+        events: [
+            ['lg_dd', 'c16', 'nod', 'Daredevil is rebooted on Netflix'],
+            ['lg_pun2', 'c28', 'nod', 'Jon Bernthal becomes the Punisher'],
+            ['lg_ff3', 'm25_ff', 'nod', 'The family gets a fresh start']
         ]
     }
 };

@@ -211,21 +211,27 @@
      * every MCU title on the date it came out. The other worlds circle on three orbits: the
      * nearest for worlds whose characters cross over, then cameos, nods and branches, then
      * worlds with no link. Each world sits by the years where it meets the MCU, and a thread
-     * runs from it to each of those dates on the ring. The map turns slowly; drag to spin it,
-     * tap a world for its details. */
+     * runs from it to each of those dates on the ring. The map holds still at its home turn;
+     * drag to turn it (it stops when you let go), or switch slow spinning on. Tap a world for its details. */
     function buildCosmos(M, worlds, centerPool, stats, hours, KIND) {
         var NS = 'http://www.w3.org/2000/svg';
-        // On a wide screen the orbits are flattened into ovals, so a world coming over the top
-        // slides out to the side as it goes, and the map needs less height. A phone keeps circles.
+        // On a wide screen the outer orbits are gently flattened, so the map fits a wide panel
+        // without losing its round shape. A phone keeps circles.
         // Each layout lists [radius, stretch across, squash down] from the ring outwards.
-        var WIDE = { W: 1240, H: 760, k: [[194, 1, 1], [272, 1.12, 0.86], [352, 1.25, 0.76], [414, 1.34, 0.70]] },
-            TALL = { W: 1000, H: 960, k: [[194, 1, 1], [414, 1, 1]] };
+        var WIDE = { W: 1100, H: 850, k: [[194, 1, 1], [272, 1.06, 0.95], [352, 1.12, 0.9], [414, 1.17, 0.86]] },
+            TALL = { W: 1000, H: 960, k: [[194, 1, 1], [414, 1, 1]] },
+            // The worlds are spread out on wider ovals than the ones drawn, which keeps them well apart.
+            SPREAD = { W: 1240, H: 760, k: [[194, 1, 1], [272, 1.12, 0.86], [352, 1.25, 0.76], [414, 1.34, 0.70]] };
+        // The turn the map starts at and goes back to on Reset: the years run from the left
+        // round the top, and the worlds are spread evenly round the MCU.
+        var HOME = 263;
         var L = TALL, W = L.W, Hh = L.H, CX = W / 2, CY = Hh / 2;
         var R0 = 80, RY = 150, RM = 121, ORB = { crossover: 272, nod: 352, branch: 352, apart: 414 };
         var Y0 = 2008, Y1 = 2029;
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var motionKey = 'mcu-ui-mv-motion';
-        var moving = !reduce && get(motionKey) !== 'off';
+        // The map holds still unless spinning was switched on.
+        var moving = !reduce && get(motionKey) === 'on';
 
         function yearOf(t) { var p = parts(t); return p.y + ((p.m || 6) - 1) / 12 + ((p.d || 15) - 1) / 365; }
         function angOfYear(y) { return -90 + 12 + Math.max(0, Math.min(1, (y - Y0) / (Y1 - Y0))) * 336; }
@@ -297,7 +303,7 @@
         function closest(A, B) {
             var m = Infinity;
             for (var rr = 0; rr < 360; rr += 12) {
-                var pa = epolar(A.r, A.ang + rr, WIDE), pb = epolar(B.r, B.ang + rr, WIDE);
+                var pa = epolar(A.r, A.ang + rr, SPREAD), pb = epolar(B.r, B.ang + rr, SPREAD);
                 m = Math.min(m, Math.hypot(pa[0] - pb[0], pa[1] - pb[1]));
             }
             return m;
@@ -355,7 +361,7 @@
             // Off means fully still: no slow turn, no swing to a chosen world, no glide after a drag.
             motionBtn.innerHTML = moving ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop spinning' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg>Spin';
             motionBtn.setAttribute('aria-pressed', String(!moving));
-            motionBtn.title = moving ? 'Hold the map still. You can still drag it round.' : 'Let the map turn slowly';
+            motionBtn.title = moving ? 'Hold the map still. You can still drag it round.' : 'Let the map turn slowly. Without it, the map stays put and only turns while you drag it.';
         }
         paintMotionBtn();
         motionBtn.addEventListener('click', function () {
@@ -367,7 +373,8 @@
         if (reduce) motionBtn.hidden = true;
         var resetBtn = el('button', 'mv-tool', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>Reset');
         resetBtn.type = 'button';
-        resetBtn.addEventListener('click', function () { target = 0; spin = 0; kick(); });
+        resetBtn.addEventListener('click', function () { target = HOME; spin = 0; kick(); });
+        resetBtn.title = 'Put the map back where it starts';
         tools.appendChild(motionBtn);
         tools.appendChild(resetBtn);
         var tl = el('a', 'mv-tool link', 'Timeline view →');
@@ -380,7 +387,7 @@
         var stage = el('div', 'mv-stage');
         var svg = node('svg', { class: 'mv-svg', role: 'group', 'aria-label': 'Map of the Marvel multiverse: the MCU in the middle, ' + items.length + ' other worlds round it' });
         stage.appendChild(svg);
-        var hint = text('p', 'mv-hint', 'Drag to spin · tap a world');
+        var hint = text('p', 'mv-hint', 'Drag to turn · tap a world');
         stage.appendChild(hint);
         var tip = el('div', 'mv-tip');
         tip.hidden = true;
@@ -514,7 +521,7 @@
         bindWorld(gCore, 'mcu');
 
         /* Turning */
-        var rot = 0, target = null, spin = 0, raf = null, hovering = false, dragging = null, last = 0, nodeScale = 1;
+        var rot = HOME, target = null, spin = 0, raf = null, hovering = false, dragging = null, last = 0, nodeScale = 1;
         function place() {
             ticks.forEach(function (t) {
                 var a = angOfYear(t.y) + rot, p1 = polar(RY - 5, a), p2 = polar(RY + (t.label ? 9 : 5), a);
@@ -560,14 +567,15 @@
         }
         function frame(now) {
             raf = null;
-            var dt = last ? Math.min(64, now - last) : 16;
+            var raw = last ? Math.min(1000, now - last) : 16, dt = Math.min(64, raw);
             last = now;
             var busy = false;
             if (dragging) busy = true;
             else if (target != null) {
                 var d = ((target - rot) % 360 + 540) % 360 - 180;
                 if (Math.abs(d) < 0.05) { rot = target; target = null; }
-                else { rot += d * Math.min(1, dt / 160); busy = true; }
+                // Eases in by elapsed time, so a slow or throttled screen still gets there.
+                else { rot += d * (1 - Math.exp(-raw / 110)); busy = true; }
             } else if (Math.abs(spin) > 0.002) {
                 rot += spin * dt; spin *= Math.pow(0.94, dt / 16); busy = true;
             } else if (moving && !hovering && !document.hidden) {
@@ -764,10 +772,11 @@
         scale();
         place();
         select('mcu');
-        target = null; rot = 0;
+        target = null; rot = HOME;
         place();
         kick();
         svg.__turnTo = function (d) { rot = d; place(); };   // for tests
+        svg.__rot = function () { return rot; };
         return { el: wrap, paint: paint, select: select };
     }
 
