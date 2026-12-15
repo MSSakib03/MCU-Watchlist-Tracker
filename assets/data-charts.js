@@ -303,3 +303,81 @@ window.MCU_CHARTS = {
         ]
     }
 };
+
+/*
+ * The multiverse map (multiverse.html): the MCU in the middle and the worlds around it.
+ *   center   the MCU itself, with `visits`: other worlds that MCU stories travel to
+ *   worlds   one per circle, clockwise from the top
+ *     src    which titles belong to it: 'universe:group', or 'mcu:alt' for MCU titles set
+ *            outside the main timeline (era 'alt')
+ *     short, mini  the name and the small second line inside its circle (mini defaults to earth)
+ *     kind   how it meets the MCU: 'crossover' (characters cross over), 'nod' (cameos,
+ *            footage or a shared setting), 'branch' (a branch of the MCU's own multiverse)
+ *            or 'apart' (no link)
+ *     meets  [title id, what happens]: where the two meet, in release order
+ */
+window.MCU_MULTIVERSE = {
+    center: {
+        name: 'The MCU', earth: 'Earth-616', page: 'index.html?show=complete',
+        about: 'Marvel Studios’ films and series and the Defenders Saga, on what Loki calls the Sacred Timeline. Every other circle here is measured against it.',
+        visits: [
+            ['s_loki1', 'The TVA and the end of time'],
+            ['m20_doc2', 'Earth-838, home of the Illuminati'],
+            ['m21_ant3', 'The Quantum Realm'],
+            ['m23_dw', 'The Void, where the TVA dumps what it prunes'],
+            ['m25_ff', 'Earth-828, home of the Fantastic Four']
+        ]
+    },
+    worlds: [
+        { key: 'fox', name: 'Fox X-Men', short: 'X-Men', earth: 'Earth-10005', color: 'var(--u-xmen)', page: 'x-men.html',
+          src: ['xmen:fox', 'xmen:foxtv'], kind: 'crossover',
+          about: 'Fox’s X-Men and Deadpool films, plus Legion and The Gifted. Deadpool & Wolverine names this world Earth-10005.',
+          meets: [
+              ['o_marvels', 'Monica Rambeau wakes up in the X-Men’s world, where Kelsey Grammer’s Beast greets her.'],
+              ['m23_dw', 'The TVA brings Deadpool into the MCU, with a Wolverine from another world.'],
+              ['m26_dd', 'Professor X, Magneto, Cyclops, Mystique, Nightcrawler and Beast return from the original films.']
+          ] },
+        { key: 'raimi', name: 'Raimi Spider-Man', short: 'Raimi', earth: 'Earth-96283', color: 'var(--u-spider)', page: 'spider-man.html',
+          src: ['spider:raimi'], kind: 'crossover',
+          about: 'Sam Raimi’s three films with Tobey Maguire.',
+          meets: [['m19_nwh', 'Tobey Maguire’s Peter Parker crosses over, with Doc Ock, the Green Goblin and Sandman.']] },
+        { key: 'webb', name: 'The Amazing Spider-Man', short: 'Amazing', earth: 'Earth-120703', color: 'var(--u-spider)', page: 'spider-man.html',
+          src: ['spider:webb'], kind: 'crossover',
+          about: 'Marc Webb’s two films with Andrew Garfield.',
+          meets: [['m19_nwh', 'Andrew Garfield’s Peter Parker crosses over, with Electro and the Lizard.']] },
+        { key: 'sony', name: 'Sony’s Spider-Man Universe', short: 'Venom', earth: 'Its own Earth', mini: 'Own Earth',  color: 'var(--u-spider)', page: 'spider-man.html',
+          src: ['spider:sony'], kind: 'crossover',
+          about: 'The Venom films, Morbius, Madame Web, Kraven and Spider-Noir.',
+          meets: [
+              ['sp_venom2', 'The end scene pulls Eddie Brock into the MCU’s world.'],
+              ['m19_nwh', 'Eddie is sent home and leaves a bit of the symbiote behind.'],
+              ['sp_morbius', 'The end scene drops the MCU’s Vulture into Morbius’s world.']
+          ] },
+        { key: 'verse', name: 'The Spider-Verse', short: 'Spider-Verse', earth: 'Earth-1610 & more', color: 'var(--u-spider)', page: 'spider-man.html',
+          src: ['spider:verse'], kind: 'nod',
+          about: 'The animated Spider-Verse films with Miles Morales and Gwen Stacy.',
+          meets: [['sp_verse2', 'A live-action Prowler turns up: Donald Glover, Aaron Davis in Homecoming.']] },
+        { key: 'cartoons', name: 'Animated series', short: 'Cartoons', earth: 'Many Earths', color: 'var(--u-legacy)', page: 'spider-man.html',
+          src: ['xmen:animated', 'spider:toons'], kind: 'apart',
+          about: 'X-Men: The Animated Series, X-Men ’97 and the Spider-Man cartoons from 1967 on. Each is its own world.',
+          meets: [] },
+        { key: 'legacy', name: 'Classic Marvel films', short: 'Classic', earth: 'Many Earths', color: 'var(--u-legacy)', page: 'classic-marvel.html',
+          src: ['legacy:ff', 'legacy:blade', 'legacy:dd', 'legacy:more'], kind: 'crossover',
+          about: 'Fantastic Four, Blade, Daredevil, Elektra, Hulk, the Punisher and Ghost Rider, before the MCU.',
+          meets: [['m23_dw', 'In the Void, Blade, Elektra and Johnny Storm return, played by Wesley Snipes, Jennifer Garner and Chris Evans.']] },
+        { key: 'tv', name: 'Marvel Television', short: 'Marvel TV', earth: 'Close to the MCU', mini: 'ABC & more',  color: 'var(--u-tv)', page: 'marvel-tv.html',
+          src: ['tv:abc', 'tv:young'], kind: 'nod',
+          about: 'Agents of S.H.I.E.L.D., Agent Carter and the Hulu and Freeform shows. They began in the MCU’s world, but Marvel no longer counts them.',
+          meets: [
+              ['o_thor2', 'Agents of S.H.I.E.L.D. cleans up after the battle in London.'],
+              ['m5', 'Agents of S.H.I.E.L.D. lives through the fall of S.H.I.E.L.D. from this film.']
+          ] },
+        { key: 'alt', name: 'What If & other worlds', short: 'What If', earth: 'MCU branches', mini: 'Branches',  color: 'var(--hue-pink)', page: 'chronological.html',
+          src: ['mcu:alt'], kind: 'branch',
+          about: 'What If...?, Marvel Zombies and Your Friendly Neighborhood Spider-Man: Marvel Studios shows set in other branches of the MCU’s own multiverse.',
+          meets: [
+              ['s_loki1', 'The finale breaks the Sacred Timeline open, and the multiverse starts to branch.'],
+              ['m20_doc2', 'Captain Carter from What If...? appears in live action on Earth-838.']
+          ] }
+    ]
+};

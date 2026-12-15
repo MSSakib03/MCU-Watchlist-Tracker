@@ -24,6 +24,7 @@
     --glass:     rgba(9,10,18,0.82);
     --gold:      #e6b24f;
     --gold-rgb:  230,178,79;
+    --a2-rgb:    255,107,107;
     --gold-2:    #f6d488;
     --gold-deep: #b8862e;
     --gold-dim:  rgba(230,178,79,0.13);
@@ -74,6 +75,7 @@
     --glass:     rgba(244,245,249,0.86);
     --gold:      #c8102e;
     --gold-rgb:  200,16,46;
+    --a2-rgb:    59,107,224;
     --gold-2:    #a50d26;
     --gold-deep: #8f0b21;
     --gold-dim:  rgba(200,16,46,0.08);
