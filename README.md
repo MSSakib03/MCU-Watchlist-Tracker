@@ -29,7 +29,7 @@ The Marvel Cinematic Universe is massive. Figuring out what to watch, what is op
 
 Your progress is saved in your browser's local storage and **shared across every view**: mark a title watched once and it shows as watched everywhere. No sign-ups, no servers.
 
-**Up to date as of December 2026:** 87 titles, through *Avengers: Doomsday* (Dec 18, 2026) and *Avengers: Secret Wars* (Dec 17, 2027).
+**Up to date as of December 2026:** 87 titles (31 essential), through *Avengers: Doomsday* (Dec 18, 2026) and *Avengers: Secret Wars* (Dec 17, 2027).
 
 ---
 
@@ -47,14 +47,32 @@ Your progress is saved in your browser's local storage and **shared across every
 
 ---
 
+## 📦 What Counts as MCU Here
+
+The list follows Marvel's official Disney+ timeline of the MCU:
+
+| Included | Titles |
+| :--- | :--- |
+| 🎬 Movies | 40 Marvel Studios films, *Iron Man* (2008) to *Avengers: Secret Wars* (2027) |
+| 📺 Disney+ series | 17 live-action seasons, from *WandaVision* (2021) to *Daredevil: Born Again* Season 3 (2027) |
+| 🟥 Defenders Saga | All 13 Netflix seasons: *Daredevil*, *Jessica Jones*, *Luke Cage*, *Iron Fist*, *The Defenders*, *The Punisher* |
+| 🎨 Animation | 9 seasons: *What If...?*, *I Am Groot*, *Your Friendly Neighborhood Spider-Man*, *Eyes of Wakanda*, *Marvel Zombies* |
+| ✨ Specials & One-Shots | 3 specials and the 5 Marvel One-Shots |
+
+**Not included (yet):** the older Marvel Television shows (*Agents of S.H.I.E.L.D.*, *Agent Carter*, *Inhumans*, *Runaways*, *Cloak & Dagger*, *Helstrom*), Fox's *X-Men* films and Sony's *Spider-Man* and *Venom* films. Marvel's official timeline leaves them out, even where a later MCU film brings their characters in.
+
+---
+
 ## ✨ Features
 
 * **🧠 Essential vs. Optional:** Every title is tagged the same way in every view. **Essential** titles carry the Infinity and Multiverse Sagas; **Optional** ones add depth.
 * **📊 Smart progress:** Separate bars for the essential storyline and the whole list. Unreleased titles are not counted until they come out.
 * **▶️ Up Next:** Shows the next unwatched title in the current order that matches your search and filters, with a one-tap "Watched" button.
-* **⏳ Release countdown:** Upcoming titles show a countdown and can't be marked watched before release.
+* **⏳ Release countdown:** Upcoming titles show a countdown for the current view and can't be marked watched before release. The page refreshes itself after midnight, so a new release unlocks on its day.
 * **🔎 Search & filters:** Instant search (press <kbd>/</kbd>), filters for *Essential only*, *Hide watched* and format (Movie, Series, Defenders, Animation, One-Shot, Special).
 * **✅ Per-phase controls:** Each phase or era shows its own progress, can be collapsed, and can be marked watched in one click (only the titles your filters show, with Undo).
+* **♻️ Old progress kept:** Marks saved by the older version of the site are carried over to the new titles automatically, once.
+* **⚠️ Storage warning:** If your browser blocks saving (for example in some private modes), the site tells you instead of losing marks silently.
 * **💾 Backup & restore:** Export your progress to a JSON file and import it on another browser or device; importing adds to the marks already there. You can also copy a progress summary to share.
 * **🔄 Live sync between tabs:** Changes in one open tab show up in the others right away.
 * **🗺️ Visual narrative tree:** A pure HTML/CSS flowchart of the branching storylines. It scales to fit your screen and scrolls sideways on phones.
@@ -77,7 +95,18 @@ assets/base.css       shared design tokens, header, footer
 assets/tracker.css    tracker page styles
 ```
 
-**Adding or updating a title** only means editing `assets/data.js`. All four views update automatically. Never change an existing `id`, because saved progress is keyed on it.
+**Adding or updating a title** means editing `assets/data.js`; all four tracker views update automatically. Each title has:
+
+| Field | Meaning |
+| :--- | :--- |
+| `id` | Storage id. Never change an existing one, because saved progress is keyed on it. |
+| `title`, `date` | Display title and US release date (`YYYY-MM-DD`, or `YYYY-MM` / `YYYY` when the day isn't known yet) |
+| `type` | `movie`, `series`, `defenders`, `animation`, `short` or `special` |
+| `phase`, `main` | Marvel Studios phase (1–6) and whether the title is essential |
+| `chrono`, `era`, `setIn` | In-universe order, era and setting for the Chronological view |
+| `note` | Optional one-line context |
+
+If you split or merge titles, add the old id to `MCU_LEGACY_IDS` so people's existing marks move with it. The flowchart (`flowchart.html`) is written by hand, so update it too when a title changes its place in the story.
 
 ---
 
