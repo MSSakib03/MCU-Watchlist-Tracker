@@ -1322,8 +1322,9 @@
     function buildChars() {
         chPanel.innerHTML =
             '<div class="sp-top"><b>Titles with…</b><button type="button" class="sp-x" data-cp="close" aria-label="Close">' + svg('x') + '</button></div>' +
+            '<div class="cp-find">' + svg('search') + '<input type="search" placeholder="Find a character" aria-label="Find a character" autocomplete="off" spellcheck="false"></div>' +
             '<div class="cp-mode" role="group" aria-label="When you pick more than one"><button type="button" data-mode="any">Any of them</button><button type="button" data-mode="all">All of them together</button></div>' +
-            '<div class="sp-scroll"><div class="cp-list"></div><p class="cp-note">A dashed outline in the list marks a small part, like a cameo or a credits scene.</p></div>' +
+            '<div class="sp-scroll"><div class="cp-list"></div><p class="cp-none" hidden>No character by that name in this list.</p><p class="cp-note">A dashed outline in the list marks a small part, like a cameo or a credits scene.</p></div>' +
             '<div class="sp-foot"><button type="button" class="mini-btn" data-cp="clear">Clear</button><button type="button" class="mini-btn primary" data-cp="close">Done</button></div>';
         var list = chPanel.querySelector('.cp-list');
         CH_KEYS.forEach(function (k) {
@@ -1334,6 +1335,34 @@
             b.appendChild(text('span', '', charShort(k)));
             b.appendChild(text('small', '', ''));
             list.appendChild(b);
+        });
+        // Narrows the chips to names that start with what was typed (any word of any name).
+        var find = chPanel.querySelector('.cp-find input');
+        find.addEventListener('input', function () {
+            var q = find.value.trim().toLowerCase().replace(/[^a-z0-9' -]/g, '');
+            var shown = 0;
+            chPanel.querySelectorAll('.cp-ch').forEach(function (b) {
+                var c = CHARS[b.dataset.ch];
+                var all = [c.label].concat(c.names || []).map(function (n) { return n.toLowerCase(); });
+                var hay = ' ' + all.join(' ').replace(/[^a-z0-9' ]/g, ' ');
+                var qn = q.replace(/[^a-z0-9]/g, '');
+                var ok = !q || hay.indexOf(' ' + q) !== -1 ||
+                    all.some(function (n) { return n.replace(/[^a-z0-9]/g, '').indexOf(qn) === 0; });
+                b.hidden = !ok;
+                if (ok) shown++;
+            });
+            chPanel.querySelector('.cp-none').hidden = shown > 0;
+        });
+        find.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && find.value) { e.stopPropagation(); find.value = ''; find.dispatchEvent(new Event('input')); }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                var only = Array.prototype.filter.call(chPanel.querySelectorAll('.cp-ch'), function (b) { return !b.hidden; });
+                // A chip whose own name starts with the text wins over a team that only lists it.
+                var q = find.value.trim().toLowerCase();
+                var best = only.filter(function (b) { return CHARS[b.dataset.ch].label.toLowerCase().indexOf(q) === 0; })[0] || only[0];
+                if (best) best.click();
+            }
         });
         chPanel.addEventListener('click', function (e) {
             var b = e.target.closest('button');
@@ -1368,14 +1397,20 @@
         chPanel.hidden = false;
         chBtn.setAttribute('aria-expanded', 'true');
         document.body.classList.add('chars-open');
-        var first = chPanel.querySelector('.cp-ch[aria-pressed="true"]') || chPanel.querySelector('.cp-ch');
-        if (first) first.focus();
+        // The find box takes focus, except after a tap on a touch screen, where it would pop the keyboard up.
+        var first = chTouch
+            ? (chPanel.querySelector('.cp-ch[aria-pressed="true"]') || chPanel.querySelector('.cp-ch'))
+            : chPanel.querySelector('.cp-find input');
+        if (first) first.focus({ preventScroll: true });
     }
     function closeChars() {
         chPanel.hidden = true;
         chBtn.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('chars-open');
     }
+    var chTouch = false;
+    chBtn.addEventListener('pointerdown', function (e) { chTouch = e.pointerType === 'touch'; });
+    chBtn.addEventListener('keydown', function () { chTouch = false; });
     chBtn.addEventListener('click', function (e) { e.stopPropagation(); if (chPanel.hidden) openChars(); else closeChars(); });
     document.addEventListener('click', function (e) { if (!chPanel.hidden && !chPanel.contains(e.target) && !chBtn.contains(e.target)) closeChars(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !chPanel.hidden) { closeChars(); chBtn.focus(); } });
