@@ -6,6 +6,7 @@
  * is a related universe's own page.
  * Progress is shared by every view through localStorage keys `mcu-global-<id>-<dl|wt|sk>` (downloaded, watched, skipped).
  * A link ending in #share=… shows someone else's watched marks instead, read-only (see "Share links").
+ * A link ending in #t=<id> opens the list at that title (the site search uses it).
  */
 (function () {
     'use strict';
@@ -477,8 +478,8 @@
         '<button class="chip" type="button" id="f-notes" aria-pressed="false" title="Show the notes under the titles">' + svg('note') + '<span class="lbl">Notes</span></button>' +
         '<div class="menu"><button class="chip" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">' + svg('more') + '<span class="sr-only">More actions</span></button>' +
         '<div class="menu-panel" id="menu-panel" role="menu" hidden>' +
-            '<button type="button" role="menuitem" data-act="export">' + svg('download') + 'Export backup</button>' +
-            '<button type="button" role="menuitem" data-act="import">' + svg('upload') + 'Import backup (adds to current)</button>' +
+            '<button type="button" role="menuitem" data-act="export">' + svg('download') + 'Back up to a file</button>' +
+            '<button type="button" role="menuitem" data-act="import">' + svg('upload') + 'Restore from a file</button>' +
             '<button type="button" role="menuitem" data-act="link">' + svg('link') + 'Copy share link</button>' +
             '<button type="button" role="menuitem" data-act="share">' + svg('share') + 'Copy progress summary</button>' +
             '<hr>' +
@@ -486,7 +487,7 @@
             '<button type="button" role="menuitem" class="danger" data-act="reset-sk">' + svg('trash') + 'Clear skipped</button>' +
             '<button type="button" role="menuitem" class="danger" data-act="reset-all">' + svg('trash') + 'Reset everything</button>' +
         '</div></div>' +
-        '<input type="file" id="import-file" accept="application/json,.json" hidden>';
+        '';
 
     /* ── "Showing" menu: what the Watchlist and Timeline list ── */
     var COUNT = {};
@@ -776,6 +777,12 @@
         return UNIVERSES[universeKey].color || 'var(--gold)';
     }
 
+    function spoilIds(t) { return t.to && t.to.length ? t.to : [t.id]; }
+    function spoilHidden(t) {
+        if (!window.MCU_SITE) return false;
+        return !!((t.note && MCU_SITE.hidden([t.id])) || (t.why && MCU_SITE.hidden(spoilIds(t))));
+    }
+
     function buildRow(t, num) {
         var row = el('article', 'movie-row' + (t.main ? '' : ' is-optional'));
         row.dataset.id = t.id;
@@ -822,8 +829,10 @@
             }
         }
         body.appendChild(meta);
-        if (t.note) body.appendChild(text('p', 'row-note', t.note));
-        if (t.why) body.appendChild(text('p', 'row-note why' + (t.link ? ' linked' : ''), t.why));
+        // In spoiler-free mode (site.js) a note stays blurred until its titles are watched: a
+        // title's own note waits for that title, a "why" for the MCU titles it points to.
+        if (t.note) { var np = text('p', 'row-note', t.note); np.dataset.spoil = t.id; body.appendChild(np); }
+        if (t.why) { var wp = text('p', 'row-note why' + (t.link ? ' linked' : ''), t.why); wp.dataset.spoil = spoilIds(t).join(' '); body.appendChild(wp); }
         // With the notes hidden, they still show on hover over the title.
         title.dataset.note = [t.note, t.why].filter(Boolean).join('\n');
         row.appendChild(body);
@@ -869,7 +878,10 @@
     function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     items.forEach(function (t) { t._q = norm(t.title + ' ' + (TYPES[t.type] || {}).label + ' ' + t.date.slice(0, 4)); });
 
+    // A title opened from the site search stays in sight until the filters change.
+    var forceId = null;
     function visible(t) {
+        if (t.id === forceId) return true;
         if (filters.main && !(universeKey ? t.link : t.main)) return false;
         if (filters.hide && (isOn(t.id, 'wt') || isSkipped(t))) return false;
         if (filters.q) {
@@ -1005,6 +1017,7 @@
 
         var foot = document.getElementById('total-count');
         if (foot) foot.textContent = String(items.length);
+        if (window.MCU_SITE) { MCU_SITE.paint(); if (fNotes) paintNotes(); }
     }
 
     // Marks (or unmarks) only the released titles currently shown in the section, so the
@@ -1049,9 +1062,10 @@
         fNotes.title = notesOn ? 'Hide the notes under the titles' : 'Show the notes under the titles';
         items.forEach(function (t) {
             var h = rowsById[t.id].querySelector('.row-title');
-            if (h.dataset.note && !notesOn) h.title = h.dataset.note; else h.removeAttribute('title');
+            if (h.dataset.note && !notesOn && !spoilHidden(t)) h.title = h.dataset.note; else h.removeAttribute('title');
         });
     }
+    document.addEventListener('mcu-spoilers', paintNotes);
     paintNotes();
     fNotes.addEventListener('click', function () {
         notesOn = !notesOn;
@@ -1064,17 +1078,17 @@
     var qTimer;
     q.addEventListener('input', function () {
         clearTimeout(qTimer);
-        qTimer = setTimeout(function () { filters.q = q.value.trim(); refresh(); }, 80);
+        qTimer = setTimeout(function () { filters.q = q.value.trim(); forceId = null; refresh(); }, 80);
     });
     q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { q.value = ''; filters.q = ''; refresh(); q.blur(); } });
     document.addEventListener('keydown', function (e) {
         if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
     });
     fMain.addEventListener('click', function () {
-        filters.main = !filters.main; fMain.setAttribute('aria-pressed', String(filters.main)); uiSet('main', filters.main); refresh();
+        filters.main = !filters.main; forceId = null; fMain.setAttribute('aria-pressed', String(filters.main)); uiSet('main', filters.main); refresh();
     });
     fHide.addEventListener('click', function () {
-        filters.hide = !filters.hide; fHide.setAttribute('aria-pressed', String(filters.hide)); uiSet('hide', filters.hide); refresh();
+        filters.hide = !filters.hide; forceId = null; fHide.setAttribute('aria-pressed', String(filters.hide)); uiSet('hide', filters.hide); refresh();
     });
     document.getElementById('next-btn').addEventListener('click', function () {
         if (!nextItem) return;
@@ -1116,19 +1130,9 @@
     function progressKeys() { return store.keys().filter(function (k) { return k && k.indexOf(PREFIX) === 0; }); }
 
     var ACTIONS = {
-        export: function () {
-            var data = {};
-            progressKeys().forEach(function (k) { if (store.get(k) === 'true') data[k.slice(PREFIX.length)] = true; });
-            var payload = { app: 'mcu-watchlist-tracker', version: 2, exported: new Date().toISOString(), progress: data };
-            var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            var a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'mcu-watchlist-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-            toast('Backup downloaded (' + Object.keys(data).length + ' marks)');
-        },
-        import: function () { document.getElementById('import-file').click(); },
+        // Backups live in site.js, so the Settings button in the header does the same on every page.
+        export: function () { if (window.MCU_SITE) MCU_SITE.backup(); },
+        import: function () { if (window.MCU_SITE) MCU_SITE.restore(menuBtn); },
         link: function () {
             var ids = TITLES.filter(function (t) { return isOn(t.id, 'wt'); }).map(function (t) { return t.id; });
             if (!ids.length) { toast('Mark a title as watched first, then share your progress.'); return; }
@@ -1164,43 +1168,6 @@
             refresh(); toast('All progress reset');
         }
     };
-
-    document.getElementById('import-file').addEventListener('change', function (e) {
-        var file = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function () {
-            try {
-                var json = JSON.parse(reader.result);
-                var prog = json && typeof json === 'object' ? (json.progress || json) : null;
-                if (!prog || typeof prog !== 'object' || Array.isArray(prog)) throw new Error('bad');
-                // Backups from before version 2 use the old combined ids.
-                var old = !(json && json.app === 'mcu-watchlist-tracker' && json.version >= 2);
-                var marks = {}, entries = 0;
-                Object.keys(prog).forEach(function (k) {
-                    var m = /^(?:mcu-global-)?(.+)-(dl|wt|sk)$/.exec(k);
-                    if (!m) return;
-                    entries++;
-                    if (prog[k] === true || prog[k] === 'true') marks[m[1] + '|' + m[2]] = [m[1], m[2]];
-                });
-                if (!entries) throw new Error('bad');
-                var count = 0;
-                function add(id, type) { if (KNOWN[id] && !isOn(id, type)) { setOn(id, type, true); count++; } }
-                Object.keys(marks).forEach(function (mk) {
-                    var id = marks[mk][0], type = marks[mk][1];
-                    add(id, type);
-                    if (old) spreadLegacy(id, type, function (i, ty) { return !!marks[i + '|' + ty]; }, add);
-                });
-                refresh();
-                toast(count ? 'Added ' + count + ' mark' + (count === 1 ? '' : 's') + ' from the backup' : 'Nothing new in that backup: every mark is already here.');
-            } catch (err) {
-                toast('That file is not a valid MCU Watchlist backup.');
-            }
-        };
-        reader.onerror = function () { toast('Could not read that file.'); };
-        reader.readAsText(file);
-    });
 
     function copy(str) {
         if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(str);
@@ -1256,6 +1223,42 @@
     window.addEventListener('storage', function (e) {
         if (!e.key || e.key.indexOf(PREFIX) === 0) refresh();
     });
+    // A mark made in the site search (site.js).
+    window.addEventListener('mcu-watched', function (e) { if (!e.detail || e.detail.from !== 'app') refresh(); });
+
+    /* ── #t=<id>: open the list at one title (from the site search) ── */
+    var BY_ID = {};
+    TITLES.forEach(function (t) { BY_ID[t.id] = t; });
+    function jumpTo(id) {
+        var t = BY_ID[id], row = rowsById[id];
+        if (!t) return;
+        if (!row) {
+            // The title isn't in what this list shows: offer to add its part and come back to it.
+            if (!view.picker) return;
+            var s = srcOf(t);
+            toast('“' + t.title + '” isn’t in the list you’re showing.', 'Add it', function () {
+                selected = cleanSources(selected.concat(s));
+                if (linkedOnly && !isMcu(t) && !t.link) linkedOnly = false;
+                saveSources(selected, linkedOnly);
+                try { window.sessionStorage.setItem('mcu-scroll', String(window.scrollY)); } catch (e) { /* ignore */ }
+                window.location.reload();
+            });
+            return;
+        }
+        forceId = id;
+        refresh();
+        var sec = row.closest('.section');
+        if (sec && sec.classList.contains('collapsed')) sec.querySelector('.section-toggle').click();
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash', 'found');
+        setTimeout(function () { row.classList.remove('found'); }, 2600);
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+    }
+    function hashJump() {
+        var m = /^#t=([a-z0-9_]+)$/i.exec(window.location.hash);
+        if (m) jumpTo(m[1]);
+    }
+    window.addEventListener('hashchange', hashJump);
 
     refresh();
     try {
@@ -1271,4 +1274,6 @@
             window.scrollTo({ top: Number(y) || 0, behavior: 'instant' });
         }
     } catch (e) { /* ignore */ }
+    // Wait a frame so the header offset and fonts are in place before scrolling to a title.
+    if (/^#t=/.test(window.location.hash)) setTimeout(hashJump, 60);
 })();

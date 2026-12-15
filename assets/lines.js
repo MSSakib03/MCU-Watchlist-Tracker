@@ -169,7 +169,7 @@
                     var cand = main.stops.filter(function (s) { return s.at <= first.at; });
                     from = cand.length ? cand[cand.length - 1] : null;
                 }
-                if (from) v.fork = { from: from, label: d.fork.label };
+                if (from) v.fork = { from: from, label: d.fork.label, auto: d.fork.from === 'auto' };
                 else v.origin = d.fork.label || d.name;
             } else if (d.origin) v.origin = d.origin;
             if (d.end && d.end.merge) {
@@ -705,7 +705,7 @@
                     if (bendEnd < first.a) d += ln([first.a, first.b], P);
                     out.push('<path class="' + cls + ' fork"' + attr + ' style="stroke:' + v.def.color + '" d="' + d + '"/>');
                     if (H && v.fork.label) {
-                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" x="' + f1(f.a + k * 0.55 + 4) + '" y="' + f1((f.b + first.b) / 2 + (first.b < f.b ? -2 : 10)) + '">' + esc(v.fork.label) + '</text>');
+                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '"' + (v.fork.auto ? '' : ' data-spoil="' + esc(v.fork.from.id) + '"') + ' x="' + f1(f.a + k * 0.55 + 4) + '" y="' + f1((f.b + first.b) / 2 + (first.b < f.b ? -2 : 10)) + '">' + esc(v.fork.label) + '</text>');
                     }
                 } else {
                     var c0 = P(first.a - sp * 0.9, first.b), c1 = P(first.a, first.b);
@@ -740,7 +740,7 @@
                     dm += bez([bendStart, last.b], [bendStart + km * 0.5, last.b], [m.a - km * 0.35, m.b], [m.a, m.b], P);
                     out.push('<path class="' + cls + ' merge"' + attr + ' style="stroke:' + v.def.color + '" d="' + dm + '"/>');
                     if (H && v.merge.label) {
-                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" text-anchor="end" x="' + f1(bendStart - 4) + '" y="' + f1(last.b + (v.side < 0 ? -9 : 15)) + '">' + esc(v.merge.label) + '</text>');
+                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" data-spoil="' + esc(v.merge.to.id) + '" text-anchor="end" x="' + f1(bendStart - 4) + '" y="' + f1(last.b + (v.side < 0 ? -9 : 15)) + '">' + esc(v.merge.label) + '</text>');
                     }
                 } else if (v.stop) {
                     var e0 = P(last.a + sp * 0.55, last.b);
@@ -847,7 +847,7 @@
                 out.push('<path class="lm-ev ' + e.kind + (dim ? ' dim' : '') + '" data-ev="' + esc(e.from.key + '>' + e.to.key) + '" style="stroke:' + col + '" d="' + d + '"/>');
                 out.push('<path class="lm-ev-hit" data-ev="' + esc(e.from.key + '>' + e.to.key) + '" d="' + d + '"/>');
                 if (e.kind === 'jump' && H && e.label) {
-                    out.push('<text class="lm-jump-t' + (dim ? ' dim' : '') + '" text-anchor="middle" x="' + f1(mid[0]) + '" y="' + f1(mid[1] + (sgn < 0 ? -4 : 12)) + '">' + esc(e.label) + '</text>');
+                    out.push('<text class="lm-jump-t' + (dim ? ' dim' : '') + '" data-spoil="' + esc(e.from.id + ' ' + e.to.id) + '" text-anchor="middle" x="' + f1(mid[0]) + '" y="' + f1(mid[1] + (sgn < 0 ? -4 : 12)) + '">' + esc(e.label) + '</text>');
                 }
             });
             out.push('</g>');
@@ -1049,7 +1049,7 @@
                 '<h3>' + esc(t.title) + (t.main && !t.universe ? ' <span class="lm-p-key">Essential</span>' : '') + '</h3>' +
                 '<p class="lm-p-meta">' + esc(meta.join(' · ')) + '</p>' +
                 (t.setIn ? '<p class="lm-p-set">Set in: ' + esc(t.setIn) + '</p>' : '') +
-                ((t.note || t.why) ? '<p class="lm-p-note">' + esc(t.note || t.why) + '</p>' : '');
+                ((t.note || t.why) ? '<p class="lm-p-note" data-spoil="' + esc(t.note || !(t.to && t.to.length) ? s.id : t.to.join(' ')) + '">' + esc(t.note || t.why) + '</p>' : '');
             var links = [];
             vis.events.forEach(function (e) {
                 if (e.from.key === k) links.push({ to: e.to, label: e.label, kind: e.kind, out: true });
@@ -1065,7 +1065,7 @@
                 var KIND = { cross: 'Crossover', nod: 'Nod', jump: 'Time travel', merge: 'Joins', fork: 'Branch' };
                 html += '<ul class="lm-p-links">' + links.map(function (l) {
                     return '<li><button type="button" data-go="' + esc(l.to.key) + '"><span class="k ' + l.kind + '">' + KIND[l.kind] + '</span>' +
-                        '<b>' + (l.out ? '→ ' : '← ') + esc(l.to.label) + '</b>' + (l.label ? '<small>' + esc(l.label) + '</small>' : '') + '</button></li>';
+                        '<b>' + (l.out ? '→ ' : '← ') + esc(l.to.label) + '</b>' + (l.label ? '<small data-spoil="' + esc(s.id + ' ' + l.to.id) + '">' + esc(l.label) + '</small>' : '') + '</button></li>';
                 }).join('') + '</ul>';
             }
             html += '<div class="lm-p-foot">' + (out1
@@ -1107,7 +1107,7 @@
             var parts2 = id.split('>');
             var ev = vis.events.filter(function (e) { return e.from.key === parts2[0] && e.to.key === parts2[1]; })[0];
             if (!ev) return;
-            tip.innerHTML = '<b>' + esc(ev.label || '') + '</b><small>' + esc(ev.from.label) + ' → ' + esc(ev.to.label) + '</small>';
+            tip.innerHTML = '<b data-spoil="' + esc(ev.from.id + ' ' + ev.to.id) + '">' + esc(ev.label || '') + '</b><small>' + esc(ev.from.label) + ' → ' + esc(ev.to.label) + '</small>';
             tip.hidden = false;
             var A = lay.pts[ev.from.key], B = lay.pts[ev.to.key];
             var x = orient === 'h' ? (A.a + B.a) / 2 : (A.b + B.b) / 2 + 46, y = orient === 'h' ? Math.min(A.b, B.b) : (A.a + B.a) / 2;
