@@ -4,89 +4,99 @@
  * Same fields as data.js, plus:
  *   universe  xmen | spider | tv  (see MCU_UNIVERSES; MCU titles have no universe field)
  *   group     Section on that universe's own page (see MCU_UNIVERSES[...].groups)
- *   main      true = ties directly into the MCU (a character or story carries over)
+ *   chrono    Story order. For a universe with sharedTimeline (Marvel TV) it uses the same
+ *             scale as data.js and slots into the MCU eras; otherwise it only orders the
+ *             titles inside their own section.
+ *   era       Only for sharedTimeline universes: the MCU era the title belongs to.
+ *   setIn     Short in-universe setting label.
+ *   link      How the title connects to the MCU:
+ *               needed  an MCU title brings back its characters or story (watch it first)
+ *               linked  set in the MCU, or an MCU title nods to it, but nothing depends on it
+ *               (none)  no link: safe to skip if you only follow the MCU
+ *   to        MCU ids (data.js) the link points to.
+ *   why       One line on the link, or on why it can be skipped.
  *
- * These titles have no Marvel Studios phase. In the Completionist view they are placed
- * by release date next to the MCU phase that was running when they came out.
+ * In the Completionist these titles sit next to the MCU phase that was running when they
+ * came out. "Essential only" keeps the ones marked needed.
  * NEVER change an existing id: saved progress is keyed on it.
  *
  * Last reviewed: December 2026.
  */
 window.MCU_UNIVERSES = {
-    mcu:    { label: 'MCU', page: 'completionist.html' },
-    xmen:   { label: 'X-Men', page: 'x-men.html', groups: [
-        { key: 'fox',      label: 'Films',     title: "Fox's X-Men Films (2000 – 2020)" },
+    mcu:    { label: 'MCU', page: 'completionist.html', color: '#d4b05a' },
+    xmen:   { label: 'X-Men', page: 'x-men.html', color: '#f2c94c', groups: [
+        { key: 'fox',      label: 'Fox films',     title: "Fox's X-Men Films (2000 – 2020)" },
         { key: 'animated', label: 'Animation', title: 'X-Men: The Animated Series & X-Men ’97' },
-        { key: 'foxtv',    label: 'TV',        title: 'Legion & The Gifted (2017 – 2019)' }
+        { key: 'foxtv',    label: 'Legion & Gifted',        title: 'Legion & The Gifted (2017 – 2019)' }
     ] },
-    spider: { label: 'Spider-Man', page: 'spider-man.html', groups: [
+    spider: { label: 'Spider-Man', page: 'spider-man.html', color: '#ef5350', groups: [
         { key: 'raimi',  label: 'Raimi',  title: 'Sam Raimi Trilogy (2002 – 2007)' },
-        { key: 'webb',   label: 'Webb',   title: 'The Amazing Spider-Man (2012 – 2014)' },
+        { key: 'webb',   label: 'Amazing',   title: 'The Amazing Spider-Man (2012 – 2014)' },
         { key: 'sony',   label: 'Sony',   title: "Sony's Live-Action Spider-Man Universe (2018 – 2026)" },
-        { key: 'verse',  label: 'Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)' }
+        { key: 'verse',  label: 'Spider-Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)' }
     ] },
-    tv:     { label: 'Marvel TV', page: 'marvel-tv.html', groups: [
+    tv:     { label: 'Marvel TV', page: 'marvel-tv.html', color: '#5fd4c4', sharedTimeline: true, groups: [
         { key: 'abc',   label: 'ABC',   title: 'ABC Series (2013 – 2020)' },
-        { key: 'young', label: 'Hulu',  title: 'Hulu & Freeform Series (2017 – 2020)' }
+        { key: 'young', label: 'Hulu & Freeform',  title: 'Hulu & Freeform Series (2017 – 2020)' }
     ] }
 };
 
 window.MCU_EXTENDED = [
     /* ── X-Men ── */
-    { id: 'xm_x1',      universe: 'xmen', group: 'fox', title: 'X-Men', date: '2000-07-14', type: 'movie', main: true, note: 'Professor X, Magneto, Cyclops and Mystique return in Avengers: Doomsday.' },
-    { id: 'xm_x2',      universe: 'xmen', group: 'fox', title: 'X2', date: '2003-05-02', type: 'movie', main: true, note: "Nightcrawler (Alan Cumming) also returns in Avengers: Doomsday." },
-    { id: 'xm_x3',      universe: 'xmen', group: 'fox', title: 'X-Men: The Last Stand', date: '2006-05-26', type: 'movie', main: true, note: "Kelsey Grammer's Beast appears in The Marvels and returns in Avengers: Doomsday." },
-    { id: 'xm_wolv1',   universe: 'xmen', group: 'fox', title: 'X-Men Origins: Wolverine', date: '2009-05-01', type: 'movie', main: false },
-    { id: 'xm_fc',      universe: 'xmen', group: 'fox', title: 'X-Men: First Class', date: '2011-06-03', type: 'movie', main: false, note: 'Set in 1962, with younger Charles and Erik.' },
-    { id: 'xm_wolv2',   universe: 'xmen', group: 'fox', title: 'The Wolverine', date: '2013-07-26', type: 'movie', main: false },
-    { id: 'xm_dofp',    universe: 'xmen', group: 'fox', title: 'X-Men: Days of Future Past', date: '2014-05-23', type: 'movie', main: false, note: 'Brings the original and First Class casts together.' },
-    { id: 'xm_dp1',     universe: 'xmen', group: 'fox', title: 'Deadpool', date: '2016-02-12', type: 'movie', main: true, note: 'Wade Wilson joins the MCU in Deadpool & Wolverine.' },
-    { id: 'xm_apoc',    universe: 'xmen', group: 'fox', title: 'X-Men: Apocalypse', date: '2016-05-27', type: 'movie', main: false },
-    { id: 'xm_logan',   universe: 'xmen', group: 'fox', title: 'Logan', date: '2017-03-03', type: 'movie', main: true, note: "Deadpool & Wolverine opens at this Logan's grave." },
-    { id: 'xm_dp2',     universe: 'xmen', group: 'fox', title: 'Deadpool 2', date: '2018-05-18', type: 'movie', main: true },
-    { id: 'xm_dp',      universe: 'xmen', group: 'fox', title: 'Dark Phoenix', date: '2019-06-07', type: 'movie', main: false },
-    { id: 'xm_nm',      universe: 'xmen', group: 'fox', title: 'The New Mutants', date: '2020-08-28', type: 'movie', main: false },
-    { id: 'xm_tas',     universe: 'xmen', group: 'animated', title: 'X-Men: The Animated Series (Seasons 1–5)', date: '1992-10-31', type: 'animation', main: false, note: "X-Men ’97 picks up right where it ends." },
-    { id: 'xm_97_1',    universe: 'xmen', group: 'animated', title: 'X-Men ’97 (Season 1)', date: '2024-03-20', type: 'animation', main: false },
-    { id: 'xm_97_2',    universe: 'xmen', group: 'animated', title: 'X-Men ’97 (Season 2)', date: '2026-07-01', type: 'animation', main: false },
-    { id: 'xm_legion1', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 1)', date: '2017-02-08', type: 'series', main: false },
-    { id: 'xm_legion2', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 2)', date: '2018-04-03', type: 'series', main: false },
-    { id: 'xm_legion3', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 3)', date: '2019-06-24', type: 'series', main: false },
-    { id: 'xm_gifted1', universe: 'xmen', group: 'foxtv', title: 'The Gifted (Season 1)', date: '2017-10-02', type: 'series', main: false },
-    { id: 'xm_gifted2', universe: 'xmen', group: 'foxtv', title: 'The Gifted (Season 2)', date: '2018-09-25', type: 'series', main: false },
+    { id: 'xm_x1',      universe: 'xmen', group: 'fox', title: 'X-Men', date: '2000-07-14', type: 'movie', chrono: 30, setIn: 'Near future', link: 'needed', to: ['m26_dd'], why: 'Patrick Stewart, Ian McKellen, James Marsden and Rebecca Romijn return as Professor X, Magneto, Cyclops and Mystique in Avengers: Doomsday.' },
+    { id: 'xm_x2',      universe: 'xmen', group: 'fox', title: 'X2', date: '2003-05-02', type: 'movie', chrono: 40, setIn: 'Months after X-Men', link: 'needed', to: ['m26_dd', 'm23_dw'], why: 'Alan Cumming\'s Nightcrawler, introduced here, returns in Avengers: Doomsday. Pyro (Aaron Stanford) shows up in Deadpool & Wolverine.' },
+    { id: 'xm_x3',      universe: 'xmen', group: 'fox', title: 'X-Men: The Last Stand', date: '2006-05-26', type: 'movie', chrono: 50, setIn: 'Years after X2', link: 'needed', to: ['o_marvels', 'm26_dd'], why: 'Kelsey Grammer first plays Beast here. He plays Beast again at the end of The Marvels and in Avengers: Doomsday.' },
+    { id: 'xm_wolv1',   universe: 'xmen', group: 'fox', title: 'X-Men Origins: Wolverine', date: '2009-05-01', type: 'movie', chrono: 20, setIn: '1845 – 1979', why: 'Not needed: the Deadpool films only joke about this version of Wade.' },
+    { id: 'xm_fc',      universe: 'xmen', group: 'fox', title: 'X-Men: First Class', date: '2011-06-03', type: 'movie', chrono: 10, setIn: '1962', why: 'Not needed: the younger cast has not appeared in the MCU.', note: 'Set in 1962, with younger Charles and Erik.' },
+    { id: 'xm_wolv2',   universe: 'xmen', group: 'fox', title: 'The Wolverine', date: '2013-07-26', type: 'movie', chrono: 60, setIn: 'After The Last Stand', why: 'Not needed for the MCU.' },
+    { id: 'xm_dofp',    universe: 'xmen', group: 'fox', title: 'X-Men: Days of Future Past', date: '2014-05-23', type: 'movie', chrono: 70, setIn: '2023 / 1973', why: 'Optional background: it brings both X-Men casts together, but no MCU title refers to it.', note: 'Brings the original and First Class casts together.' },
+    { id: 'xm_dp1',     universe: 'xmen', group: 'fox', title: 'Deadpool', date: '2016-02-12', type: 'movie', chrono: 110, setIn: '2016', link: 'needed', to: ['m23_dw'], why: 'Wade Wilson\'s story continues in Deadpool & Wolverine.' },
+    { id: 'xm_apoc',    universe: 'xmen', group: 'fox', title: 'X-Men: Apocalypse', date: '2016-05-27', type: 'movie', chrono: 80, setIn: '1983', why: 'Not needed for the MCU.' },
+    { id: 'xm_logan',   universe: 'xmen', group: 'fox', title: 'Logan', date: '2017-03-03', type: 'movie', chrono: 130, setIn: '2029', link: 'needed', to: ['m23_dw'], why: 'Deadpool & Wolverine opens at this Logan\'s grave, and Dafne Keen\'s Laura returns in it.' },
+    { id: 'xm_dp2',     universe: 'xmen', group: 'fox', title: 'Deadpool 2', date: '2018-05-18', type: 'movie', chrono: 120, setIn: '2018', link: 'needed', to: ['m23_dw'], why: 'Vanessa, Peter, Blind Al and the rest of Wade\'s world carry straight into Deadpool & Wolverine.' },
+    { id: 'xm_dp',      universe: 'xmen', group: 'fox', title: 'Dark Phoenix', date: '2019-06-07', type: 'movie', chrono: 90, setIn: '1992', why: 'Not needed: the MCU has not used this film.' },
+    { id: 'xm_nm',      universe: 'xmen', group: 'fox', title: 'The New Mutants', date: '2020-08-28', type: 'movie', chrono: 100, setIn: 'Year not given', why: 'Not needed: no links to the MCU or to the other X-Men films.' },
+    { id: 'xm_tas',     universe: 'xmen', group: 'animated', title: 'X-Men: The Animated Series (Seasons 1–5)', date: '1992-10-31', type: 'animation', chrono: 10, setIn: '1990s', link: 'linked', to: ['m20_doc2', 's_msmarvel'], why: 'Multiverse of Madness gives Professor X this show\'s yellow hover-chair and theme tune, and Ms. Marvel plays the theme too.', note: 'X-Men ’97 picks up right where it ends.' },
+    { id: 'xm_97_1',    universe: 'xmen', group: 'animated', title: 'X-Men ’97 (Season 1)', date: '2024-03-20', type: 'animation', chrono: 20, setIn: 'Right after the 1997 finale', why: 'Its own universe, made by Marvel Studios Animation; no MCU links so far.' },
+    { id: 'xm_97_2',    universe: 'xmen', group: 'animated', title: 'X-Men ’97 (Season 2)', date: '2026-07-01', type: 'animation', chrono: 30, setIn: 'After Season 1', why: 'Its own universe; no MCU links so far.' },
+    { id: 'xm_legion1', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 1)', date: '2017-02-08', type: 'series', chrono: 10, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
+    { id: 'xm_legion2', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 2)', date: '2018-04-03', type: 'series', chrono: 11, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
+    { id: 'xm_legion3', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 3)', date: '2019-06-24', type: 'series', chrono: 12, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
+    { id: 'xm_gifted1', universe: 'xmen', group: 'foxtv', title: 'The Gifted (Season 1)', date: '2017-10-02', type: 'series', chrono: 20, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
+    { id: 'xm_gifted2', universe: 'xmen', group: 'foxtv', title: 'The Gifted (Season 2)', date: '2018-09-25', type: 'series', chrono: 21, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
 
     /* ── Spider-Man ── */
-    { id: 'sp_raimi1',  universe: 'spider', group: 'raimi', title: 'Spider-Man', date: '2002-05-03', type: 'movie', main: true, note: "Tobey Maguire's Peter Parker returns in Spider-Man: No Way Home." },
-    { id: 'sp_raimi2',  universe: 'spider', group: 'raimi', title: 'Spider-Man 2', date: '2004-06-30', type: 'movie', main: true, note: 'Doctor Octopus returns in No Way Home.' },
-    { id: 'sp_raimi3',  universe: 'spider', group: 'raimi', title: 'Spider-Man 3', date: '2007-05-04', type: 'movie', main: true, note: 'Sandman returns in No Way Home.' },
-    { id: 'sp_tasm1',   universe: 'spider', group: 'webb', title: 'The Amazing Spider-Man', date: '2012-07-03', type: 'movie', main: true, note: "Andrew Garfield's Peter Parker and the Lizard return in No Way Home." },
-    { id: 'sp_tasm2',   universe: 'spider', group: 'webb', title: 'The Amazing Spider-Man 2', date: '2014-05-02', type: 'movie', main: true, note: 'Electro returns in No Way Home.' },
-    { id: 'sp_venom1',  universe: 'spider', group: 'sony', title: 'Venom', date: '2018-10-05', type: 'movie', main: false },
-    { id: 'sp_venom2',  universe: 'spider', group: 'sony', title: 'Venom: Let There Be Carnage', date: '2021-10-01', type: 'movie', main: true, note: 'Its end scene pulls Eddie Brock into the MCU, just before No Way Home.' },
-    { id: 'sp_morbius', universe: 'spider', group: 'sony', title: 'Morbius', date: '2022-04-01', type: 'movie', main: false, note: "The MCU's Vulture lands in this world after No Way Home." },
-    { id: 'sp_mweb',    universe: 'spider', group: 'sony', title: 'Madame Web', date: '2024-02-14', type: 'movie', main: false },
-    { id: 'sp_venom3',  universe: 'spider', group: 'sony', title: 'Venom: The Last Dance', date: '2024-10-25', type: 'movie', main: false },
-    { id: 'sp_kraven',  universe: 'spider', group: 'sony', title: 'Kraven the Hunter', date: '2024-12-13', type: 'movie', main: false },
-    { id: 'sp_noir1',   universe: 'spider', group: 'sony', title: 'Spider-Noir (Season 1)', date: '2026-05-27', type: 'series', main: false, note: 'A 1930s world of its own, not tied to the Venom films.' },
-    { id: 'sp_verse1',  universe: 'spider', group: 'verse', title: 'Spider-Man: Into the Spider-Verse', date: '2018-12-14', type: 'animation', main: false },
-    { id: 'sp_verse2',  universe: 'spider', group: 'verse', title: 'Spider-Man: Across the Spider-Verse', date: '2023-06-02', type: 'animation', main: false },
-    { id: 'sp_verse3',  universe: 'spider', group: 'verse', title: 'Spider-Man: Beyond the Spider-Verse', date: '2027-06-18', type: 'animation', main: false },
+    { id: 'sp_raimi1',  universe: 'spider', group: 'raimi', title: 'Spider-Man', date: '2002-05-03', type: 'movie', chrono: 10, setIn: '2002', link: 'needed', to: ['m19_nwh'], why: 'Tobey Maguire\'s Peter Parker and Willem Dafoe\'s Green Goblin return in No Way Home.' },
+    { id: 'sp_raimi2',  universe: 'spider', group: 'raimi', title: 'Spider-Man 2', date: '2004-06-30', type: 'movie', chrono: 20, setIn: '2004', link: 'needed', to: ['m19_nwh'], why: 'Alfred Molina\'s Doctor Octopus returns in No Way Home.' },
+    { id: 'sp_raimi3',  universe: 'spider', group: 'raimi', title: 'Spider-Man 3', date: '2007-05-04', type: 'movie', chrono: 30, setIn: '2007', link: 'needed', to: ['m19_nwh'], why: 'Thomas Haden Church\'s Sandman returns in No Way Home.' },
+    { id: 'sp_tasm1',   universe: 'spider', group: 'webb', title: 'The Amazing Spider-Man', date: '2012-07-03', type: 'movie', chrono: 10, setIn: '2012', link: 'needed', to: ['m19_nwh'], why: 'Andrew Garfield\'s Peter Parker and Rhys Ifans\' Lizard return in No Way Home.' },
+    { id: 'sp_tasm2',   universe: 'spider', group: 'webb', title: 'The Amazing Spider-Man 2', date: '2014-05-02', type: 'movie', chrono: 20, setIn: '2014', link: 'needed', to: ['m19_nwh'], why: 'Jamie Foxx\'s Electro returns in No Way Home, and Gwen\'s fate shapes Andrew\'s Peter there.' },
+    { id: 'sp_venom1',  universe: 'spider', group: 'sony', title: 'Venom', date: '2018-10-05', type: 'movie', chrono: 20, setIn: 'Present day', link: 'linked', to: ['m19_nwh'], why: 'Introduces Tom Hardy\'s Eddie Brock, who lands in the MCU at the end of Let There Be Carnage.' },
+    { id: 'sp_venom2',  universe: 'spider', group: 'sony', title: 'Venom: Let There Be Carnage', date: '2021-10-01', type: 'movie', chrono: 30, setIn: 'About a year later', link: 'linked', to: ['m19_nwh'], why: 'Its end scene pulls Eddie into the MCU; No Way Home\'s end scene sends him back with a piece of the symbiote.' },
+    { id: 'sp_morbius', universe: 'spider', group: 'sony', title: 'Morbius', date: '2022-04-01', type: 'movie', chrono: 40, setIn: 'Present day', link: 'linked', to: ['m10', 'm19_nwh'], why: 'Michael Keaton\'s Vulture from Spider-Man: Homecoming lands in this world after No Way Home.' },
+    { id: 'sp_mweb',    universe: 'spider', group: 'sony', title: 'Madame Web', date: '2024-02-14', type: 'movie', chrono: 10, setIn: '2003', why: 'Not needed for the MCU.' },
+    { id: 'sp_venom3',  universe: 'spider', group: 'sony', title: 'Venom: The Last Dance', date: '2024-10-25', type: 'movie', chrono: 60, setIn: 'After No Way Home', link: 'linked', to: ['m19_nwh'], why: 'Opens with Eddie back in his own world right after No Way Home\'s end scene.' },
+    { id: 'sp_kraven',  universe: 'spider', group: 'sony', title: 'Kraven the Hunter', date: '2024-12-13', type: 'movie', chrono: 50, setIn: 'Present day', why: 'Not needed for the MCU.' },
+    { id: 'sp_noir1',   universe: 'spider', group: 'sony', title: 'Spider-Noir (Season 1)', date: '2026-05-27', type: 'series', chrono: 0, setIn: '1930s', why: 'Not needed: a 1930s world of its own.' },
+    { id: 'sp_verse1',  universe: 'spider', group: 'verse', title: 'Spider-Man: Into the Spider-Verse', date: '2018-12-14', type: 'animation', chrono: 10, setIn: 'Present day', why: 'Not needed: its own multiverse.' },
+    { id: 'sp_verse2',  universe: 'spider', group: 'verse', title: 'Spider-Man: Across the Spider-Verse', date: '2023-06-02', type: 'animation', chrono: 20, setIn: 'About a year later', link: 'linked', to: ['m10', 'm19_nwh'], why: 'Donald Glover makes a live-action cameo as the Prowler, a version of his Homecoming character, and Miguel brings up No Way Home\'s events.' },
+    { id: 'sp_verse3',  universe: 'spider', group: 'verse', title: 'Spider-Man: Beyond the Spider-Verse', date: '2027-06-18', type: 'animation', chrono: 30, setIn: 'After Across', why: 'Not out yet; no MCU links announced.' },
 
     /* ── Marvel Television ── */
-    { id: 'tv_aos1',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 1)', date: '2013-09-24', type: 'series', main: true, note: 'Coulson is back after The Avengers; the story turns with Captain America: The Winter Soldier.' },
-    { id: 'tv_aos2',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 2)', date: '2014-09-23', type: 'series', main: false },
-    { id: 'tv_aos3',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 3)', date: '2015-09-29', type: 'series', main: false },
-    { id: 'tv_aos4',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 4)', date: '2016-09-20', type: 'series', main: false },
-    { id: 'tv_aos5',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 5)', date: '2017-12-01', type: 'series', main: false },
-    { id: 'tv_aos6',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 6)', date: '2019-05-10', type: 'series', main: false },
-    { id: 'tv_aos7',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 7)', date: '2020-05-27', type: 'series', main: false },
-    { id: 'tv_carter1',  universe: 'tv', group: 'abc', title: 'Agent Carter (Season 1)', date: '2015-01-06', type: 'series', main: true, note: 'Peggy Carter in 1946, after Captain America: The First Avenger.' },
-    { id: 'tv_carter2',  universe: 'tv', group: 'abc', title: 'Agent Carter (Season 2)', date: '2016-01-19', type: 'series', main: false },
-    { id: 'tv_inhumans', universe: 'tv', group: 'abc', title: 'Inhumans', date: '2017-09-29', type: 'series', main: false },
-    { id: 'tv_run1',     universe: 'tv', group: 'young', title: 'Runaways (Season 1)', date: '2017-11-21', type: 'series', main: false },
-    { id: 'tv_run2',     universe: 'tv', group: 'young', title: 'Runaways (Season 2)', date: '2018-12-21', type: 'series', main: false },
-    { id: 'tv_run3',     universe: 'tv', group: 'young', title: 'Runaways (Season 3)', date: '2019-12-13', type: 'series', main: false },
-    { id: 'tv_cloak1',   universe: 'tv', group: 'young', title: 'Cloak & Dagger (Season 1)', date: '2018-06-07', type: 'series', main: false },
-    { id: 'tv_cloak2',   universe: 'tv', group: 'young', title: 'Cloak & Dagger (Season 2)', date: '2019-04-04', type: 'series', main: false },
-    { id: 'tv_helstrom', universe: 'tv', group: 'young', title: 'Helstrom', date: '2020-10-16', type: 'series', main: false }
+    { id: 'tv_aos1',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 1)', date: '2013-09-24', type: 'series', chrono: 320, setIn: '2013 – 2014', era: 'miracles', link: 'linked', to: ['m4', 'm5'], why: 'Set in the MCU: Coulson is alive after The Avengers, and The Winter Soldier\'s fall of S.H.I.E.L.D. turns the season around.' },
+    { id: 'tv_aos2',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 2)', date: '2014-09-23', type: 'series', chrono: 360, setIn: '2014 – 2015', era: 'miracles', link: 'linked', to: ['m7'], why: 'Sets up the Helicarrier that Fury brings to Avengers: Age of Ultron.' },
+    { id: 'tv_aos3',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 3)', date: '2015-09-29', type: 'series', chrono: 392, setIn: '2015 – 2016', era: 'miracles', link: 'linked', to: ['m7', 'm9'], why: 'Follows Age of Ultron and ends as the Sokovia Accords arrive.' },
+    { id: 'tv_aos4',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 4)', date: '2016-09-20', type: 'series', chrono: 445, setIn: '2016 – 2017', era: 'accords', link: 'linked', to: ['m9'], why: 'The Sokovia Accords from Civil War hang over the season.' },
+    { id: 'tv_aos5',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 5)', date: '2017-12-01', type: 'series', chrono: 498, setIn: '2018 / 2091', era: 'accords', link: 'linked', to: ['m14'], why: 'Set in 2018 around Infinity War; the films never mention it.' },
+    { id: 'tv_aos6',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 6)', date: '2019-05-10', type: 'series', chrono: 501, setIn: '2019', era: 'accords', why: 'Not needed: set a year later but never mentions the Snap.' },
+    { id: 'tv_aos7',     universe: 'tv', group: 'abc', title: 'Agents of S.H.I.E.L.D. (Season 7)', date: '2020-05-27', type: 'series', chrono: 502, setIn: '1931 – 2019', era: 'accords', why: 'Not needed: a time-travel season with no film links.' },
+    { id: 'tv_carter1',  universe: 'tv', group: 'abc', title: 'Agent Carter (Season 1)', date: '2015-01-06', type: 'series', chrono: 121, setIn: '1946', era: 'past', link: 'linked', to: ['m1', 'c8'], why: 'Peggy\'s story after The First Avenger, with Howard Stark and Jarvis.' },
+    { id: 'tv_carter2',  universe: 'tv', group: 'abc', title: 'Agent Carter (Season 2)', date: '2016-01-19', type: 'series', chrono: 122, setIn: '1947', era: 'past', link: 'linked', to: ['m1'], why: 'Peggy\'s story continues in Los Angeles.' },
+    { id: 'tv_inhumans', universe: 'tv', group: 'abc', title: 'Inhumans', date: '2017-09-29', type: 'series', chrono: 466, setIn: '2017', era: 'accords', link: 'linked', to: ['m20_doc2'], why: 'Anson Mount\'s Black Bolt returns as a different version in Multiverse of Madness.' },
+    { id: 'tv_run1',     universe: 'tv', group: 'young', title: 'Runaways (Season 1)', date: '2017-11-21', type: 'series', chrono: 461, setIn: '2017', era: 'accords', why: 'Not needed for the MCU.' },
+    { id: 'tv_run2',     universe: 'tv', group: 'young', title: 'Runaways (Season 2)', date: '2018-12-21', type: 'series', chrono: 463, setIn: '2017 – 2018', era: 'accords', why: 'Not needed for the MCU.' },
+    { id: 'tv_run3',     universe: 'tv', group: 'young', title: 'Runaways (Season 3)', date: '2019-12-13', type: 'series', chrono: 469, setIn: '2018', era: 'accords', why: 'Not needed: crosses over with Cloak & Dagger only.' },
+    { id: 'tv_cloak1',   universe: 'tv', group: 'young', title: 'Cloak & Dagger (Season 1)', date: '2018-06-07', type: 'series', chrono: 476, setIn: '2018', era: 'accords', why: 'Not needed for the MCU.' },
+    { id: 'tv_cloak2',   universe: 'tv', group: 'young', title: 'Cloak & Dagger (Season 2)', date: '2019-04-04', type: 'series', chrono: 477, setIn: '2018 – 2019', era: 'accords', why: 'Not needed for the MCU.' },
+    { id: 'tv_helstrom', universe: 'tv', group: 'young', title: 'Helstrom', date: '2020-10-16', type: 'series', chrono: 485, setIn: 'Year not given', era: 'accords', why: 'Not needed for the MCU.' },
 ];

@@ -1,0 +1,107 @@
+/* MCU Connections page and the lane charts (X-Men timeline, Spider-Man flowchart). */
+.wrap.wide { max-width: 1180px; }
+
+/* ── Shared watched toggle ── */
+.watch-btn {
+    width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; cursor: pointer; display: grid; place-items: center;
+    background: rgba(var(--ink),0.03); border: 1px solid var(--border); color: var(--muted);
+    transition: color .2s, background .2s, border-color .2s;
+}
+.watch-btn:hover:not(:disabled) { color: var(--text); border-color: var(--border-2); }
+.watch-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.watch-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.watch-btn[aria-pressed="true"] { color: var(--green); background: var(--green-dim); border-color: rgba(var(--green-rgb),0.45); }
+
+/* ── MCU Connections ── */
+.links-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 16px; }
+.links-filter .chip { border-radius: 99px; }
+.links-filter .chip[aria-pressed="true"] { color: var(--heading); border-color: var(--u, var(--gold)); background: color-mix(in srgb, var(--u, var(--gold)) 15%, transparent); }
+.links-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.sum-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.sum-card strong { font-size: 26px; line-height: 1.1; color: var(--heading); font-variant-numeric: tabular-nums; }
+.sum-card span { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--text-2); }
+.sum-card.key strong { color: var(--gold); }
+.sum-card.link strong { color: var(--c-special); }
+.links-section { margin-top: 30px; }
+.links-h { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; color: var(--heading); letter-spacing: 0.02em; }
+.links-lead { color: var(--text-2); font-size: 13.5px; margin: 4px 0 14px; max-width: 680px; }
+.link-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+.link-card.skip { border-left: 3px solid var(--u); }
+.link-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: linear-gradient(90deg, var(--gold-dim), transparent 70%); border-bottom: 1px solid var(--border); }
+.link-card.skip .link-head { background: linear-gradient(90deg, color-mix(in srgb, var(--u) 12%, transparent), transparent 70%); }
+.link-target { flex: 1; min-width: 0; }
+.link-kicker { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.link-card.skip .link-kicker { color: var(--text-2); }
+.link-target h3 { font-size: 17px; font-weight: 600; color: var(--heading); line-height: 1.3; }
+.link-head.is-watched h3 { color: var(--text-2); }
+.link-page { font-size: 12.5px; color: var(--gold); text-decoration: none; white-space: nowrap; }
+.link-page:hover { text-decoration: underline; }
+.link-list { list-style: none; }
+.link-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.link-item:first-child { border-top: 0; }
+.link-main { flex: 1; min-width: 0; }
+.link-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.link-title { font-size: 14.5px; font-weight: 500; color: var(--text); }
+.link-year { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.link-why { font-size: 12.5px; color: var(--text-2); margin-top: 3px; }
+.link-item.is-watched .link-title { text-decoration: line-through; text-decoration-color: rgba(var(--ink),0.35); color: var(--text-2); }
+@media (max-width: 560px) {
+    .links-summary { grid-template-columns: 1fr; }
+    .sum-card { flex-direction: row; align-items: baseline; gap: 10px; }
+}
+
+/* ── Lane charts ── */
+.chart-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 4px 0 12px; font-size: 12px; color: var(--text-2); }
+.lg-item { display: inline-flex; align-items: center; gap: 7px; }
+.lg-item svg { width: 34px; height: 10px; overflow: visible; }
+.chart-progress { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 18px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.cp-bar { width: 160px; height: 5px; border-radius: 99px; background: rgba(var(--ink),0.08); overflow: hidden; }
+.cp-bar i { display: block; height: 100%; background: var(--green); border-radius: 99px; transition: width .4s; }
+
+.chart-scroll { overflow-x: auto; margin: 0 -20px; padding: 0 20px 10px; -webkit-overflow-scrolling: touch; }
+.chart-grid {
+    position: relative; display: grid; min-width: calc(96px + var(--lanes) * 196px);
+    grid-template-columns: 96px repeat(var(--lanes), minmax(180px, 1fr)); column-gap: 16px; row-gap: 22px;
+}
+.lane-bg { border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--u) 10%, transparent), color-mix(in srgb, var(--u) 3%, transparent)); border: 1px solid color-mix(in srgb, var(--u) 16%, transparent); margin: -8px -8px -12px; }
+.lane-head { position: relative; text-align: center; padding: 6px 4px 4px; z-index: 2; }
+.lane-head b { display: block; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--u); }
+.lane-head small { display: block; font-size: 11px; color: var(--muted); }
+.row-label { grid-column: 1; align-self: center; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; line-height: 1.3; padding-right: 2px; }
+.chart-cell { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: stretch; align-self: center; }
+.cnode {
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; border-radius: 11px;
+    background: var(--card); border: 1px solid color-mix(in srgb, var(--u) 40%, var(--border)); box-shadow: var(--shadow);
+    border-left: 3px solid var(--u); transition: transform .15s, border-color .2s, opacity .2s;
+}
+.cnode:hover { transform: translateY(-1px); border-color: var(--u); }
+.cnode.key { box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.35), 0 0 18px rgba(var(--gold-rgb),0.16); }
+.cnode.upcoming { border-style: dashed; border-left-style: solid; }
+.cnode.is-watched { opacity: 0.6; }
+.cnode.is-watched b { text-decoration: line-through; text-decoration-color: rgba(var(--ink),0.35); }
+.cnode-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cnode-text b { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.cnode-text small { font-size: 10.5px; color: var(--muted); letter-spacing: 0.04em; }
+.cnode-sub { font-size: 11.5px; color: var(--text-2); line-height: 1.35; margin-top: 2px; }
+.cnode .watch-btn { width: 28px; height: 28px; }
+
+.chart-edges { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; overflow: visible; }
+.edge { fill: none; stroke-width: 2; stroke-linecap: round; }
+.edge.story { stroke: var(--u, rgba(var(--ink),0.35)); opacity: 0.6; }
+.edge.cross { stroke: var(--gold); stroke-width: 2.6; opacity: 0.95; }
+.edge.cameo { stroke: var(--text-2); stroke-dasharray: 2 5; opacity: 0.8; }
+.edge.jump  { stroke: var(--red-2); stroke-dasharray: 7 5; opacity: 0.9; }
+.chart-legend .edge.story { stroke: var(--text-2); }
+.arrow { stroke: none; }
+.arrow.story { fill: rgba(var(--ink),0.45); }
+.arrow.cross { fill: var(--gold); }
+.arrow.cameo { fill: var(--text-2); }
+.arrow.jump  { fill: var(--red-2); }
+.chart-notes { max-width: 760px; margin: 22px auto 0; display: grid; gap: 6px; }
+.chart-notes p { font-size: 12.5px; color: var(--text-2); padding-left: 14px; position: relative; }
+.chart-notes p::before { content: ''; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+@media (max-width: 640px) {
+    .chart-grid { grid-template-columns: 70px repeat(var(--lanes), minmax(170px, 1fr)); min-width: calc(70px + var(--lanes) * 182px); column-gap: 12px; }
+    .row-label { font-size: 11px; }
+    .chart-scroll { margin: 0 -12px; padding: 0 12px 10px; }
+}
