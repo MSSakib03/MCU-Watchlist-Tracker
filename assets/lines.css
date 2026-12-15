@@ -32,8 +32,10 @@
     transition: color .2s, background .2s, border-color .2s;
 }
 .lm-chip i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--c, var(--gold)); }
+.lm-chip.multi i { width: 11px; height: 11px; border: 3px double var(--c, var(--gold)); }
 .lm-chip[aria-pressed="true"] { color: var(--text); border-color: color-mix(in srgb, var(--c, var(--gold)) 55%, transparent); background: color-mix(in srgb, var(--c, var(--gold)) 12%, var(--surface)); }
 .lm-chip[aria-pressed="true"] i { background: var(--c, var(--gold)); }
+.lm-chip.multi[aria-pressed="true"] i { background: radial-gradient(circle, var(--c, var(--gold)) 0 1.5px, transparent 2px); }
 .lm-chip:disabled { cursor: default; opacity: 1; }
 .lm-chip.preset { border-style: dashed; }
 .lm-chip.preset:hover { color: var(--text); border-color: var(--border-2); }
@@ -51,6 +53,7 @@
     transition: background .2s, border-color .2s, color .2s;
 }
 .lm-lg i { width: 16px; height: 4px; border-radius: 4px; background: var(--c); }
+.lm-lg.multi i { height: 6px; border-radius: 3px; background: linear-gradient(var(--c) 0 33%, transparent 33% 67%, var(--c) 67%); }
 .lm-lg small { font-size: 11px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .lm-lg:hover { color: var(--text); border-color: var(--border-2); }
 .lm-lg.on { color: var(--text); background: color-mix(in srgb, var(--c) 14%, transparent); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
@@ -64,6 +67,7 @@
         radial-gradient(900px 400px at 90% 100%, rgba(var(--a2-rgb), 0.05), transparent 70%),
         var(--bg-2);
     cursor: grab;
+    --lm-bg: var(--bg-2);
 }
 .lm-scroll.grab { cursor: grabbing; user-select: none; }
 .is-v .lm-scroll { overflow: visible; cursor: default; }
@@ -86,6 +90,9 @@
 .lm-line.quiet { opacity: .42; stroke-dasharray: 10 7; }
 .lm-line.quiet.lit, .lm-line.quiet.focus { opacity: .8; }
 .lm-line.tail { opacity: .35; stroke-dasharray: 2 7; }
+.lm-rail { fill: none; stroke: var(--lm-bg, var(--bg)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: opacity .25s; }
+.lm-rail.main { stroke-width: 2.4; }
+.is-v .lm-rail { stroke-width: 1.2; }
 .lm-cap { fill: var(--bg-2); stroke-width: 3; }
 .lm-end { stroke-width: 4; stroke-linecap: round; fill: none; }
 .lm-note { font-size: 10.5px; font-style: italic; fill: var(--muted); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; stroke-linejoin: round; }
@@ -147,7 +154,7 @@
 
 /* Lighting up one line, or what a stop connects to */
 .dim { opacity: .14 !important; }
-.lm-svg.hl .lm-line:not(.lit), .lm-svg.hl .lm-ev:not(.lit), .lm-svg.hl .lm-st:not(.lit), .lm-svg.hl .lm-label:not(.lit) { opacity: .22; }
+.lm-svg.hl .lm-line:not(.lit), .lm-svg.hl .lm-rail:not(.lit), .lm-svg.hl .lm-ev:not(.lit), .lm-svg.hl .lm-st:not(.lit), .lm-svg.hl .lm-label:not(.lit) { opacity: .22; }
 .lm-svg.hl .lm-ev.lit { opacity: 1; stroke-width: 3.2; }
 .lm-svg.hl .lm-row:not(.lit) { opacity: .45; }
 
@@ -157,6 +164,7 @@
 .lm-key svg { width: 30px; height: 10px; overflow: visible; }
 .lm-key path { fill: none; stroke-linecap: round; }
 .lm-key .k-line { stroke: var(--gold); stroke-width: 4; }
+.lm-key .k-rail { stroke: var(--bg); stroke-width: 1.4; }
 .lm-key .k-cross { stroke: var(--text-2); stroke-width: 2.2; }
 .lm-key .k-nod { stroke: var(--text-2); stroke-width: 2.2; stroke-dasharray: 1 5; }
 .lm-key .k-jump { stroke: var(--text-2); stroke-width: 1.8; stroke-dasharray: 6 4; }

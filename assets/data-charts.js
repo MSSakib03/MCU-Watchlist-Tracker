@@ -311,6 +311,8 @@ window.MCU_CHARTS = {
  *     src    which titles belong to it: 'universe:group', or 'mcu:alt' for MCU titles set
  *            outside the main timeline (era 'alt')
  *     short, mini  the name and the small second line inside its circle (mini defaults to earth)
+ *     multi  true for a group of several worlds (an anthology, a set of unrelated films), not
+ *            one universe: it is drawn as a cluster and marked as a group everywhere
  *     kind   how it meets the MCU: 'crossover' (characters cross over), 'nod' (cameos,
  *            footage or a shared setting), 'branch' (a branch of the MCU's own multiverse)
  *            or 'apart' (no link)
@@ -354,26 +356,26 @@ window.MCU_MULTIVERSE = {
               ['m19_nwh', 'Eddie is sent home and leaves a bit of the symbiote behind.'],
               ['sp_morbius', 'The end scene drops the MCU’s Vulture into Morbius’s world.']
           ] },
-        { key: 'verse', name: 'The Spider-Verse', short: 'Spider-Verse', earth: 'Earth-1610 & more', color: 'var(--hue-pink)', page: 'spider-man.html',
+        { key: 'verse', multi: true, name: 'The Spider-Verse', short: 'Spider-Verse', earth: 'Earth-1610 & more', color: 'var(--hue-pink)', page: 'spider-man.html',
           src: ['spider:verse'], kind: 'nod',
           about: 'The animated Spider-Verse films with Miles Morales and Gwen Stacy.',
           meets: [['sp_verse2', 'A live-action Prowler turns up: Donald Glover, Aaron Davis in Homecoming.']] },
-        { key: 'cartoons', name: 'Animated series', short: 'Cartoons', earth: 'Many Earths', color: 'var(--hue-amber)', page: 'spider-man.html',
+        { key: 'cartoons', multi: true, name: 'Animated series', short: 'Cartoons', earth: 'Many Earths', color: 'var(--hue-amber)', page: 'spider-man.html',
           src: ['xmen:animated', 'spider:toons'], kind: 'apart',
           about: 'X-Men: The Animated Series, X-Men ’97 and the Spider-Man cartoons from 1967 on. Each is its own world.',
           meets: [] },
-        { key: 'legacy', name: 'Classic Marvel films', short: 'Classic', earth: 'Many Earths', color: 'var(--hue-green)', page: 'classic-marvel.html',
+        { key: 'legacy', multi: true, name: 'Classic Marvel films', short: 'Classic', earth: 'Many Earths', color: 'var(--hue-green)', page: 'classic-marvel.html',
           src: ['legacy:ff', 'legacy:blade', 'legacy:dd', 'legacy:more'], kind: 'crossover',
           about: 'Fantastic Four, Blade, Daredevil, Elektra, Hulk, the Punisher and Ghost Rider, before the MCU.',
           meets: [['m23_dw', 'In the Void, Blade, Elektra and Johnny Storm return, played by Wesley Snipes, Jennifer Garner and Chris Evans.']] },
-        { key: 'tv', name: 'Marvel Television', short: 'Marvel TV', earth: 'Close to the MCU', mini: 'ABC & more',  color: 'var(--u-tv)', page: 'marvel-tv.html',
+        { key: 'tv', multi: true, name: 'Marvel Television', short: 'Marvel TV', earth: 'Close to the MCU', mini: 'ABC & more',  color: 'var(--u-tv)', page: 'marvel-tv.html',
           src: ['tv:abc', 'tv:young'], kind: 'nod',
           about: 'Agents of S.H.I.E.L.D., Agent Carter and the Hulu and Freeform shows. They began in the MCU’s world, but Marvel no longer counts them.',
           meets: [
               ['o_thor2', 'Agents of S.H.I.E.L.D. cleans up after the battle in London.'],
               ['m5', 'Agents of S.H.I.E.L.D. lives through the fall of S.H.I.E.L.D. from this film.']
           ] },
-        { key: 'alt', name: 'What If & other worlds', short: 'What If', earth: 'MCU branches', mini: 'Branches',  color: 'var(--hue-cyan)', page: 'chronological.html',
+        { key: 'alt', multi: true, name: 'What If & other worlds', short: 'What If', earth: 'MCU branches', mini: 'Branches',  color: 'var(--hue-cyan)', page: 'chronological.html',
           src: ['mcu:alt'], kind: 'branch',
           about: 'What If...?, Marvel Zombies and Your Friendly Neighborhood Spider-Man: Marvel Studios shows set in other branches of the MCU’s own multiverse.',
           meets: [

@@ -1,130 +1,132 @@
 /* Shared by every page: design tokens, site header/nav, footer.
  *
- * Each theme has its own palette, tuned for its background:
- *   Dark  "Night":  deep blue-black surfaces, a warm gold accent and bright, clear hues.
- *   Light "Paper":  cool white surfaces, a Marvel-crimson accent and deep, saturated hues.
- * The hues are picked in OKLCH so they read as equally strong next to each other: in the
- * dark theme light enough to stand out on the background, in the light theme dark enough
- * to read as text on white. Fourteen hues give every line on the line maps its own colour.
- * --gold is the accent in both (gold at night, crimson by day); --a2 is the second accent.
- * Hues (--hue-*) feed the type colours, the universe colours, chart lanes and the phase
- * colours, which follow the Infinity Stones: Phase 1 Space (blue), 2 Mind (yellow),
+ * One accent for the whole site, Marvel red, in both themes, with warm gold as the second
+ * accent for highlights. Surfaces are near-neutral with a faint cool tint, so the colours
+ * of the data (phases, universes, the lines on the maps) carry the colour, not the chrome.
+ *   Dark  "Night": near-black, lit from above by a faint red and blue glow.
+ *   Light "Paper": soft white with white cards.
+ * The fourteen hues are picked in OKLCH at one lightness per theme, so none shouts louder
+ * than another: light enough to stand out at night, dark enough to read as text by day.
+ * --gold is the accent (the name is older than the colour); --a2 is the second accent.
+ * Phase colours follow the Infinity Stones: Phase 1 Space (blue), 2 Mind (yellow),
  * 3 Reality (red), 4 Power (purple), 5 Time (green), 6 Soul (orange), 7 and later teal.
  */
 :root {
     color-scheme: dark;
-    --bg:        #07080f;
-    --bg-rgb:    7,8,15;
-    --bg-2:      #0b0d17;
-    --surface:   #11131f;
-    --card:      #141726;
-    --card-hov:  #1a1e31;
-    --panel:     #171b2b;
+    --bg:        #09090d;
+    --bg-rgb:    9,9,13;
+    --bg-2:      #0d0d13;
+    --surface:   #121219;
+    --card:      #15161e;
+    --card-hov:  #1b1c26;
+    --panel:     #191a23;
     --ink:       255,255,255;   /* overlays and hairlines are rgba(var(--ink), a) */
-    --border:    rgba(255,255,255,0.07);
+    --border:    rgba(255,255,255,0.075);
     --border-2:  rgba(255,255,255,0.13);
     --heading:   #ffffff;
-    --glass:     rgba(7,8,15,0.80);
-    --gold:      #f2af48;
-    --gold-rgb:  242,175,72;
-    --a2-rgb:    255,107,107;
-    --gold-2:    #fad18a;
-    --gold-deep: #b47825;
-    --gold-dim:  rgba(242,175,72,0.13);
-    --gold-glo:  rgba(242,175,72,0.30);
-    --on-gold:   #1a1305;
-    --a2:        #ff6b6b;
-    --a2-deep:   #b3202b;
-    --red:       #ef4450;
-    --red-rgb:   239,68,80;
-    --red-2:     #ff7a73;
-    --soon:      #ff8a73;
-    --soon-rgb:  255,138,115;
-    --danger:    #ff7a73;
-    --green:     #44d083;
-    --green-rgb: 68,208,131;
-    --green-dim: rgba(68,208,131,0.13);
-    --text:      #e6e7f2;
-    --text-2:    #a6a9c0;
-    --muted:     #6e7290;
-    --radius:    12px;
-    --shadow:    0 10px 30px rgba(0,0,0,0.5);
-    --glow-1:    rgba(242,175,72,0.08);
-    --glow-2:    rgba(104,160,254,0.08);
-    --glow-3:    rgba(231,110,223,0.05);
+    --glass:     rgba(9,9,13,0.78);
+    --gold:      #f8505a;
+    --gold-rgb:  248,80,90;
+    --gold-2:    #ff8e8f;
+    --gold-deep: #b32130;
+    --gold-dim:  rgba(248,80,90,0.12);
+    --gold-glo:  rgba(248,80,90,0.30);
+    --on-gold:   #ffffff;
+    --a2:        #f0ba59;
+    --a2-rgb:    240,186,89;
+    --a2-deep:   #a8771f;
+    --red:       #f8505a;
+    --red-rgb:   248,80,90;
+    --red-2:     #ff8e8f;
+    --soon:      #fc9252;
+    --soon-rgb:  252,146,82;
+    --danger:    #ff7a7a;
+    --green:     #56d38e;
+    --green-rgb: 86,211,142;
+    --green-dim: rgba(86,211,142,0.12);
+    --text:      #eaebf1;
+    --text-2:    #a8aab6;
+    --muted:     #74757f;
+    --radius:    14px;
+    --shadow:    0 12px 32px rgba(0,0,0,0.5);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+    --glow-1:    rgba(248,80,90,0.075);
+    --glow-2:    rgba(112,160,248,0.065);
+    --glow-3:    rgba(187,144,239,0.05);
 
-    --hue-red:     #ff645f;
-    --hue-orange:  #ff9044;
-    --hue-amber:   #feb43a;
-    --hue-yellow:  #f4d846;
-    --hue-lime:    #ade25f;
-    --hue-green:   #52d982;
-    --hue-teal:    #44dcc4;
-    --hue-cyan:    #49d2ea;
-    --hue-sky:     #55bcfa;
-    --hue-blue:    #68a0fe;
-    --hue-indigo:  #8a8dfb;
-    --hue-violet:  #b88efc;
-    --hue-magenta: #e76edf;
-    --hue-pink:    #fa7fb3;
-    --hue-slate:   #a4aec2;
+    --hue-red:     #fa6865;
+    --hue-orange:  #fc9252;
+    --hue-amber:   #f8b74f;
+    --hue-yellow:  #edd963;
+    --hue-lime:    #ade173;
+    --hue-green:   #56d38e;
+    --hue-teal:    #50d7c3;
+    --hue-cyan:    #56cde3;
+    --hue-sky:     #5fbcf4;
+    --hue-blue:    #70a0f8;
+    --hue-indigo:  #8e8df5;
+    --hue-violet:  #bb90ef;
+    --hue-magenta: #e67ad3;
+    --hue-pink:    #f789b1;
+    --hue-slate:   #a3abbb;
 }
 :root[data-theme="light"] {
     color-scheme: light;
-    --bg:        #f4f5f9;
-    --bg-rgb:    244,245,249;
-    --bg-2:      #eceef4;
+    --bg:        #f6f6f9;
+    --bg-rgb:    246,246,249;
+    --bg-2:      #eeeff4;
     --surface:   #ffffff;
     --card:      #ffffff;
-    --card-hov:  #f8f9fc;
+    --card-hov:  #fafafc;
     --panel:     #ffffff;
-    --ink:       17,21,38;
-    --border:    rgba(17,21,38,0.10);
-    --border-2:  rgba(17,21,38,0.17);
-    --heading:   #0f1322;
-    --glass:     rgba(244,245,249,0.86);
-    --gold:      #c8102e;
-    --gold-rgb:  200,16,46;
-    --a2-rgb:    59,107,224;
-    --gold-2:    #a50d26;
-    --gold-deep: #8f0b21;
-    --gold-dim:  rgba(200,16,46,0.08);
-    --gold-glo:  rgba(200,16,46,0.16);
+    --ink:       20,20,32;
+    --border:    rgba(20,20,32,0.09);
+    --border-2:  rgba(20,20,32,0.16);
+    --heading:   #0d0e1a;
+    --glass:     rgba(246,246,249,0.84);
+    --gold:      #c9212e;
+    --gold-rgb:  201,33,46;
+    --gold-2:    #a91322;
+    --gold-deep: #90101c;
+    --gold-dim:  rgba(201,33,46,0.075);
+    --gold-glo:  rgba(201,33,46,0.16);
     --on-gold:   #ffffff;
-    --a2:        #3b6be0;
-    --a2-deep:   #1d3a91;
-    --red:       #c8102e;
-    --red-rgb:   200,16,46;
-    --red-2:     #b00f29;
-    --soon:      #b4530a;
-    --soon-rgb:  180,83,10;
-    --danger:    #c8102e;
-    --green:     #13804a;
-    --green-rgb: 19,128,74;
-    --green-dim: rgba(19,128,74,0.10);
-    --text:      #1b1f2e;
-    --text-2:    #4e5468;
-    --muted:     #7a8095;
-    --shadow:    0 10px 28px rgba(17,21,38,0.10);
-    --glow-1:    rgba(200,16,46,0.05);
-    --glow-2:    rgba(30,89,205,0.06);
-    --glow-3:    rgba(163,43,158,0.035);
+    --a2:        #b17000;
+    --a2-rgb:    177,112,0;
+    --a2-deep:   #7d4f00;
+    --red:       #c9212e;
+    --red-rgb:   201,33,46;
+    --red-2:     #a91322;
+    --soon:      #bd5401;
+    --soon-rgb:  189,84,1;
+    --danger:    #c9212e;
+    --green:     #048149;
+    --green-rgb: 4,129,73;
+    --green-dim: rgba(4,129,73,0.09);
+    --text:      #191a24;
+    --text-2:    #525463;
+    --muted:     #7d7f8c;
+    --shadow:    0 10px 28px rgba(20,20,32,0.09);
+    --shadow-sm: 0 1px 2px rgba(20,20,32,0.06);
+    --glow-1:    rgba(201,33,46,0.045);
+    --glow-2:    rgba(41,86,196,0.05);
+    --glow-3:    rgba(118,57,183,0.03);
 
-    --hue-red:     #c9222b;
-    --hue-orange:  #c05708;
-    --hue-amber:   #aa6c06;
-    --hue-yellow:  #90790f;
-    --hue-lime:    #5c8311;
-    --hue-green:   #108846;
-    --hue-teal:    #007d70;
-    --hue-cyan:    #10798c;
-    --hue-sky:     #0479b2;
-    --hue-blue:    #1e59cd;
-    --hue-indigo:  #4f42c9;
-    --hue-violet:  #773ac1;
-    --hue-magenta: #a32b9e;
-    --hue-pink:    #bf2f77;
-    --hue-slate:   #5a6475;
+    --hue-red:     #c2272d;
+    --hue-orange:  #bd5401;
+    --hue-amber:   #a96d01;
+    --hue-yellow:  #907900;
+    --hue-lime:    #588418;
+    --hue-green:   #048149;
+    --hue-teal:    #117c72;
+    --hue-cyan:    #12788d;
+    --hue-sky:     #0b75b0;
+    --hue-blue:    #2956c4;
+    --hue-indigo:  #5140c0;
+    --hue-violet:  #7639b7;
+    --hue-magenta: #a12b92;
+    --hue-pink:    #ba316e;
+    --hue-slate:   #586072;
 }
 :root {
     /* Title types */
@@ -159,14 +161,25 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background-color: var(--bg); }
+/* Until the first frame, no transitions: the saved theme is already set in <head>, so nothing
+ * should fade from the default theme into it. */
+html.preload *, html.preload *::before, html.preload *::after { transition: none !important; }
+/* Moving between pages: the old page fades out and the new one in; the header stays put. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vt-out .16s ease both; }
+::view-transition-new(root) { animation: vt-in .24s ease both; }
+.site-header { view-transition-name: site-header; }
+::view-transition-old(site-header), ::view-transition-new(site-header) { animation: none; mix-blend-mode: normal; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
 body {
-    transition: background-color .3s, color .3s;
     font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background:
         radial-gradient(1200px 600px at 50% -200px, var(--glow-1), transparent 70%),
@@ -202,6 +215,9 @@ button { font: inherit; color: inherit; }
     max-width: 1180px; margin: 0 auto; padding: 0 20px; height: 56px;
     display: flex; align-items: center; gap: 18px;
 }
+/* On the extra-wide map pages the header spans the same width as the page, so the logo
+   and the page title start on one edge. */
+body:has(.wrap.xwide) .site-header-inner { max-width: 1560px; }
 .brand {
     display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; color: var(--heading);
 }
@@ -236,6 +252,11 @@ button { font: inherit; color: inherit; }
 .drop-link i { width: 8px; height: 8px; border-radius: 50%; background: var(--u); margin-top: 6px; flex-shrink: 0; }
 .drop-link b { display: block; font-size: 13.5px; font-weight: 600; }
 .drop-link small { display: block; font-size: 12px; color: var(--muted); line-height: 1.35; }
+/* A page that collects several worlds gets a ring of dots, not one dot. */
+.drop-link.multi i { background: none; box-shadow: 0 0 0 1.5px var(--u); width: 7px; height: 7px; margin-left: .5px; outline: 1.5px dotted var(--u); outline-offset: 2px; }
+.drop-sec { display: block; padding: 10px 10px 3px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.drop-sec:first-child { padding-top: 4px; }
+.drop-panel.wide { width: 330px; }
 
 .head-tools { display: flex; gap: 6px; flex-shrink: 0; }
 .theme-btn {
@@ -262,6 +283,7 @@ button { font: inherit; color: inherit; }
     .nav-drop-btn { pointer-events: none; margin-top: 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); padding: 6px 12px 2px; }
     .nav-drop-btn.has-current { background: none; border-color: transparent; color: var(--muted); }
     .nav-drop-btn svg { display: none; }
+    .drop-sec { padding-left: 12px; }
     .drop-panel { display: grid; position: static; transform: none; width: auto; box-shadow: none; border: 0; padding: 0; background: none; }
 }
 

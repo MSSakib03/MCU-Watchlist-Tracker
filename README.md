@@ -25,7 +25,7 @@
 ---
 
 ## 🌟 Why This Tracker?
-The Marvel Cinematic Universe is massive. Figuring out what to watch, what is optional, and what order to watch them in can be overwhelming. This project solves that with **two main lists**, the **Watchlist** (release order) and the **Timeline** (story order), where you choose exactly what to track: movies only, movies + series, the complete MCU, or other Marvel universes too. Around them sit **four pages for the related Marvel universes** (X-Men, Spider-Man, Classic Marvel and Marvel Television), a **list of which of those titles the MCU actually needs**, two maps of the whole multiverse (the **Multiverse Timeline** and the **Multiverse Map**), an **MCU timeline** drawn as lines, and three charts: the **MCU flowchart**, an **X-Men timeline** and a **Spider-Man flowchart**.
+The Marvel Cinematic Universe is massive. Figuring out what to watch, what is optional, and what order to watch them in can be overwhelming. This project solves that with **two main lists**, the **Watchlist** (release order) and **Story Order**, where you choose exactly what to track: movies only, movies + series, the complete MCU, or other Marvel universes too. Around them sit **four pages for the related Marvel universes** (X-Men, Spider-Man, Classic Marvel and Marvel Television), a **list of which of those titles the MCU actually needs**, two maps of the whole multiverse (the **Multiverse Timeline** and the **Multiverse Map**), an **MCU timeline** drawn as lines, and three charts: the **MCU flowchart**, an **X-Men timeline** and a **Spider-Man flowchart**.
 
 Your progress is saved in your browser's local storage and **shared across every view**: mark a title watched once and it shows as watched everywhere. No sign-ups, no servers.
 
@@ -40,7 +40,7 @@ Your progress is saved in your browser's local storage and **shared across every
 | Page | Best For... | What's on it | Live Link |
 | :--- | :--- | :--- | :--- |
 | **Watchlist** | Everyone | Release order, phase by phase. Choose what it lists under **Showing** (see below) | [🌐 Open Watchlist](https://mssakib03.github.io/MCU-Watchlist-Tracker/) |
-| **Timeline** | The Timeline Nerd | The same choice, in Marvel's official in-universe order | [🌐 Open Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/chronological.html) |
+| **Story Order** | The Timeline Nerd | The same choice, in Marvel's official in-universe order | [🌐 Open Story Order](https://mssakib03.github.io/MCU-Watchlist-Tracker/chronological.html) |
 | **Multiverse Timeline** | Seeing everything at once | Every Marvel universe as one map of lines: the MCU's Sacred Timeline in the middle, the other worlds running beside it, with their branches, crossovers and time jumps. Choose which universes to show | [🌌 Open Multiverse Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/multiverse-timeline.html) |
 | **MCU Timeline** | The Timeline Nerd, visually | The MCU in story order as one line, with Loki's branch, the other worlds and every time jump | [🧭 Open MCU Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/mcu-timeline.html) |
 | **MCU Flowchart** | The Visual Learner | One route in release order, the essential path in steps, or every live-action title in eight columns with the lines that show where each story leads | [🗺️ Open Flowchart](https://mssakib03.github.io/MCU-Watchlist-Tracker/flowchart.html) |
@@ -53,9 +53,9 @@ Your progress is saved in your browser's local storage and **shared across every
 | **X-Men Timeline** | Untangling the timelines | Every Fox X-Men film by in-universe year, split by *Days of Future Past*, and where they cross into the MCU | [📈 Open X-Men Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/x-men-timeline.html) |
 | **Spider-Man Flowchart** | The Multiverse fan | Raimi, Amazing, MCU, Sony and Spider-Verse films side by side, with each crossover | [🕸️ Open Spider-Man Flowchart](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man-flowchart.html) |
 
-The universe pages, Connections and the two multiverse maps are under **Multiverse** in the site menu, and the MCU Timeline and the three charts under **Charts**. The old *Movies Only* and *Completionist* links still work: they open the Watchlist with that choice already made.
+The universe pages and Connections are under **Universes** in the site menu, and every map (the Multiverse Map and Multiverse Timeline, the MCU Timeline and Flowchart, the X-Men Timeline and the Spider-Man Flowchart) under **Maps**. The old *Movies Only* and *Completionist* links still work: they open the Watchlist with that choice already made.
 
-### What the Watchlist and Timeline show
+### What the Watchlist and Story Order show
 
 Both lists share one choice, made under **Showing** in the toolbar. The first time you visit, the site asks once; after that you can change it any time.
 
@@ -87,9 +87,9 @@ The list follows Marvel's official Disney+ timeline of the MCU:
 | 🌌 *What If* & other worlds | 9 titles set outside the main timeline: *What If...?*, *Your Friendly Neighborhood Spider-Man*, *Marvel Zombies* and its three announced specials (2027–2029) |
 | ✨ Specials & One-Shots | 3 specials and the 5 Marvel One-Shots |
 
-**Other worlds:** *What If...?*, *Marvel Zombies* and *Your Friendly Neighborhood Spider-Man* are Marvel Studios shows set in other universes, so they have their own part under **Showing**, and the Timeline puts them at the end under **Elsewhere · Alternate universes**, to watch any time.
+**Other worlds:** *What If...?*, *Marvel Zombies* and *Your Friendly Neighborhood Spider-Man* are Marvel Studios shows set in other universes, so they have their own part under **Showing**, and Story Order puts them at the end under **Elsewhere · Alternate universes**, to watch any time.
 
-**The Defenders Saga** counts as MCU here, as on Marvel's Disney+ timeline. It is part of *Complete MCU*, it sits in its story years on the Timeline, and it leads into *Daredevil: Born Again* on the flowchart.
+**The Defenders Saga** counts as MCU here, as on Marvel's Disney+ timeline. It is part of *Complete MCU*, it sits in its story years in Story Order, and it leads into *Daredevil: Born Again* on the flowchart.
 
 **Related universes:** Marvel's official timeline leaves out Fox's *X-Men* films, Sony's *Spider-Man* and *Venom* films, the pre-MCU Marvel films (*Fantastic Four*, *Blade*, *Elektra* and more) and the older Marvel Television shows, even where a later MCU film brings their characters in. They have their own pages instead, and titles that tie straight into the MCU are marked, such as the Raimi and Webb films before *No Way Home* or the original X-Men films before *Avengers: Doomsday*, or *Fantastic Four* (2005), *Blade* and *Elektra* before the cameos in *Deadpool & Wolverine*.
 
@@ -101,7 +101,7 @@ Every related title has one of three connection levels:
 | **MCU link** | A nod, a cameo or a shared setting, but not required | *Agents of S.H.I.E.L.D.* S1–S5, *Agent Carter*, the *Venom* films, *Fantastic Four* (2005), *Blade*, *Elektra* |
 | **Safe to skip** | Nothing in the MCU depends on it | *The New Mutants*, *Madame Web*, *Kraven the Hunter*, *Agents of S.H.I.E.L.D.* S6–S7 |
 
-Add any of them to the Watchlist or Timeline under **Showing**. On the Watchlist, titles from other universes are placed by release date next to the MCU phase running at the time. On the Timeline, Marvel TV fits into the MCU eras, and the other universes follow in their own story order.
+Add any of them to the Watchlist or Story Order under **Showing**. On the Watchlist, titles from other universes are placed by release date next to the MCU phase running at the time. In Story Order, Marvel TV fits into the MCU eras, and the other universes follow in their own story order.
 
 ---
 
@@ -113,16 +113,19 @@ Add any of them to the Watchlist or Timeline under **Showing**. On the Watchlist
 * **🔗 Share link:** *Copy share link* (in the ⋯ menu) makes a short link to your watched marks. Whoever opens it sees your progress in their own Watchlist, without losing their marks, and can add yours to theirs with one tap.
 * **🌌 Multiverse Timeline:** One map of lines for every Marvel universe, like a metro map. The MCU's Sacred Timeline runs through the middle; the Netflix street-level shows, the What If branches, Marvel TV, the Spider-Man worlds, the Fox X-Men timelines and the classic films run beside it as lines of their own. Lines **branch** off (Loki, Days of Future Past), **join** (the Raimi and Webb Spider-Men in *No Way Home*, Deadpool and Logan in *Deadpool & Wolverine*), **cross over**, and **jump** back in time (the time heist in *Endgame*). Pick which universes to show, or a quick choice such as *Only the MCU* or *Crossovers*, and the map rearranges itself. Tap any stop for its details and links to where it leads, mark it watched, show only the essential titles, or switch from the sideways map to a list that reads top to bottom on a phone.
 * **🧭 MCU Timeline:** The same kind of map for the MCU in story order, from the distant past to now, coloured by era, with Loki's branch, the street-level shows, Earth-828 and every time jump.
-* **🪐 Multiverse map:** The MCU in the middle with a ring of years (2008 to 2028) and a dot for every MCU title, and every other Marvel world on orbits round it: crossovers nearest, then cameos, nods and branches, then worlds with no link. A thread runs from each world to the dates where it meets the MCU. The map turns slowly; drag to spin it, filter by kind of link, and tap a world to see what it covers, how much you've watched and each film where it meets the MCU, with watched buttons.
+* **🪐 Multiverse map:** The MCU in the middle with a ring of years (2008 to 2028) and a dot for every MCU title, and every other Marvel world on orbits round it: crossovers nearest, then cameos, nods and branches, then worlds with no link. A thread runs from each world to the dates where it meets the MCU. The worlds sit on wide ovals that fit the screen. The map turns slowly; drag to spin it, stop the spinning with one button, filter by kind of link, and tap a world to see what it covers, how much you've watched and each film where it meets the MCU, with watched buttons.
 * **▶️ Up Next:** Shows the next unwatched title in the current order that matches your search and filters, with a one-tap "Watched" button.
 * **⏳ Release countdown:** Upcoming titles show a countdown and can't be marked watched before release. The page refreshes itself after midnight, so a new release unlocks on its day.
-* **🌐 One "Showing" menu:** A compact dropdown (a bottom sheet on phones) picks what the Watchlist and Timeline list: quick picks, each part of the MCU, and any section of another universe, with the number of titles before you apply it. Marks are shared with each universe's own page.
-* **📐 Compact layout:** A one-line header with **Multiverse** and **Charts** menus (a single menu button on phones), a short page title, and one panel for progress and Up next, so the list starts near the top of the screen.
+* **🌐 One "Showing" menu:** A compact dropdown (a bottom sheet on phones) picks what the Watchlist and Story Order list: quick picks, each part of the MCU, and any section of another universe, with the number of titles before you apply it. Marks are shared with each universe's own page.
+* **📐 Compact layout:** A one-line header with **Universes** and **Maps** menus (a single menu button on phones), a short page title with a small ⓘ button for the page's note, and one panel for progress and Up next, so the list starts near the top of the screen.
+* **🫧 Groups of worlds:** Some sections are not one universe but several (the Spider-Verse, the Spider-Man and X-Men cartoons, the What If branches, Marvel TV, the classic films). They look different everywhere: a *Several worlds* pill and a dotted ring on the lists, a cluster of bubbles on the Multiverse Map, and a double line on the line maps.
+* **🎞️ Smooth pages:** The chosen theme is set before the page draws, so light mode never flashes dark, and moving between pages fades softly (in browsers that support it).
+* **🗂️ All the worlds:** Under the Multiverse Map, every world is listed by how it meets the MCU, with its progress and the films where it meets the MCU, which you can mark watched right there.
 * **🔗 MCU connections:** Each related title says whether the MCU needs it, links to it, or can skip it, and why. The Connections page groups them by the MCU title they lead into.
 * **📈 Charts:** The MCU flowchart, an X-Men timeline by in-universe year and a Spider-Man flowchart across all five Spider-Man worlds. You can mark titles watched right on each chart, and essential titles glow.
 * **🪜 Line, steps or full chart:** Each chart can also be read as a line map (the MCU flowchart as one route with its branches, the X-Men films as two timelines by story year, the Spider-Man worlds side by side), and the MCU flowchart and the X-Men timeline as a few simple steps. One switch flips between them and is remembered.
-* **🌗 Two palettes:** *Night* (deep navy with gold) and *Paper* (soft white with Marvel crimson), each tuned for its own mode rather than one set of colours shared by both. Fourteen hues, picked so they look equally strong side by side, give every line on the maps its own colour. It follows your device by default; the button in the header switches it and remembers your choice.
-* **💎 Phase colours:** Each phase has its own colour, taken from the Infinity Stones (Phase 1 Space blue, 2 Mind yellow, 3 Reality red, 4 Power purple, 5 Time green, 6 Soul orange). The same colours mark the phase headings, the Timeline rows and the flowchart.
+* **🌗 Two palettes:** *Night* (near-black with Marvel red and a warm gold) and *Paper* (soft white with deep Marvel red), each tuned for its own mode rather than one set of colours shared by both. Fourteen hues, picked so they look equally strong side by side, give every line on the maps its own colour. It follows your device by default; the button in the header switches it and remembers your choice.
+* **💎 Phase colours:** Each phase has its own colour, taken from the Infinity Stones (Phase 1 Space blue, 2 Mind yellow, 3 Reality red, 4 Power purple, 5 Time green, 6 Soul orange). The same colours mark the phase headings, the Story Order rows and the flowchart.
 * **🔎 Search & filters:** Instant search (press <kbd>/</kbd>), filters for *Essential only* and *Hide watched*.
 * **✅ Per-phase controls:** Each phase or era shows its own progress, can be collapsed, and can be marked watched in one click (only the titles your filters show, with Undo).
 * **♻️ Old progress kept:** Marks saved by the older version of the site are carried over to the new titles automatically, once.
@@ -138,7 +141,7 @@ Add any of them to the Watchlist or Timeline under **Showing**. On the Watchlist
 
 ```
 index.html            Watchlist (release order)
-chronological.html    Timeline (story order)
+chronological.html    Story Order
 movies-only.html      old link: opens the Watchlist with "Movies only"
 completionist.html    old link: opens the Watchlist with "Complete MCU"
 flowchart.html        MCU flowchart

@@ -353,6 +353,7 @@
         var keyRow = el('div', 'lm-key');
         keyRow.innerHTML =
             '<span><svg viewBox="0 0 30 10"><path d="M2 5H28" class="k-line"/></svg>A line: one universe or story</span>' +
+            (spec.lines.some(function (l) { return l.multi; }) ? '<span><svg viewBox="0 0 30 10"><path d="M2 5H28" class="k-line"/><path d="M2 5H28" class="k-rail"/></svg>A group of separate worlds</span>' : '') +
             '<span><svg viewBox="0 0 30 10"><path d="M2 8C12 8 18 2 28 2" class="k-cross"/></svg>A crossover</span>' +
             '<span><svg viewBox="0 0 30 10"><path d="M2 5H28" class="k-nod"/></svg>A cameo or nod</span>' +
             '<span><svg viewBox="0 0 30 10"><path d="M28 8C26 0 4 0 2 8" class="k-jump"/></svg>Time travel</span>' +
@@ -416,6 +417,7 @@
                     b.dataset.g = g.key;
                     var l0 = model.lines.filter(function (l) { return l.key === g.lines[0]; })[0];
                     if (l0) b.style.setProperty('--c', l0.def.color);
+                    if (l0 && l0.def.multi && g.lines.length === 1) { b.classList.add('multi'); b.title = 'A group of separate worlds'; }
                     if (g.locked) { b.disabled = true; b.title = 'Always on'; }
                     b.addEventListener('click', function () {
                         on[g.key] = !on[g.key]; saveGroups(); paintPicker(); rebuild(true);
@@ -463,8 +465,17 @@
         var vis = null, lay = null, o = null, focusLine = null, selected = null, hoverKey = null;
         var prevPts = null, anim = null;
 
+        // The width the map can use: the inside of its frame, not the page around it.
+        function innerW() {
+            var w = scroller.clientWidth;
+            if (!w) {
+                var cs = window.getComputedStyle(container);
+                w = container.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+            }
+            return w;
+        }
         function options() {
-            var w = Math.max(320, container.clientWidth || 360);
+            var w = Math.max(300, innerW() || 360);
             if (orient === 'h') {
                 // Room on the left for the names of lines that start on their own.
                 var sp0 = 34 * zoom, nameW = 0;
@@ -476,7 +487,7 @@
                 return { sp: sp0, tickGap: 16, padA: Math.max(150, Math.ceil(nameW + sp0 * 0.9 + 30)), endA: 150, laneGap: 46, padB: 150, padB2: 150, pack: false };
             }
             var lanes = w < 420 ? 15 : w < 640 ? 18 : 22;
-            return { sp: 40, tickGap: 34, padA: 26, endA: 50, laneGap: lanes, padB: 20, padB2: 20, pack: true, width: w };
+            return { sp: 40, tickGap: 34, padA: 66, endA: 50, laneGap: lanes, padB: 20, padB2: 20, pack: true, width: w };
         }
 
         function rebuild(animate, resetScroll) {
@@ -620,7 +631,7 @@
         function paint(pts, fade) {
             var H = orient === 'h';
             var P = H ? function (a, b) { return [a, b]; } : function (a, b) { return [b + 46, a]; };
-            var W = H ? lay.lenA : (o.width || container.clientWidth);
+            var W = H ? lay.lenA : (o.width || innerW());
             var Ht = H ? lay.lenB : lay.lenA;
             svg.setAttribute('width', String(Math.ceil(W)));
             svg.setAttribute('height', String(Math.ceil(Ht)));
@@ -636,7 +647,7 @@
             lay.ticks.forEach(function (t, i) {
                 if (H) {
                     out.push('<path class="lm-grid" d="M' + f1(t.a) + ' 22V' + f1(lay.lenB - 8) + '"/>');
-                    var room = t.end - t.a + o.tickGap;
+                    var room = t.end - t.a + o.tickGap - 8;
                     var lab = fit(t.label, Math.max(0, room - 9), '600 11px "DM Sans", system-ui');
                     if (lab !== t.label && /^\d+$/.test(t.label)) lab = '';
                     if (lab) out.push('<text class="lm-tick" x="' + f1(t.a + 5) + '" y="16">' + esc(lab) + '</text>');
@@ -662,6 +673,7 @@
             out.push('<g class="lm-lines">');
             vis.lines.forEach(function (v) {
                 var ps = v.stops.map(function (s) { return pts[s.key]; });
+                var from = out.length;
                 var cls = 'lm-line' + (v.side === 0 ? ' main' : '') + (focusLine && focusLine !== v.key ? ' dim' : '');
                 var attr = ' data-line="' + v.key + '"';
                 // Start: a fork off another line, or a cap where the line begins on its own.
@@ -736,6 +748,17 @@
                             out.push('<text class="lm-name-inline' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + v.def.color + '">' + esc(v.def.short || v.def.name) + '</text>');
                         }
                     }
+                }
+                // A line that gathers several worlds is drawn as a double line: a thin
+                // groove in the page colour runs down the middle of every solid stretch.
+                if (v.def.multi) {
+                    var rails = [];
+                    for (var r = from; r < out.length; r++) {
+                        var p = out[r];
+                        if (p.indexOf('<path class="lm-line') !== 0 || /\b(soon|gap|quiet|tail)\b/.test(p.slice(0, p.indexOf('"', 13)))) continue;
+                        rails.push(p.replace('<path class="lm-line', '<path class="lm-rail').replace(/style="stroke:[^"]*"/, ''));
+                    }
+                    out.push.apply(out, rails);
                 }
             });
             out.push('</g>');
@@ -890,11 +913,11 @@
             vis.lines.forEach(function (v) {
                 var rel = v.stops.filter(function (s) { return released(s.t); });
                 var w = rel.filter(function (s) { return watched(s.id); }).length;
-                var b = el('button', 'lm-lg' + (focusLine === v.key ? ' on' : ''), '<i></i><span>' + esc(v.def.short || v.def.name) + '</span><small>' + w + '/' + rel.length + '</small>');
+                var b = el('button', 'lm-lg' + (focusLine === v.key ? ' on' : '') + (v.def.multi ? ' multi' : ''), '<i></i><span>' + esc(v.def.short || v.def.name) + '</span><small>' + w + '/' + rel.length + '</small>');
                 b.type = 'button';
                 b.style.setProperty('--c', v.def.color);
                 b.setAttribute('aria-pressed', String(focusLine === v.key));
-                b.title = v.def.name;
+                b.title = v.def.name + (v.def.multi ? ' (a group of separate worlds)' : '');
                 b.addEventListener('click', function () { setFocus(focusLine === v.key ? null : v.key); });
                 legend.appendChild(b);
             });
@@ -970,10 +993,10 @@
             });
             vis.lines.forEach(function (v) {
                 if ((v.merge && v.merge.to.key === k) || (v.fork && v.fork.from.key === k)) {
-                    svg.querySelectorAll('.lm-line[data-line="' + v.key + '"]').forEach(function (n) { n.classList.add('lit'); });
+                    svg.querySelectorAll('.lm-line[data-line="' + v.key + '"],.lm-rail[data-line="' + v.key + '"]').forEach(function (n) { n.classList.add('lit'); });
                 }
             });
-            svg.querySelectorAll('.lm-line[data-line="' + lineK + '"]').forEach(function (n) { n.classList.add('lit'); });
+            svg.querySelectorAll('.lm-line[data-line="' + lineK + '"],.lm-rail[data-line="' + lineK + '"]').forEach(function (n) { n.classList.add('lit'); });
             Object.keys(keys).forEach(function (kk) {
                 svg.querySelectorAll('[data-k="' + cssEsc(kk) + '"]').forEach(function (n) { n.classList.add('lit'); });
             });

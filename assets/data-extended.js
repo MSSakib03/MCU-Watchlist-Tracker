@@ -4,6 +4,8 @@
  * Same fields as data.js, plus:
  *   universe  xmen | spider | legacy | tv  (see MCU_UNIVERSES; MCU titles have no universe field)
  *   group     Section on that universe's own page (see MCU_UNIVERSES[...].groups)
+ *             A universe or group with `multi` is a collection of several worlds, not one
+ *             world; the group's `multi` says how, and the site marks it as a group.
  *   chrono    Story order. For a universe with sharedTimeline (Marvel TV) it uses the same
  *             scale as data.js and slots into the MCU eras; otherwise it only orders the
  *             titles inside their own section.
@@ -26,23 +28,23 @@ window.MCU_UNIVERSES = {
     mcu:    { label: 'MCU', page: 'index.html?show=complete', color: 'var(--u-mcu)' },
     xmen:   { label: 'X-Men', page: 'x-men.html', color: 'var(--u-xmen)', groups: [
         { key: 'fox',      label: 'Fox films',     title: "Fox's X-Men Films (2000 – 2020)" },
-        { key: 'animated', label: 'Animation', title: 'X-Men: The Animated Series & X-Men ’97' },
-        { key: 'foxtv',    label: 'Legion & Gifted',        title: 'Legion & The Gifted (2017 – 2019)' }
+        { key: 'animated', label: 'Animation', title: 'X-Men: The Animated Series & X-Men ’97', multi: 'Cartoons with worlds of their own, apart from the films' },
+        { key: 'foxtv',    label: 'Legion & Gifted',        title: 'Legion & The Gifted (2017 – 2019)', multi: 'Two shows, each in a world of its own' }
     ] },
     spider: { label: 'Spider-Man', page: 'spider-man.html', color: 'var(--u-spider)', groups: [
         { key: 'raimi',  label: 'Raimi',  title: 'Sam Raimi Trilogy (2002 – 2007)' },
         { key: 'webb',   label: 'Amazing',   title: 'The Amazing Spider-Man (2012 – 2014)' },
         { key: 'sony',   label: 'Sony',   title: "Sony's Live-Action Spider-Man Universe (2018 – 2026)" },
-        { key: 'verse',  label: 'Spider-Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)' },
-        { key: 'toons',  label: 'Animated series', title: 'Spider-Man Animated Series (1967 – 2021)' }
+        { key: 'verse',  label: 'Spider-Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)', multi: 'Miles on Earth-1610, Gwen on Earth-65 and many more Earths' },
+        { key: 'toons',  label: 'Animated series', title: 'Spider-Man Animated Series (1967 – 2021)', multi: 'Every cartoon is its own world' }
     ] },
-    legacy: { label: 'Classic Marvel', page: 'classic-marvel.html', color: 'var(--u-legacy)', groups: [
-        { key: 'ff',    label: 'Fantastic Four', title: 'Fantastic Four Films (2005 – 2015)' },
+    legacy: { label: 'Classic Marvel', page: 'classic-marvel.html', color: 'var(--u-legacy)', multi: true, groups: [
+        { key: 'ff',    label: 'Fantastic Four', title: 'Fantastic Four Films (2005 – 2015)', multi: 'The 2005 – 2007 films and the 2015 film are two separate worlds' },
         { key: 'blade', label: 'Blade',          title: 'Blade Trilogy (1998 – 2004)' },
         { key: 'dd',    label: 'Daredevil & Elektra', title: 'Daredevil & Elektra (2003 – 2005)' },
-        { key: 'more',  label: 'Hulk, Punisher & Ghost Rider', title: 'Hulk, Punisher & Ghost Rider (2003 – 2012)' }
+        { key: 'more',  label: 'Hulk, Punisher & Ghost Rider', title: 'Hulk, Punisher & Ghost Rider (2003 – 2012)', multi: 'Unrelated films, each in its own world' }
     ] },
-    tv:     { label: 'Marvel TV', page: 'marvel-tv.html', color: 'var(--u-tv)', sharedTimeline: true, groups: [
+    tv:     { label: 'Marvel TV', page: 'marvel-tv.html', color: 'var(--u-tv)', sharedTimeline: true, multi: true, groups: [
         { key: 'abc',   label: 'ABC',   title: 'ABC Series (2013 – 2020)' },
         { key: 'young', label: 'Hulu & Freeform',  title: 'Hulu & Freeform Series (2017 – 2020)' }
     ] }

@@ -65,7 +65,7 @@
     /* ── Views ─────────────────────────────────────────────── */
     var VIEWS = {
         home: { name: 'Watchlist', filter: inSources, group: 'phase', order: 'release', picker: true },
-        chrono: { name: 'Timeline', filter: inSources, group: 'era', order: 'chrono', picker: true }
+        chrono: { name: 'Story Order', filter: inSources, group: 'era', order: 'chrono', picker: true }
     };
     // Pages from older versions of the site.
     VIEWS.movies = VIEWS.complete = VIEWS.home;
@@ -349,14 +349,14 @@
     }
     var BEFORE = { label: 'Pre-MCU', title: 'Before Iron Man (1992 – 2008)', saga: 'Before the MCU' };
     var SETS = {};
-    if (universeKey) (UNIVERSES[universeKey].groups || []).forEach(function (g, i) { SETS[g.key] = { label: g.label, title: g.title, order: i }; });
+    if (universeKey) (UNIVERSES[universeKey].groups || []).forEach(function (g, i) { SETS[g.key] = { label: g.label, title: g.title, order: i, multi: g.multi }; });
     // Chronological view: MCU eras first (Marvel TV slots into them), then each section of
     // another universe in its own story order, since those stories don't share a timeline.
     var ERA_KEYS = Object.keys(ERAS);
     var USECTIONS = {};
     UKEYS.forEach(function (u, ui) {
         (UNIVERSES[u].groups || []).forEach(function (g, gi) {
-            USECTIONS['u-' + u + '-' + g.key] = { label: UNIVERSES[u].label, title: g.title.replace(/ \(.*\)$/, '') + ' · story order', order: 100 + ui * 10 + gi };
+            USECTIONS['u-' + u + '-' + g.key] = { label: UNIVERSES[u].label, title: g.title.replace(/ \(.*\)$/, '') + ' · story order', order: 100 + ui * 10 + gi, multi: g.multi };
         });
     });
     function chronoKey(t) { return inMcuTimeline(t) ? t.era : 'u-' + t.universe + '-' + t.group; }
@@ -382,7 +382,7 @@
         if (!g) {
             var meta = (view.group === 'era' ? (ERAS[gk] || USECTIONS[gk]) : view.group === 'set' ? SETS[gk] : (gk === 0 ? BEFORE : PHASES[gk])) ||
                 { label: String(gk), title: '' };
-            g = groupByKey[gk] = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, order: meta.order, items: [] };
+            g = groupByKey[gk] = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, order: meta.order, multi: meta.multi, items: [] };
             groups.push(g);
         }
         g.items.push(t);
@@ -424,7 +424,11 @@
     /* ── Render shell ─────────────────────────────────────── */
     // One compact panel: two progress bars, then Up next. Upcoming titles carry their own
     // countdown badge in the list, so the panel has no separate "next release" cell.
-    var mainLabel = universeKey ? 'Needed for the MCU' : mixed ? 'Essential & needed' : 'Essential';
+    // A universe page where the MCU needs nothing (Marvel TV) counts its MCU links instead,
+    // so the first bar never reads 0 / 0.
+    var linksOnly = !!universeKey && items.length > 0 && !items.some(function (t) { return t.main; });
+    if (linksOnly) items.forEach(function (t) { t.main = !!t.link; });
+    var mainLabel = linksOnly ? 'Linked to the MCU' : universeKey ? 'Needed for the MCU' : mixed ? 'Essential & needed' : 'Essential';
     var dash = el('section', 'dash');
     dash.setAttribute('aria-label', 'Progress');
     dash.innerHTML =
@@ -432,8 +436,10 @@
             '<div class="bar" role="progressbar" aria-label="' + mainLabel + ' progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="dash-s" id="ps-main"></div><div class="dash-t" id="pt-main"></div></div>' +
         '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k a2">Everything here</span><span class="dash-v" id="pv-all"></span></div>' +
             '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill a2"></div></div><div class="dash-s" id="ps-all"></div><div class="dash-t" id="pt-all"></div></div>' +
-        '<div class="dash-cell next"><div class="ic">' + svg('play') + '</div><div class="txt"><div class="dash-k">Up next</div><button class="v" type="button" id="next-title" title="Jump to this title"></button><div class="dash-s" id="next-sub"></div></div>' +
-            '<button class="mini-btn primary" id="next-btn" type="button">' + svg('check') + '<span>Watched</span></button></div>';
+        // The head line matches the two progress cells, so all three labels sit on one line.
+        '<div class="dash-cell next"><div class="dash-head"><span class="dash-k">Up next</span><span class="dash-v" aria-hidden="true"><strong>&#8203;</strong></span></div>' +
+            '<div class="next-row"><div class="ic">' + svg('play') + '</div><div class="txt"><button class="v" type="button" id="next-title" title="Jump to this title"></button><div class="dash-s" id="next-sub"></div></div>' +
+            '<button class="mini-btn primary" id="next-btn" type="button">' + svg('check') + '<span>Watched</span></button></div></div>';
 
     var toolbar = el('div', 'toolbar');
     toolbar.setAttribute('role', 'search');
@@ -538,7 +544,11 @@
             master.appendChild(text('span', 'sp-name', U.label));
             row.appendChild(master);
             var secs = el('div', 'sp-secs');
-            (U.groups || []).forEach(function (g) { secs.appendChild(check(u + ':' + g.key, g.label, COUNT[u + ':' + g.key] || 0, g.title)); });
+            (U.groups || []).forEach(function (g) {
+                var c = check(u + ':' + g.key, g.label, COUNT[u + ':' + g.key] || 0, g.title + (g.multi ? '. Several worlds: ' + g.multi : ''));
+                if (g.multi) { c.classList.add('multi'); c.querySelector('.sp-name').insertAdjacentHTML('afterend', '<i class="sp-multi" aria-label="several worlds"></i>'); }
+                secs.appendChild(c);
+            });
             row.appendChild(secs);
             uniBox.appendChild(row);
         });
@@ -694,6 +704,13 @@
         tog.innerHTML = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true">' + ICON.chev + '</svg>';
         tog.appendChild(text('span', 'section-label', g.label));
         tog.appendChild(text('span', 'section-title', g.title));
+        // A section that collects several worlds says so, and its rule is dashed.
+        if (g.multi) {
+            sec.classList.add('multi');
+            var mp = text('span', 'multi-pill', 'Several worlds');
+            mp.title = g.multi;
+            tog.appendChild(mp);
+        }
         tog.appendChild(el('span', 'section-line'));
         var count = text('span', 'section-count', '');
         tog.appendChild(count);
