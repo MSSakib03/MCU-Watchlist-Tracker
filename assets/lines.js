@@ -998,6 +998,7 @@
         function showTip(k, evt) {
             var s = model.byKey[k];
             if (!s || !lay.pts[k]) return;
+            keepTip();
             var v = vis.byLine[s.line.key];
             tip.innerHTML = '<b>' + esc(s.label) + '</b><small><i style="background:' + v.def.color + '"></i>' + esc(v.def.short || v.def.name) + ' · ' + esc(fmt(s.t)) + '</small>';
             tip.hidden = false;
@@ -1008,30 +1009,35 @@
             tip.style.top = (y - tip.offsetHeight - 16) + 'px';
             highlight(k);
         }
-        function hideTip() { tip.hidden = true; highlight(null); }
+        function hideTip() { keepTip(); tip.hidden = true; highlight(null); }
         function highlight(k) {
             hoverKey = k;
             svg.classList.toggle('hl', !!k);
-            svg.querySelectorAll('.lit').forEach(function (n) { n.classList.remove('lit'); });
-            if (!k) return;
-            var s = model.byKey[k];
-            var keys = {}; keys[k] = true;
-            var lineK = s.line.key;
-            vis.events.forEach(function (e) {
-                if (e.from.key === k || e.to.key === k) {
-                    keys[e.from.key] = keys[e.to.key] = true;
-                    svg.querySelectorAll('.lm-ev[data-ev="' + cssEsc(e.from.key + '>' + e.to.key) + '"],.lm-stub[data-ev="' + cssEsc(e.from.key + '>' + e.to.key) + '"]').forEach(function (n) { n.classList.add('lit'); });
-                }
-            });
-            vis.lines.forEach(function (v) {
-                if ((v.merge && v.merge.to.key === k) || (v.fork && v.fork.from.key === k)) {
-                    svg.querySelectorAll('.lm-line[data-line="' + v.key + '"],.lm-rail[data-line="' + v.key + '"]').forEach(function (n) { n.classList.add('lit'); });
-                }
-            });
-            svg.querySelectorAll('.lm-line[data-line="' + lineK + '"],.lm-rail[data-line="' + lineK + '"]').forEach(function (n) { n.classList.add('lit'); });
-            Object.keys(keys).forEach(function (kk) {
-                svg.querySelectorAll('[data-k="' + cssEsc(kk) + '"]').forEach(function (n) { n.classList.add('lit'); });
-            });
+            // Works out which parts should glow, then only changes the ones that differ, so moving from
+            // one stop to the next doesn't make the browser restyle the whole map.
+            var want = [];
+            function lit(sel) { svg.querySelectorAll(sel).forEach(function (n) { want.push(n); }); }
+            if (k) {
+                var s = model.byKey[k];
+                var keys = {}; keys[k] = true;
+                var lineK = s.line.key;
+                vis.events.forEach(function (e) {
+                    if (e.from.key === k || e.to.key === k) {
+                        keys[e.from.key] = keys[e.to.key] = true;
+                        lit('.lm-ev[data-ev="' + cssEsc(e.from.key + '>' + e.to.key) + '"],.lm-stub[data-ev="' + cssEsc(e.from.key + '>' + e.to.key) + '"]');
+                    }
+                });
+                vis.lines.forEach(function (v) {
+                    if ((v.merge && v.merge.to.key === k) || (v.fork && v.fork.from.key === k)) {
+                        lit('.lm-line[data-line="' + v.key + '"],.lm-rail[data-line="' + v.key + '"]');
+                    }
+                });
+                lit('.lm-line[data-line="' + lineK + '"],.lm-rail[data-line="' + lineK + '"]');
+                Object.keys(keys).forEach(function (kk) { lit('[data-k="' + cssEsc(kk) + '"]'); });
+            }
+            var keep = new Set(want);
+            svg.querySelectorAll('.lit').forEach(function (n) { if (!keep.has(n)) n.classList.remove('lit'); });
+            want.forEach(function (n) { if (!n.classList.contains('lit')) n.classList.add('lit'); });
         }
 
         /* Details panel */
@@ -1101,12 +1107,17 @@
         });
         svg.addEventListener('pointerout', function (e) {
             var g = e.target.closest('[data-k],.lm-ev-hit,.lm-stub');
-            if (g && !(e.relatedTarget && g.contains(e.relatedTarget))) hideTip();
+            // The card is put away just before the next frame, not at once. Moving straight onto the next
+            // stop then simply swaps the card, which looks the same but saves restyling the whole map twice.
+            if (g && !(e.relatedTarget && g.contains(e.relatedTarget)) && !hidePending) hidePending = requestAnimationFrame(function () { hidePending = null; hideTip(); });
         });
+        var hidePending = null;
+        function keepTip() { if (hidePending) { cancelAnimationFrame(hidePending); hidePending = null; } }
         function showEventTip(id, pe) {
             var parts2 = id.split('>');
             var ev = vis.events.filter(function (e) { return e.from.key === parts2[0] && e.to.key === parts2[1]; })[0];
             if (!ev) return;
+            keepTip();
             tip.innerHTML = '<b data-spoil="' + esc(ev.from.id + ' ' + ev.to.id) + '">' + esc(ev.label || '') + '</b><small>' + esc(ev.from.label) + ' → ' + esc(ev.to.label) + '</small>';
             tip.hidden = false;
             var A = lay.pts[ev.from.key], B = lay.pts[ev.to.key];

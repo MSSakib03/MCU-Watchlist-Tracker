@@ -590,7 +590,7 @@
                 else { rot += d * (1 - Math.exp(-raw / 110)); busy = true; }
             } else if (Math.abs(spin) > 0.002) {
                 rot += spin * dt; spin *= Math.pow(0.94, dt / 16); busy = true;
-            } else if (moving && !hovering && !document.hidden) {
+            } else if (moving && !hovering && !document.hidden && onScreen) {
                 rot += 0.0035 * dt; busy = true;
             }
             rot = ((rot % 360) + 360) % 360;
@@ -637,6 +637,16 @@
             if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { target = rot + (e.key === 'ArrowLeft' ? -15 : 15); kick(); e.preventDefault(); }
         });
         document.addEventListener('visibilitychange', kick);
+        // While the map is scrolled out of sight, its moving parts rest, so the rest of the page scrolls
+        // smoothly. Nobody can see them then, and they carry on as soon as the map is back in view.
+        var onScreen = true;
+        if (window.IntersectionObserver) {
+            new IntersectionObserver(function (es) {
+                onScreen = es[es.length - 1].isIntersecting;
+                stage.classList.toggle('mv-rest', !onScreen);
+                if (onScreen) kick();
+            }).observe(stage);
+        }
 
         /* Hover, choose and filter */
         var selected = null;
