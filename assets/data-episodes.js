@@ -45,5 +45,13 @@ window.MCU_EPISODES = {
     tv_aos1: 22, tv_aos2: 22, tv_aos3: 22, tv_aos4: 22, tv_aos5: 22, tv_aos6: 13, tv_aos7: 13,
     tv_carter1: 8, tv_carter2: 10, tv_inhumans: 8,
     tv_run1: 10, tv_run2: 13, tv_run3: 10,
-    tv_cloak1: 10, tv_cloak2: 10, tv_helstrom: 10
+    tv_cloak1: 10, tv_cloak2: 10, tv_helstrom: 10,
+
+    /* ── Rarer titles (folded "deep" sections) ── */
+    xm_evo: [13, 17, 8, 13], xm_wxm: 26,
+    sp_tv77: [6, 8],                    // the TV film, then 13 episodes
+    sp_tv81s: 26,
+    lg_hulk77: [10, 22, 23, 18, 7],     // the weekly series, without the TV films
+    lg_bladetv: 13, lg_emh: [26, 26], lg_modok: 10, lg_hitmonkey: [10, 10],
+    tv_whih: 10, tv_teamthor: 3, tv_slingshot: 6
 };

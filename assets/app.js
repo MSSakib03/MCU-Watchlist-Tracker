@@ -26,6 +26,11 @@
     });
     function isMcu(t) { return t.universe === 'mcu'; }
     var UKEYS = Object.keys(UNIVERSES);
+    // A "deep" section holds older, rarer or tiny titles that nothing else needs (see
+    // data-extended.js). It is only shown when picked on its own, and starts folded.
+    var DEEP = {};
+    UKEYS.forEach(function (u) { (UNIVERSES[u].groups || []).forEach(function (g) { if (g.deep) DEEP[u + ':' + g.key] = true; }); });
+    TITLES.forEach(function (t) { t.deep = !!DEEP[t.universe + ':' + t.group]; });
     // A "source" is one part of the MCU (films, Disney+ series, Defenders Saga, animation,
     // One-Shots & specials) or one section of another universe, e.g. "spider:raimi".
     var MCU_PARTS = [
@@ -49,14 +54,16 @@
         if (u === 'mcu') return;
         (UNIVERSES[u].groups || []).forEach(function (g) { SOURCES.push(u + ':' + g.key); });
     });
-    function uniSources(u) { return u === 'mcu' ? MCU_ALL.slice() : (UNIVERSES[u].groups || []).map(function (g) { return u + ':' + g.key; }); }
+    // A whole universe means its usual sections; a deep one is only ever ticked on its own.
+    function uniSources(u) { return u === 'mcu' ? MCU_ALL.slice() : (UNIVERSES[u].groups || []).filter(function (g) { return !g.deep; }).map(function (g) { return u + ':' + g.key; }); }
+    var MAIN_SOURCES = SOURCES.filter(function (s) { return !DEEP[s]; });
     var PRESETS = [
         { key: 'movies', label: 'Movies only', src: ['mcu:film'], tip: 'Every MCU film, nothing else' },
         { key: 'main', label: 'Movies + Series', src: ['mcu:film', 'mcu:series'], tip: 'MCU films and live-action Disney+ series' },
         { key: 'complete', label: 'Complete MCU', src: MCU_ALL, tip: 'Everything Marvel counts in the MCU, with the Defenders Saga, animation and specials' },
         { key: 'doomsday', label: 'Doomsday prep', src: ['mcu:film', 'mcu:series', 'xmen:fox'], linked: true, tip: 'Films and series, plus the X-Men films that lead into Avengers: Doomsday' },
         { key: 'spider', label: 'Every Spider-Man', src: ['mcu:film'].concat(uniSources('spider')), tip: 'MCU films plus every other Spider-Man world' },
-        { key: 'all', label: 'Everything', src: SOURCES, tip: 'The MCU and every other universe here' }
+        { key: 'all', label: 'Everything', src: MAIN_SOURCES, tip: 'The MCU and every other universe here (the rarer titles, like old TV films and web shorts, have their own ticks below)' }
     ];
     var PRESET_BY = {};
     PRESETS.forEach(function (p) { PRESET_BY[p.key] = p; });
@@ -342,7 +349,7 @@
             savedSrc = null;
             ['complete', 'chrono'].some(function (v) {
                 var list = readJSON('mcu-ui-' + v + '-sources'), uni = readJSON('mcu-ui-' + v + '-universes');
-                if (!Array.isArray(list) && Array.isArray(uni)) list = SOURCES.filter(function (s) { return uni.indexOf(s.split(':')[0]) !== -1 || (s.indexOf('mcu:') === 0 && uni.indexOf('mcu') !== -1); });
+                if (!Array.isArray(list) && Array.isArray(uni)) list = MAIN_SOURCES.filter(function (s) { return uni.indexOf(s.split(':')[0]) !== -1 || (s.indexOf('mcu:') === 0 && uni.indexOf('mcu') !== -1); });
                 if (!Array.isArray(list)) return false;
                 if (list.indexOf('mcu') !== -1) list = list.concat(MCU_ALL);
                 if (list.indexOf('mcu:animation') !== -1) list = list.concat('mcu:worlds');
@@ -632,8 +639,9 @@
             row.appendChild(master);
             var secs = el('div', 'sp-secs');
             (U.groups || []).forEach(function (g) {
-                var c = check(u + ':' + g.key, g.label, COUNT[u + ':' + g.key] || 0, g.title + (g.multi ? '. Several worlds: ' + g.multi : ''));
+                var c = check(u + ':' + g.key, g.label, COUNT[u + ':' + g.key] || 0, g.title + (g.multi ? '. Several worlds: ' + g.multi : '') + (g.deep ? '. Rarer titles that nothing else needs; left out unless ticked here.' : ''));
                 if (g.multi) { c.classList.add('multi'); c.querySelector('.sp-name').insertAdjacentHTML('afterend', '<i class="sp-multi" aria-label="several worlds"></i>'); }
+                if (g.deep) c.classList.add('deep');
                 secs.appendChild(c);
             });
             row.appendChild(secs);
@@ -784,11 +792,16 @@
         var sec = el('section', 'section');
         sec.dataset.group = g.key;
         sec.style.setProperty('--pc', groupColor(g.key));
-        if (collapsed[g.key]) sec.classList.add('collapsed');
+        // On a universe page a deep section starts folded until it is opened once (then its
+        // state is saved as false). Elsewhere it only shows when picked, so it opens as usual.
+        g.deep = !!universeKey && !!DEEP[universeKey + ':' + g.key];
+        var shut = Object.prototype.hasOwnProperty.call(collapsed, g.key) ? !!collapsed[g.key] : g.deep;
+        if (shut) sec.classList.add('collapsed');
+        if (g.deep) sec.classList.add('deep');
         var head = el('div', 'section-head');
         var tog = el('button', 'section-toggle');
         tog.type = 'button';
-        tog.setAttribute('aria-expanded', String(!collapsed[g.key]));
+        tog.setAttribute('aria-expanded', String(!shut));
         tog.innerHTML = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true">' + ICON.chev + '</svg>';
         tog.appendChild(text('span', 'section-label', g.label));
         tog.appendChild(text('span', 'section-title', g.title));
@@ -798,6 +811,11 @@
             var mp = text('span', 'multi-pill', 'Several worlds');
             mp.title = g.multi;
             tog.appendChild(mp);
+        }
+        if (g.deep) {
+            var dp = text('span', 'multi-pill deep-pill', 'Rarer');
+            dp.title = 'Older, rarer or very short titles that nothing else needs. Not counted in this page’s progress.';
+            tog.appendChild(dp);
         }
         tog.appendChild(el('span', 'section-line'));
         var count = text('span', 'section-count', '');
@@ -814,7 +832,7 @@
         tog.addEventListener('click', function () {
             var isCollapsed = sec.classList.toggle('collapsed');
             tog.setAttribute('aria-expanded', String(!isCollapsed));
-            if (isCollapsed) collapsed[g.key] = true; else delete collapsed[g.key];
+            if (isCollapsed) collapsed[g.key] = true; else if (g.deep) collapsed[g.key] = false; else delete collapsed[g.key];
             uiSet('collapsed', collapsed);
         });
         all.addEventListener('click', function () { toggleGroup(g); });
@@ -1159,6 +1177,8 @@
             if (row.classList.contains('is-next')) row.classList.remove('is-next');
             paintEp(t, row);
             paintCharTags(t, row);
+            // On a universe page the rarer titles only count in their own section.
+            if (universeKey && t.deep) return;
             if (sk) { skipped++; return; }
             if (!t._released) { upcoming++; if (t.main) mainUpcoming++; return; }
             allTotal++; if (wt) allDone++; if (dl) downloaded++;

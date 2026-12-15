@@ -29,7 +29,7 @@ The Marvel Cinematic Universe is massive. Figuring out what to watch, what is op
 
 Your progress is saved in your browser's local storage and **shared across every view**: mark a title watched once and it shows as watched everywhere. No sign-ups, no servers.
 
-**Up to date as of December 2026:** 93 MCU titles (31 essential), through *Avengers: Doomsday* (Dec 18, 2026), *Avengers: Secret Wars* (Dec 17, 2027) and the films announced for 2028, plus 75 titles from the related universes (168 in all).
+**Up to date as of December 2026:** 93 MCU titles (31 essential), through *Avengers: Doomsday* (Dec 18, 2026), *Avengers: Secret Wars* (Dec 17, 2027) and the films announced for 2028, plus 94 titles from the related universes (187 in all). 19 of those are older, rarer or very short titles, kept in folded *Rarer* sections.
 
 **Announced titles join by themselves.** Titles that have a release date but aren't out yet are already in the lists, with a countdown. They aren't counted in your progress and can't be marked watched until their day; on the release date (in your own time zone) they become normal titles, with no update needed. A date given only as a year or a month counts once that year or month is over. Dates for far-off titles can still move.
 
@@ -68,9 +68,9 @@ Both lists share one choice, made under **Showing** in the toolbar. The first ti
 | **Complete MCU** | Everything in the MCU: also the Defenders Saga, animation, *What If...?* and the other worlds, specials and One-Shots |
 | **Doomsday prep** | Movies + Series, plus the Fox X-Men films that *Avengers: Doomsday* builds on |
 | **Every Spider-Man** | The MCU films plus every Spider-Man world |
-| **Everything** | All 168 titles |
+| **Everything** | All 168 titles, leaving out the 19 rarer ones |
 
-Under the quick picks, **Whole MCU** ticks or clears every part of the MCU at once, and you can still tick each part on its own (films, Disney+ series, Defenders Saga, animation, *What If* & other worlds, One-Shots & specials) and any section of another universe (only the Raimi films, say). A switch drops the titles from other universes that have no MCU link. You can also link straight to a choice: `index.html?show=movies`, `?show=main`, `?show=complete`, `?show=doomsday`, `?show=spider` or `?show=all`.
+Under the quick picks, **Whole MCU** ticks or clears every part of the MCU at once, and you can still tick each part on its own (films, Disney+ series, Defenders Saga, animation, *What If* & other worlds, One-Shots & specials) and any section of another universe (only the Raimi films, say). The rarer sections have a quieter tick of their own and are never turned on by a quick pick or a whole-universe tick. A switch drops the titles from other universes that have no MCU link. You can also link straight to a choice: `index.html?show=movies`, `?show=main`, `?show=complete`, `?show=doomsday`, `?show=spider` or `?show=all`.
 
 *(Want the MCU flowchart offline? [View the flowchart image](./flowchart.png).)*
 
@@ -126,6 +126,7 @@ Add any of them to the Watchlist or Story Order under **Showing**. On the Watchl
 * **⏳ Release countdown:** Upcoming titles show a countdown and can't be marked watched before release. The page refreshes itself after midnight, so a new release unlocks on its day.
 * **🌐 One "Showing" menu:** A compact dropdown (a bottom sheet on phones) picks what the Watchlist and Story Order list: quick picks, each part of the MCU, and any section of another universe, with the number of titles before you apply it. Marks are shared with each universe's own page.
 * **📐 Compact layout:** A one-line header with **Universes** and **Maps** menus (a single menu button on phones), a short page title with a small ⓘ button for the page's note, and one panel for progress and Up next, so the list starts near the top of the screen. The Watchlist, Story Order and universe pages are centred, with each title on its own card.
+* **🗃️ Rarer titles, out of the way:** Each universe page ends with a folded *Rarer* section: older TV films and shows (*The Incredible Hulk* 1977, *Howard the Duck*, *Nick Fury: Agent of S.H.I.E.L.D.*, *Generation X*, *Blade: The Series* and more), other cartoons (*X-Men: Evolution*, *Wolverine and the X-Men*, *Earth's Mightiest Heroes*, *M.O.D.O.K.*, *Hit-Monkey*) and the MCU's web shorts (*Team Thor*, *WHIH Newsfront*, *Slingshot*). They stay folded until opened, don't count in that page's progress or *Up next*, stay off the maps and the Connections page, and come after the other matches in search.
 * **🫧 Groups of worlds:** Some sections are not one universe but several (the Spider-Verse, the Spider-Man and X-Men cartoons, the What If branches, Marvel TV, the classic films). They look different everywhere: a *Several worlds* pill and a dotted ring on the lists, a cluster of bubbles on the Multiverse Map, and a double line on the line maps.
 * **🎞️ Smooth pages:** The chosen theme is set before the page draws, so light mode never flashes dark, and moving between pages fades softly (in browsers that support it).
 * **🗂️ All the worlds:** Under the Multiverse Map, every world is listed by how it meets the MCU, with its progress and the films where it meets the MCU, which you can mark watched right there.
@@ -199,7 +200,7 @@ assets/lines.css      line map styles
 | `phase`, `main` | Marvel Studios phase (1–6, or 7 for titles announced after *Secret Wars*) and whether the title is essential |
 | `chrono`, `era`, `setIn` | In-universe order, era and setting for the Chronological view |
 | `note` | Optional one-line context |
-| `universe`, `group` | Related universes only: `xmen`, `spider`, `legacy` (Classic Marvel) or `tv`, and the section on that universe's page |
+| `universe`, `group` | Related universes only: `xmen`, `spider`, `legacy` (Classic Marvel) or `tv`, and the section on that universe's page. A section with `deep: true` in `MCU_UNIVERSES` is one of the folded *Rarer* sections |
 | `link`, `to`, `why` | Related universes only: `'needed'` or `'linked'` (leave it out for safe-to-skip), the MCU ids it leads into, and one line on why |
 
 For related titles, `chrono` is the order inside their own universe; Marvel TV (`sharedTimeline: true` in `MCU_UNIVERSES`) uses the MCU's `chrono` and `era` instead, so it slots into the MCU timeline. Each universe in `MCU_UNIVERSES` also has a `color` (a theme colour such as `var(--u-xmen)`) used for its badges and its row in the Showing menu. A new universe or section shows up in the Showing menu by itself; give it a page by copying `x-men.html` and changing `data-universe`.

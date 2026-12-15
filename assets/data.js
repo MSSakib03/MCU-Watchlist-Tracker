@@ -219,5 +219,7 @@ window.MCU_SHARE_ORDER = [
     'lg_blade1', 'lg_blade2', 'lg_blade3', 'lg_dd', 'lg_elektra', 'lg_hulk', 'lg_pun1', 'lg_gr1',
     'lg_pun2', 'lg_gr2', 'tv_aos1', 'tv_aos2', 'tv_aos3', 'tv_aos4', 'tv_aos5', 'tv_aos6',
     'tv_aos7', 'tv_carter1', 'tv_carter2', 'tv_inhumans', 'tv_run1', 'tv_run2', 'tv_run3',
-    'tv_cloak1', 'tv_cloak2', 'tv_helstrom'
+    'tv_cloak1', 'tv_cloak2', 'tv_helstrom', 'xm_pryde', 'xm_genx', 'xm_evo', 'xm_wxm', 'sp_tv77',
+    'sp_tv81s', 'lg_hulk77', 'lg_howard', 'lg_pun89', 'lg_cap90', 'lg_fury98', 'lg_manthing',
+    'lg_bladetv', 'lg_emh', 'lg_modok', 'lg_hitmonkey', 'tv_whih', 'tv_teamthor', 'tv_slingshot'
 ];
