@@ -44,8 +44,8 @@
     };
     function ic(name, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
     var main = [
-        { key: 'home', href: 'index.html', label: 'Watchlist', icon: 'list', also: ['movies', 'complete'] },
-        { key: 'chrono', href: 'chronological.html', label: 'Story Order', icon: 'clock' }
+        { key: 'home', href: 'index.html', label: 'Watchlist', sub: 'Release order, with your progress', icon: 'list', also: ['movies', 'complete'] },
+        { key: 'chrono', href: 'chronological.html', label: 'Story Order', sub: 'The order things happen in the story', icon: 'clock' }
     ];
     // Lists to watch from sit under Universes; every picture of the timelines sits under Maps.
     var groups = [
@@ -71,6 +71,8 @@
             { key: 'ctimeline', href: 'classic-marvel-timeline.html', label: 'Classic Marvel Timeline', sub: 'The films before the MCU and their comebacks', color: 'var(--u-legacy)' }
         ] }
     ];
+    // site.js lists these pages in its search.
+    window.MCU_NAV = { main: main, groups: groups };
     function isCur(l) { return !!l.key && l.key === page || (l.also || []).indexOf(page) !== -1; }
     function cur(l) { return isCur(l) ? ' aria-current="page"' : ''; }
     var nav = main.map(function (l) {

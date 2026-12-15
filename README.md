@@ -138,7 +138,9 @@ Add any of them to the Watchlist or Story Order under **Showing**. On the Watchl
 * **✅ Per-phase controls:** Each phase or era shows its own progress, can be collapsed, and can be marked watched in one click (only the titles your filters show, with Undo).
 * **♻️ Old progress kept:** Marks saved by the older version of the site are carried over to the new titles automatically, once.
 * **⚠️ Storage warning:** If your browser blocks saving (for example in some private modes), the site tells you instead of losing marks silently.
-* **💾 Backup & restore:** Export your progress to a JSON file and import it on another browser or device; importing adds to the marks already there. You can also copy a progress summary to share.
+* **💾 Backup & restore:** The ⚙️ *Settings* button in the header, on every page, saves everything this browser keeps (watched, downloaded and skipped marks, plus your theme and what each list shows) to a JSON file. *Restore* reads a backup from any version of the site and asks first: *Add to mine* keeps your marks and adds the backup's, *Replace mine* puts the backup's marks and settings in their place. The list's ⋯ menu has the same two, and can copy a progress summary to share.
+* **🙈 Spoiler-free mode:** Turn it on in *Settings*. Notes under titles, chart notes, Connections reasons and the labels on the line maps (crossovers, branches, where lines join) stay blurred until you have watched the titles they talk about; tap one to read it anyway. Searching notes skips the ones that are still hidden.
+* **🔎 Search the whole site:** The magnifier in the header (or Ctrl/Cmd + K, or <kbd>/</kbd> on pages without a list search) finds any title from any universe, and any page. Short forms work too, like *nwh* or *gotg*. Tick a title as watched right there, or open it: its list scrolls to it and lights it up, and if your *Showing* choice leaves it out, the list offers to add it.
 * **🔄 Live sync between tabs:** Changes in one open tab show up in the others right away.
 * **🗺️ MCU flowchart:** Eight columns (street level, new heroes, Spider-Man, Captain America, Avengers, magic, cosmic, Thor & Loki), one row per release year with the phases marked, through the films announced for 2028. Lines show which story continues where, and the team-up films in the middle are where the columns meet. It scrolls sideways on phones.
 * **📱 Responsive & accessible:** Works on phones, keyboard-friendly, with screen-reader labels and reduced-motion support.
@@ -172,9 +174,10 @@ assets/data-charts.js lanes, rows and links for the three charts, and the multiv
 assets/data-lines.js  the line maps: lines, branches, joins, crossovers and time jumps
 assets/lines.js       draws the line maps (Multiverse, MCU, Marvel TV and Classic Marvel Timelines, the charts' Line view)
 assets/export.js      saves a map or chart as an SVG or PNG file
-assets/app.js         tracker logic (rendering, progress, filters, Showing menu, backup)
+assets/app.js         tracker logic (rendering, progress, filters, Showing menu)
 assets/extras.js      Connections page, the charts and the multiverse map
 assets/nav.js         shared site header and light/dark theme
+assets/site.js        search, Settings, spoiler-free mode, backup and restore (every page)
 assets/logo.svg       site logo and favicon
 assets/base.css       shared design tokens (both themes), header, footer
 assets/tracker.css    tracker page styles

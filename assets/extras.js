@@ -908,7 +908,7 @@
             top.appendChild(text('span', 'link-title', t.title));
             top.appendChild(text('span', 'link-year', String(parts(t).y)));
             main.appendChild(top);
-            if (t.why) main.appendChild(text('p', 'link-why', t.why));
+            if (t.why) { var wy = text('p', 'link-why', t.why); wy.dataset.spoil = (t.to && t.to.length ? t.to : [t.id]).join(' '); main.appendChild(wy); }
             li.appendChild(main);
             li.appendChild(watchBtn(t));
             return li;
@@ -1040,7 +1040,7 @@
             tx.appendChild(text('b', '', n.label || t.title));
             var kind = (TYPES[t.type] || {}).label;
             tx.appendChild(text('small', '', C.dense ? (released(t) ? kind : kind + ' · ' + fmt(t)) : kind + ' · ' + (released(t) ? String(parts(t).y) : fmt(t))));
-            if (n.sub) tx.appendChild(text('span', 'cnode-sub', n.sub));
+            if (n.sub) { var ns = text('span', 'cnode-sub', n.sub); ns.dataset.spoil = n.id; tx.appendChild(ns); }
             card.appendChild(tx);
             card.appendChild(watchBtn(t));
             cell.appendChild(card);
@@ -1246,7 +1246,9 @@
                 if (si < stops.length - 1) li.appendChild(el('i', 'r-dn'));
                 var tx = el('div', 'stop-text');
                 tx.appendChild(text('b', '', st.label || t.title));
-                tx.appendChild(text('small', '', released(t) ? String(parts(t).y) + (st.sub ? ' · ' + st.sub : '') : fmt(t) + (st.sub ? ' · ' + st.sub : '')));
+                var sm = text('small', '', (released(t) ? String(parts(t).y) : fmt(t)) + (st.sub ? ' · ' : ''));
+                if (st.sub) { var ss = text('span', '', st.sub); ss.dataset.spoil = st.id; sm.appendChild(ss); }
+                tx.appendChild(sm);
                 li.appendChild(tx);
                 li.appendChild(watchBtn(t));
                 ol.appendChild(li);
