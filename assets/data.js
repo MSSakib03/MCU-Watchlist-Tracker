@@ -194,3 +194,30 @@ window.MCU_LEGACY_IDS = {
     m24_cap4: ['m24_cap4', 'o_thunder'],
     c55: ['c55', 'x_groot2']
 };
+
+/*
+ * Share links ("Copy share link") store watched marks as one bit per title, in this order.
+ * The order must never change: add new ids at the END only. An id left out still works,
+ * because share links spell out any id that isn't in this list.
+ */
+window.MCU_SHARE_ORDER = [
+    'm2', 'o_hulk', 'o_im2', 'c4', 'm3', 'c5', 'm1', 'm4', 'c10', 'o1', 'c8', 'o_thor2', 'c12',
+    'm5', 'm6', 'c16', 'm7', 'm8', 'c17', 'c20', 'm9', 'c21', 'm11', 'c23', 'o2', 'm10', 'c24',
+    'm12', 'c28', 'm13', 'c29', 'm14', 'c30', 'o3', 'c31', 'c32', 'c34', 'o_capmar', 'm15', 'c35',
+    'm16', 's_wanda', 's_falcon', 's_loki1', 'o_bw', 'c46', 'o_shang', 'o_eternals', 's_hawkeye',
+    'm19_nwh', 's_moon', 'm20_doc2', 's_msmarvel', 'o_thor4', 'c55', 's_shehulk', 'x_wbn', 'o_bp2',
+    'c58', 'm21_ant3', 'x_groot2', 'o_gotg3', 's_secret', 's_loki2', 'o_marvels', 'c64', 's_echo',
+    'm23_dw', 's_agatha', 'x_whatif3', 'c69', 'm24_cap4', 's_daredevil', 'o_thunder', 'c74', 'c68',
+    'c70', 'm25_ff', 'c76', 's_dd2', 'x_punisher', 'o_sp4', 's_vision', 'm26_dd', 'x_yfns2',
+    'x_dd3', 'x_mz_ws', 'm27_sw', 'x_xmen28', 'x_gr28', 'x_mz_fk', 'x_bp3', 'x_mz_lg', 'xm_x1',
+    'xm_x2', 'xm_x3', 'xm_wolv1', 'xm_fc', 'xm_wolv2', 'xm_dofp', 'xm_dp1', 'xm_apoc', 'xm_logan',
+    'xm_dp2', 'xm_dp', 'xm_nm', 'xm_tas', 'xm_97_1', 'xm_97_2', 'xm_97_3', 'xm_legion1',
+    'xm_legion2', 'xm_legion3', 'xm_gifted1', 'xm_gifted2', 'sp_raimi1', 'sp_raimi2', 'sp_raimi3',
+    'sp_tasm1', 'sp_tasm2', 'sp_venom1', 'sp_venom2', 'sp_morbius', 'sp_mweb', 'sp_venom3',
+    'sp_kraven', 'sp_noir1', 'sp_verse1', 'sp_verse2', 'sp_verse3', 'sp_tv67', 'sp_tv81', 'sp_tas',
+    'sp_unl', 'sp_mtv', 'sp_spec', 'sp_usm', 'sp_msm', 'sp_spidey', 'lg_ff1', 'lg_ff2', 'lg_ff3',
+    'lg_blade1', 'lg_blade2', 'lg_blade3', 'lg_dd', 'lg_elektra', 'lg_hulk', 'lg_pun1', 'lg_gr1',
+    'lg_pun2', 'lg_gr2', 'tv_aos1', 'tv_aos2', 'tv_aos3', 'tv_aos4', 'tv_aos5', 'tv_aos6',
+    'tv_aos7', 'tv_carter1', 'tv_carter2', 'tv_inhumans', 'tv_run1', 'tv_run2', 'tv_run3',
+    'tv_cloak1', 'tv_cloak2', 'tv_helstrom'
+];

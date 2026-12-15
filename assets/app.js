@@ -5,6 +5,7 @@
  * (saved once for both, under `mcu-sources`). data-view="universe" data-universe="xmen|..."
  * is a related universe's own page.
  * Progress is shared by every view through localStorage keys `mcu-global-<id>-<dl|wt>`.
+ * A link ending in #share=… shows someone else's watched marks instead, read-only (see "Share links").
  */
 (function () {
     'use strict';
@@ -133,10 +134,60 @@
     };
     var PREFIX = 'mcu-global-';
     function key(id, type) { return PREFIX + id + '-' + type; }
-    function isOn(id, type) { return store.get(key(id, type)) === 'true'; }
-    function setOn(id, type, on) {
+    function storeOn(id, type, on) {
         // Only "true" is meaningful; remove the key otherwise so storage stays small.
         if (on) store.set(key(id, type), 'true'); else store.remove(key(id, type));
+    }
+    function isOn(id, type) {
+        if (shared) return type === 'wt' && !!shared[id];
+        return store.get(key(id, type)) === 'true';
+    }
+    function setOn(id, type, on) {
+        if (shared) { toast('These are someone else’s marks. Go back to yours to make changes.'); return; }
+        storeOn(id, type, on);
+    }
+
+    /* ── Share links ───────────────────────────────────────── */
+    // #share=1.<bits>[.<id~id>]: one bit per title in MCU_SHARE_ORDER (base64url), then any
+    // watched id that isn't in that list yet. Only watched marks are shared.
+    var SHARE_ORDER = window.MCU_SHARE_ORDER || [];
+    function encodeShare(ids) {
+        var pos = {}, bytes = [], extra = [];
+        SHARE_ORDER.forEach(function (id, i) { pos[id] = i; });
+        ids.forEach(function (id) {
+            if (pos[id] == null) { extra.push(id); return; }
+            var i = pos[id];
+            while (bytes.length <= (i >> 3)) bytes.push(0);
+            bytes[i >> 3] |= 1 << (i & 7);
+        });
+        var b64 = btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        return '1.' + b64 + (extra.length ? '.' + extra.join('~') : '');
+    }
+    function decodeShare(str) {
+        var m = /^1\.([A-Za-z0-9_-]*)(?:\.([a-z0-9_~]+))?$/.exec(str || '');
+        if (!m) return null;
+        var out = {}, bin;
+        try { bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return null; }
+        for (var i = 0; i < bin.length * 8 && i < SHARE_ORDER.length; i++) {
+            if (bin.charCodeAt(i >> 3) & (1 << (i & 7))) out[SHARE_ORDER[i]] = true;
+        }
+        (m[2] || '').split('~').forEach(function (id) { if (id) out[id] = true; });
+        return out;
+    }
+    var shared = null, shareBroken = false;
+    (function () {
+        var m = /^#share=([^&]*)/.exec(window.location.hash);
+        if (!m) return;
+        shared = decodeShare(decodeURIComponent(m[1]));
+        if (!shared) shareBroken = true;
+    })();
+    // Opening a share link in a tab that already shows the Watchlist only changes the hash.
+    window.addEventListener('hashchange', function () {
+        if (/^#share=/.test(window.location.hash) || shared || shareBroken) window.location.reload();
+    });
+    function leaveShared() {
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+        window.location.reload();
     }
     function uiGet(name, fallback) {
         try { var v = JSON.parse(store.get('mcu-ui-' + viewKey + '-' + name)); return v == null ? fallback : v; } catch (e) { return fallback; }
@@ -162,7 +213,7 @@
                 if (store.get(key(old, type)) === 'true') {
                     spreadLegacy(old, type,
                         function (id, ty) { return store.get(key(id, ty)) !== null; },
-                        function (id, ty) { setOn(id, ty, true); });
+                        function (id, ty) { storeOn(id, ty, true); });
                 }
                 if (!KNOWN[old]) store.remove(key(old, type));
             });
@@ -200,6 +251,21 @@
         if (p.d) return MONTHS[p.m - 1] + ' ' + p.d + ', ' + p.y;
         if (p.m) return MONTHS[p.m - 1] + ' ' + p.y;
         return String(p.y);
+    }
+    /* ── Running times (data-runtime.js) ─────────────────────── */
+    var RUNTIME = window.MCU_RUNTIME || {};
+    function runtimeOf(t) {
+        var v = RUNTIME[t.id];
+        if (v == null) return null;
+        return { min: Number(String(v).replace('~', '')) || 0, approx: String(v).charAt(0) === '~' };
+    }
+    // 126 → "2h 6m"; long totals drop the minutes: 6230 → "104h".
+    function fmtMin(min) {
+        min = Math.round(min);
+        if (min < 60) return min + 'm';
+        var h = Math.floor(min / 60), m = min % 60;
+        if (h >= 20) return Math.round(min / 60) + 'h';
+        return h + 'h' + (m ? ' ' + m + 'm' : '');
     }
     function countdownText(t) {
         var p = parseDate(t.date);
@@ -343,7 +409,8 @@
         eyeoff: '<path d="M17.9 17.9A10.4 10.4 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.6 18.6 0 0 1-2.2 3.2M1 1l22 22"/>',
         up: '<path d="m18 15-6-6-6 6"/>',
         layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
-        x: '<path d="M6 6l12 12M18 6 6 18"/>'
+        x: '<path d="M6 6l12 12M18 6 6 18"/>',
+        link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
     };
     function svg(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>'; }
     function el(tag, cls, html) {
@@ -362,9 +429,9 @@
     dash.setAttribute('aria-label', 'Progress');
     dash.innerHTML =
         '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k gold">' + mainLabel + '</span><span class="dash-v" id="pv-main"></span></div>' +
-            '<div class="bar" role="progressbar" aria-label="' + mainLabel + ' progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="dash-s" id="ps-main"></div></div>' +
+            '<div class="bar" role="progressbar" aria-label="' + mainLabel + ' progress" aria-valuemin="0" aria-valuemax="100" id="pb-main"><div class="bar-fill gold"></div></div><div class="dash-s" id="ps-main"></div><div class="dash-t" id="pt-main"></div></div>' +
         '<div class="dash-cell prog"><div class="dash-head"><span class="dash-k a2">Everything here</span><span class="dash-v" id="pv-all"></span></div>' +
-            '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill a2"></div></div><div class="dash-s" id="ps-all"></div></div>' +
+            '<div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="pb-all"><div class="bar-fill a2"></div></div><div class="dash-s" id="ps-all"></div><div class="dash-t" id="pt-all"></div></div>' +
         '<div class="dash-cell next"><div class="ic">' + svg('play') + '</div><div class="txt"><div class="dash-k">Up next</div><button class="v" type="button" id="next-title" title="Jump to this title"></button><div class="dash-s" id="next-sub"></div></div>' +
             '<button class="mini-btn primary" id="next-btn" type="button">' + svg('check') + '<span>Watched</span></button></div>';
 
@@ -381,6 +448,7 @@
         '<div class="menu-panel" id="menu-panel" role="menu" hidden>' +
             '<button type="button" role="menuitem" data-act="export">' + svg('download') + 'Export backup</button>' +
             '<button type="button" role="menuitem" data-act="import">' + svg('upload') + 'Import backup (adds to current)</button>' +
+            '<button type="button" role="menuitem" data-act="link">' + svg('link') + 'Copy share link</button>' +
             '<button type="button" role="menuitem" data-act="share">' + svg('share') + 'Copy progress summary</button>' +
             '<hr>' +
             '<button type="button" role="menuitem" class="danger" data-act="reset-wt">' + svg('trash') + 'Clear watched</button>' +
@@ -527,7 +595,7 @@
 
     // First visit to the Watchlist or Timeline: offer the quick picks once, in one line.
     var setup = null;
-    if (view.picker && firstRun) {
+    if (view.picker && firstRun && !shared) {
         setup = el('section', 'setup');
         setup.appendChild(text('span', 'setup-q', 'What do you want to track?'));
         var sb = el('div', 'setup-opts');
@@ -554,8 +622,39 @@
     empty.hidden = true;
 
     var heroEnd = app.querySelector('.hero');
+    // A share link: show whose marks these are, and the way back to your own.
+    var shareBar = null;
+    if (shared || shareBroken) {
+        shareBar = el('section', 'share-bar');
+        shareBar.setAttribute('aria-label', 'Shared progress');
+        if (shareBroken) {
+            shareBar.innerHTML = '<div class="sb-txt"><b>This share link is broken</b><span>It may have been cut off when it was copied. Your own marks are shown below.</span></div>';
+        } else {
+            document.body.classList.add('viewing-shared');
+            var sIds = TITLES.filter(function (t) { return shared[t.id] && isReleased(t); });
+            var sMain = TITLES.filter(function (t) { return isMcu(t) && t.main && isReleased(t); });
+            var sMins = sIds.reduce(function (n, t) { var r = runtimeOf(t); return n + (r ? r.min : 0); }, 0);
+            shareBar.innerHTML = '<div class="sb-ic">' + svg('link') + '</div>' +
+                '<div class="sb-txt"><b>You’re looking at shared progress</b><span>' + sIds.length + ' title' + (sIds.length === 1 ? '' : 's') + ' watched, ' +
+                sMain.filter(function (t) { return shared[t.id]; }).length + ' of ' + sMain.length + ' essential' + (sMins ? ', about ' + fmtMin(sMins) + ' of watching' : '') +
+                '. Your own marks are safe and hidden while you look.</span></div>' +
+                '<div class="sb-acts"><button class="mini-btn" type="button" data-sb="add">Add to mine</button>' +
+                '<button class="mini-btn primary" type="button" data-sb="back">Back to mine</button></div>';
+            shareBar.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-sb]');
+                if (!b) return;
+                if (b.dataset.sb === 'add') {
+                    var n = 0;
+                    sIds.forEach(function (t) { if (store.get(key(t.id, 'wt')) !== 'true') { storeOn(t.id, 'wt', true); n++; } });
+                    try { window.sessionStorage.setItem('mcu-toast', n ? 'Added ' + n + ' watched mark' + (n === 1 ? '' : 's') + ' to yours' : 'You had already watched all of these.'); } catch (err) { /* ignore */ }
+                }
+                leaveShared();
+            });
+        }
+    }
+
     var frag = document.createDocumentFragment();
-    [setup, dash, toolbar, list, empty].forEach(function (n) { if (n) frag.appendChild(n); });
+    [shareBar, setup, dash, toolbar, list, empty].forEach(function (n) { if (n) frag.appendChild(n); });
     if (heroEnd && heroEnd.nextSibling) app.insertBefore(frag, heroEnd.nextSibling); else app.appendChild(frag);
     if (view.picker) {
         showBtn = document.getElementById('show-btn');
@@ -654,7 +753,17 @@
         else if (t.link) meta.appendChild(text('span', 'badge ' + (t.link === 'needed' ? 'key' : 'link'), linkLabel(t)));
         if (!t._released) meta.appendChild(text('span', 'badge soon', countdownText(t)));
         else if (parseDate(t.date).d && -daysUntil(t) <= 45) meta.appendChild(text('span', 'badge new', 'New'));
-        meta.appendChild(text('span', 'when', fmtDate(t)));
+        // Date and running time stay together, so a narrow screen never leaves a dot at a line end.
+        var when = el('span', 'when-group');
+        when.appendChild(text('span', 'when', fmtDate(t)));
+        var rt = runtimeOf(t);
+        if (rt) {
+            when.appendChild(el('span', 'sep'));
+            var len = text('span', 'len', (rt.approx ? '~' : '') + fmtMin(rt.min));
+            len.title = rt.approx ? 'About ' + fmtMin(rt.min) + ' in all (episode lengths vary)' : 'Running time';
+            when.appendChild(len);
+        }
+        meta.appendChild(when);
         if (viewKey === 'chrono') {
             if (t.setIn) { meta.appendChild(el('span', 'sep')); meta.appendChild(text('span', 'set', 'Set: ' + t.setIn)); }
             if (isMcu(t)) {
@@ -720,10 +829,24 @@
     }
     function pct(a, b) { return b ? (a / b) * 100 : 0; }
 
+    var CLOCK = svg('clock');
+    function paintTime(tm) {
+        var a = tm.approx ? '~' : '';
+        var note = 'Running time of the released titles here' + (tm.approx ? '. Series are added up from their episodes, so they are approximate' : '') +
+            (tm.unknown ? '. ' + tm.unknown + ' title' + (tm.unknown === 1 ? ' has' : 's have') + ' no running time yet and ' + (tm.unknown === 1 ? 'is' : 'are') + ' not counted' : '') + '.';
+        var pm = document.getElementById('pt-main'), pa = document.getElementById('pt-all');
+        pm.innerHTML = CLOCK + '<span>' + (tm.mainL ? a + fmtMin(tm.mainL) + ' left' : tm.mainW ? 'All ' + a + fmtMin(tm.mainW) + ' watched' : '—') +
+            (tm.mainL && tm.mainW ? ' <i>of ' + a + fmtMin(tm.mainW + tm.mainL) + '</i>' : '') + '</span>';
+        pa.innerHTML = CLOCK + '<span>' + a + fmtMin(tm.allW) + '<em> watched</em> · <b>' + a + fmtMin(tm.allL) + ' left</b></span>';
+        pm.title = note; pa.title = note;
+    }
+
     var nextItem = null;
 
     function refresh() {
         var mainTotal = 0, mainDone = 0, allTotal = 0, allDone = 0, upcoming = 0, downloaded = 0, mainUpcoming = 0, unwatched = 0;
+        // Minutes: watched and left, for everything here and for the essential titles.
+        var tm = { allW: 0, allL: 0, mainW: 0, mainL: 0, approx: false, unknown: 0 };
         nextItem = null;
 
         items.forEach(function (t) {
@@ -736,6 +859,13 @@
             if (!t._released) { upcoming++; if (t.main) mainUpcoming++; return; }
             allTotal++; if (wt) allDone++; if (dl) downloaded++;
             if (t.main) { mainTotal++; if (wt) mainDone++; }
+            var rt = runtimeOf(t);
+            if (!rt) tm.unknown++;
+            else {
+                if (rt.approx) tm.approx = true;
+                if (wt) tm.allW += rt.min; else tm.allL += rt.min;
+                if (t.main) { if (wt) tm.mainW += rt.min; else tm.mainL += rt.min; }
+            }
             if (!wt) { unwatched++; if (!nextItem && visible(t)) nextItem = t; }
         });
 
@@ -747,6 +877,8 @@
             (mainUpcoming ? ' · ' + mainUpcoming + ' more coming' : '');
         document.getElementById('ps-all').textContent = Math.round(pct(allDone, allTotal)) + '% done' + (downloaded ? ' · ' + downloaded + ' downloaded' : '') +
             (upcoming ? ' · ' + upcoming + ' coming' : '');
+
+        paintTime(tm);
 
         // Up next
         var nt = document.getElementById('next-title'), ns = document.getElementById('next-sub'), nb = document.getElementById('next-btn');
@@ -901,11 +1033,21 @@
             toast('Backup downloaded (' + Object.keys(data).length + ' marks)');
         },
         import: function () { document.getElementById('import-file').click(); },
+        link: function () {
+            var ids = TITLES.filter(function (t) { return isOn(t.id, 'wt'); }).map(function (t) { return t.id; });
+            if (!ids.length) { toast('Mark a title as watched first, then share your progress.'); return; }
+            var url = new URL('index.html', window.location.href);
+            url.search = ''; url.hash = 'share=' + encodeShare(ids);
+            var s = url.toString();
+            copy(s).then(function () { toast('Share link copied (' + ids.length + ' watched title' + (ids.length === 1 ? '' : 's') + ')'); },
+                function () { window.prompt('Copy your share link:', s); });
+        },
         share: function () {
-            var all = items.filter(function (t) { return t._released; }), w = all.filter(function (t) { return isOn(t.id, 'wt'); }).length;
+            var all = items.filter(function (t) { return t._released; }), wl = all.filter(function (t) { return isOn(t.id, 'wt'); }), w = wl.length;
             var main = all.filter(function (t) { return t.main; }), mw = main.filter(function (t) { return isOn(t.id, 'wt'); }).length;
+            var mins = wl.reduce(function (n, t) { var r = runtimeOf(t); return n + (r ? r.min : 0); }, 0);
             var msg = 'MCU Watchlist (' + view.name + '): ' + w + '/' + all.length + ' titles watched (' + Math.round(pct(w, all.length)) + '%), essential ' +
-                mw + '/' + main.length + '.';
+                mw + '/' + main.length + (mins ? ', about ' + fmtMin(mins) + ' of watching' : '') + '.';
             copy(msg).then(function () { toast('Copied: ' + msg); }, function () { window.prompt('Copy your summary:', msg); });
         },
         'reset-wt': function () {
@@ -1013,6 +1155,10 @@
     });
 
     refresh();
+    try {
+        var later = window.sessionStorage.getItem('mcu-toast');
+        if (later) { window.sessionStorage.removeItem('mcu-toast'); toast(later); }
+    } catch (e) { /* ignore */ }
 
     // After a picker change reloads the page, come back to the same spot.
     try {

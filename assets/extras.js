@@ -1,7 +1,8 @@
 /*
  * MCU Watchlist Tracker — the MCU Connections page and the lane charts (MCU flowchart,
  * X-Men timeline, Spider-Man flowchart). A page declares <main id="app" data-view="links"> or
- * <main id="app" data-view="chart" data-chart="mcu|xmen|spider">.
+ * <main id="app" data-view="chart" data-chart="mcu|xmen|spider">, or the multiverse map with
+ * <main id="app" data-view="multiverse"> (data in MCU_MULTIVERSE, data-charts.js).
  * Watched marks use the same localStorage keys as the trackers (`mcu-global-<id>-wt`).
  */
 (function () {
@@ -72,7 +73,168 @@
     var view = app.dataset.view;
     if (view === 'links') renderLinks();
     else if (view === 'chart') renderChart(app.dataset.chart);
+    else if (view === 'multiverse') renderMultiverse();
     paintToggles();
+
+    /* ── Multiverse map ─────────────────────────────────────── */
+    function renderMultiverse() {
+        var M = window.MCU_MULTIVERSE;
+        if (!M) return;
+        var RT = window.MCU_RUNTIME || {};
+        var SVGNS = 'http://www.w3.org/2000/svg';
+        function inSrc(t, src) {
+            return src.some(function (k) {
+                if (k === 'mcu:alt') return !t.universe && t.era === 'alt';
+                var p = k.split(':');
+                return t.universe === p[0] && t.group === p[1];
+            });
+        }
+        var centerPool = MCU.filter(function (t) { return t.era !== 'alt'; });
+        var worlds = M.worlds.map(function (w) {
+            return { w: w, pool: MCU.concat(EXT).filter(function (t) { return inSrc(t, w.src); }) };
+        });
+        function stats(pool) {
+            var r = { total: 0, done: 0, left: 0, approx: false, coming: 0 };
+            pool.forEach(function (t) {
+                if (!released(t)) { r.coming++; return; }
+                r.total++;
+                var v = RT[t.id], min = v == null ? 0 : Number(String(v).replace('~', '')) || 0;
+                if (v != null && String(v).charAt(0) === '~') r.approx = true;
+                if (watched(t.id)) r.done++; else r.left += min;
+            });
+            return r;
+        }
+        function hours(min, approx) {
+            if (!min) return '';
+            var h = Math.round(min / 60);
+            return (approx ? '~' : '') + (min < 60 ? Math.round(min) + 'm' : h + 'h');
+        }
+        var KIND = { crossover: 'Characters cross over', nod: 'Cameos and nods', branch: 'A branch of the MCU’s own multiverse', apart: 'No link to the MCU' };
+
+        /* The map */
+        var mapWrap = el('div', 'mv-map');
+        var S = 470, C = S / 2, R = 176, NR = 40, CR = 60;
+        var svg = document.createElementNS(SVGNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 ' + S + ' ' + S);
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', 'Map of the Marvel multiverse: the MCU in the middle and ' + worlds.length + ' other worlds around it');
+        function node(tag, attrs, parent) {
+            var n = document.createElementNS(SVGNS, tag);
+            Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+            (parent || svg).appendChild(n);
+            return n;
+        }
+        node('circle', { cx: C, cy: C, r: R, class: 'mv-orbit' });
+        var rings = [];
+        function ring(g, x, y, r, color) {
+            node('circle', { cx: x, cy: y, r: r + 5, class: 'mv-track' }, g);
+            var arc = node('circle', { cx: x, cy: y, r: r + 5, class: 'mv-arc', transform: 'rotate(-90 ' + x + ' ' + y + ')' }, g);
+            arc.style.stroke = color;
+            var len = 2 * Math.PI * (r + 5);
+            arc.style.strokeDasharray = '0 ' + len;
+            return { arc: arc, len: len };
+        }
+        worlds.forEach(function (o, i) {
+            var a = (-90 + i * 360 / worlds.length) * Math.PI / 180;
+            o.x = C + R * Math.cos(a); o.y = C + R * Math.sin(a);
+            if (o.w.kind !== 'apart') {
+                var ln = node('line', { x1: C, y1: C, x2: o.x, y2: o.y, class: 'mv-line ' + o.w.kind });
+                ln.style.stroke = o.w.color;
+            }
+        });
+        var cg = node('a', { href: '#w-mcu', class: 'mv-node center' });
+        node('circle', { cx: C, cy: C, r: CR, class: 'mv-disc' }, cg).style.stroke = 'var(--u-mcu)';
+        rings.push({ r: ring(cg, C, C, CR, 'var(--u-mcu)'), pool: centerPool });
+        node('text', { x: C, y: C - 2, class: 'mv-name big' }, cg).textContent = 'MCU';
+        node('text', { x: C, y: C + 17, class: 'mv-earth' }, cg).textContent = M.center.earth;
+        worlds.forEach(function (o) {
+            var g = node('a', { href: '#w-' + o.w.key, class: 'mv-node ' + o.w.kind });
+            var title = node('title', {}, g); title.textContent = o.w.name + ' · ' + KIND[o.w.kind];
+            node('circle', { cx: o.x, cy: o.y, r: NR, class: 'mv-disc' }, g).style.stroke = o.w.color;
+            rings.push({ r: ring(g, o.x, o.y, NR, o.w.color), pool: o.pool });
+            node('text', { x: o.x, y: o.y - 1, class: 'mv-name' }, g).textContent = o.w.short;
+            node('text', { x: o.x, y: o.y + 13, class: 'mv-earth' }, g).textContent = o.w.mini || o.w.earth.replace(/^Earth-/, '');
+        });
+        mapWrap.appendChild(svg);
+
+        var legend = el('div', 'mv-legend');
+        [['crossover', 'Characters cross over'], ['nod', 'Cameos and nods'], ['branch', 'Branch of the MCU']].forEach(function (k) {
+            legend.appendChild(el('span', 'k ' + k[0], '<i></i>' + k[1]));
+        });
+        legend.appendChild(el('span', 'k ring', '<i></i>Ring: how much you’ve watched'));
+        mapWrap.appendChild(legend);
+        app.appendChild(mapWrap);
+
+        /* The worlds, one card each */
+        var grid = el('div', 'mv-grid');
+        var cards = [];
+        function card(id, name, earth, color, page, about, pool, kind) {
+            var c = el('section', 'mv-card' + (kind ? ' ' + kind : ' center'));
+            c.id = id;
+            c.style.setProperty('--u', color);
+            var head = el('header', 'mv-head');
+            head.appendChild(el('i', 'dot'));
+            head.appendChild(text('h2', '', name));
+            head.appendChild(text('span', 'mv-tag', earth));
+            c.appendChild(head);
+            var st = el('div', 'mv-stats');
+            c.appendChild(st);
+            cards.push({ el: st, pool: pool });
+            c.appendChild(text('p', 'mv-about', about));
+            if (kind) c.appendChild(text('div', 'mv-kind', KIND[kind]));
+            grid.appendChild(c);
+            return c;
+        }
+        function meetList(c, label, list) {
+            if (!list.length) return;
+            c.appendChild(text('h3', 'mv-sub', label));
+            var ol = el('ol', 'mv-meets');
+            list.forEach(function (m) {
+                var t = BY_ID[m[0]];
+                if (!t) return;
+                var li = el('li', 'mv-meet' + (released(t) ? '' : ' upcoming'));
+                li.dataset.holder = '';
+                var tx = el('div', 'mv-meet-text');
+                var b = text('b', '', t.title);
+                tx.appendChild(b);
+                tx.appendChild(text('small', '', fmt(t)));
+                tx.appendChild(text('p', '', m[1]));
+                li.appendChild(tx);
+                li.appendChild(watchBtn(t));
+                ol.appendChild(li);
+            });
+            c.appendChild(ol);
+        }
+        function openLink(c, href, label) {
+            var a = text('a', 'mv-open', label + ' →');
+            a.href = href;
+            c.appendChild(a);
+        }
+        var cc = card('w-mcu', M.center.name, M.center.earth, 'var(--u-mcu)', M.center.page, M.center.about, centerPool, null);
+        meetList(cc, 'Other worlds the MCU visits', M.center.visits);
+        openLink(cc, M.center.page, 'Open the Watchlist');
+        worlds.forEach(function (o) {
+            var c = card('w-' + o.w.key, o.w.name, o.w.earth, o.w.color, o.w.page, o.w.about, o.pool, o.w.kind);
+            meetList(c, 'Where it meets the MCU', o.w.meets);
+            openLink(c, o.w.page, 'Open the list');
+        });
+        app.appendChild(grid);
+
+        onPaint = function () {
+            rings.forEach(function (x) {
+                var s = stats(x.pool), f = s.total ? s.done / s.total : 0;
+                x.r.arc.style.strokeDasharray = (f * x.r.len) + ' ' + x.r.len;
+                x.r.arc.style.opacity = f ? 1 : 0;
+            });
+            cards.forEach(function (x) {
+                var s = stats(x.pool);
+                var left = hours(s.left, s.approx);
+                x.el.innerHTML = '<b>' + s.done + '</b> of ' + s.total + ' watched' +
+                    (left ? '<span>' + (s.done === s.total ? 'All done' : left + ' left') + '</span>' : s.total && s.done === s.total ? '<span>All done</span>' : '') +
+                    (s.coming ? '<span>' + s.coming + ' coming</span>' : '');
+            });
+        };
+    }
 
     /* ── MCU Connections page ─────────────────────────────── */
     function renderLinks() {

@@ -26,6 +26,12 @@
 .dash-v { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dash-v strong { color: var(--heading); font-size: 16px; font-weight: 600; margin-right: 1px; }
 .dash-s { margin-top: 5px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-t { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; cursor: default; }
+.dash-t svg { width: 12px; height: 12px; flex-shrink: 0; stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dash-t span { overflow: hidden; text-overflow: ellipsis; }
+.dash-t b { font-weight: 600; color: var(--heading); }
+.dash-t i { font-style: normal; color: var(--muted); }
+.dash-t em { font-style: normal; }
 .bar { height: 5px; background: rgba(var(--ink),0.07); border-radius: 99px; overflow: hidden; }
 .bar-fill { height: 100%; width: 0; border-radius: 99px; transition: width .6s cubic-bezier(.4,0,.2,1); }
 .bar-fill.gold { background: linear-gradient(90deg, var(--gold-deep), var(--gold)); box-shadow: 0 0 12px var(--gold-glo); }
@@ -52,7 +58,29 @@ button.v:hover { color: var(--gold-2); }
 @media (max-width: 440px) {
     .dash-cell { padding: 9px 11px; }
     .dash-cell.next .ic { display: none; }
+    .dash-t em { display: none; }
 }
+
+/* A share link: whose marks are shown, and the way back */
+.share-bar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 12px;
+    background: rgba(var(--a2-rgb),0.08); border: 1px solid rgba(var(--a2-rgb),0.32); border-radius: var(--radius);
+}
+.share-bar .sb-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; background: rgba(var(--a2-rgb),0.14); color: var(--a2); }
+.share-bar .sb-ic svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.share-bar .sb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.share-bar .sb-txt b { font-size: 13.5px; color: var(--heading); font-weight: 600; }
+.share-bar .sb-txt span { font-size: 12px; color: var(--text-2); }
+.share-bar .sb-acts { display: flex; gap: 6px; flex-shrink: 0; }
+@media (max-width: 640px) {
+    .share-bar { flex-wrap: wrap; }
+    .share-bar .sb-ic { display: none; }
+    .share-bar .sb-acts { width: 100%; }
+    .share-bar .sb-acts .mini-btn { flex: 1; justify-content: center; }
+}
+/* While someone else's marks are shown, only looking makes sense. */
+.viewing-shared .row-actions [data-type="dl"], .viewing-shared .section-all, .viewing-shared #next-btn,
+.viewing-shared .toolbar .menu { display: none !important; }
 
 /* First visit: one line that asks what to track */
 .setup {
@@ -253,6 +281,7 @@ button.v:hover { color: var(--gold-2); }
 .row-body { flex: 1; min-width: 0; }
 .row-title { font-size: 15px; font-weight: 500; color: var(--text); letter-spacing: 0.005em; }
 .row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.row-meta .when-group { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 .row-meta .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
 .row-note { font-size: 12px; color: var(--text-2); margin-top: 3px; opacity: 0.85; }
 

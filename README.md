@@ -46,6 +46,7 @@ Your progress is saved in your browser's local storage and **shared across every
 | **Spider-Man** | The Web-Head Fan | Raimi and Amazing Spider-Man films, Sony's Venom films, Spider-Noir, Spider-Verse, and nine animated series from 1967 to 2021 | [🌐 Open Spider-Man](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man.html) |
 | **Classic Marvel** | Catching every *Deadpool & Wolverine* cameo | Fantastic Four (2005–2015), the Blade trilogy, Daredevil & Elektra, Hulk (2003), Punisher and Ghost Rider | [🌐 Open Classic Marvel](https://mssakib03.github.io/MCU-Watchlist-Tracker/classic-marvel.html) |
 | **Marvel TV** | The TV Archivist | Agents of S.H.I.E.L.D., Agent Carter, Inhumans, Runaways, Cloak & Dagger, Helstrom | [🌐 Open Marvel TV](https://mssakib03.github.io/MCU-Watchlist-Tracker/marvel-tv.html) |
+| **Multiverse Map** | Seeing the big picture | Every Marvel world on one map, where each meets the MCU, and how much of each you've watched | [🪐 Open Multiverse Map](https://mssakib03.github.io/MCU-Watchlist-Tracker/multiverse.html) |
 | **MCU Connections** | Deciding what to skip | Which related titles the MCU needs, which it only nods to, and which are safe to skip | [🔗 Open Connections](https://mssakib03.github.io/MCU-Watchlist-Tracker/connections.html) |
 | **X-Men Timeline** | Untangling the timelines | Every Fox X-Men film by in-universe year, split by *Days of Future Past*, and where they cross into the MCU | [📈 Open X-Men Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/x-men-timeline.html) |
 | **Spider-Man Flowchart** | The Multiverse fan | Raimi, Amazing, MCU, Sony and Spider-Verse films side by side, with each crossover | [🕸️ Open Spider-Man Flowchart](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man-flowchart.html) |
@@ -106,6 +107,9 @@ Add any of them to the Watchlist or Timeline under **Showing**. On the Watchlist
 
 * **🧠 Essential vs. Optional:** Every title is tagged the same way in every view. **Essential** titles carry the Infinity and Multiverse Sagas; **Optional** ones add depth.
 * **📊 Smart progress:** Separate bars for the essential storyline and the whole list. Unreleased titles are not counted until they come out.
+* **⏱️ Time watched and left:** Every title shows its running time, and the progress panel adds up how many hours you've watched and how many are left, for the essential titles and for everything you're tracking. Seasons are added up from their episodes, so their totals carry a "~".
+* **🔗 Share link:** *Copy share link* (in the ⋯ menu) makes a short link to your watched marks. Whoever opens it sees your progress in their own Watchlist, without losing their marks, and can add yours to theirs with one tap.
+* **🪐 Multiverse map:** The MCU in the middle and every other Marvel world around it: the Fox X-Men, the Raimi and Amazing Spider-Man films, Sony's films, the Spider-Verse, the classic films, Marvel TV, the cartoons and the What If branches. Each circle shows how much of it you've watched, and each line shows how it meets the MCU, film by film.
 * **▶️ Up Next:** Shows the next unwatched title in the current order that matches your search and filters, with a one-tap "Watched" button.
 * **⏳ Release countdown:** Upcoming titles show a countdown and can't be marked watched before release. The page refreshes itself after midnight, so a new release unlocks on its day.
 * **🌐 One "Showing" menu:** A compact dropdown (a bottom sheet on phones) picks what the Watchlist and Timeline list: quick picks, each part of the MCU, and any section of another universe, with the number of titles before you apply it. Marks are shared with each universe's own page.
@@ -139,13 +143,15 @@ spider-man.html       Spider-Man page (Raimi, Webb, Sony, Spider-Verse, cartoons
 classic-marvel.html   Classic Marvel page (Fantastic Four, Blade, Daredevil & more)
 marvel-tv.html        Marvel Television page
 connections.html      which related titles the MCU needs
+multiverse.html       multiverse map
 x-men-timeline.html   X-Men timeline chart
 spider-man-flowchart.html  Spider-Man flowchart
 assets/data.js        ← every MCU title lives here (one source of truth)
 assets/data-extended.js  related universes: X-Men, Spider-Man, Classic Marvel, Marvel TV
-assets/data-charts.js lanes, rows and links for the three charts
+assets/data-runtime.js  running time of every title, in minutes
+assets/data-charts.js lanes, rows and links for the three charts, and the multiverse map
 assets/app.js         tracker logic (rendering, progress, filters, Showing menu, backup)
-assets/extras.js      Connections page and the charts
+assets/extras.js      Connections page, the charts and the multiverse map
 assets/nav.js         shared site header and light/dark theme
 assets/logo.svg       site logo and favicon
 assets/base.css       shared design tokens (both themes), header, footer
@@ -171,6 +177,12 @@ For related titles, `chrono` is the order inside their own universe; Marvel TV (
 The choice made under Showing is saved once for both lists, as `mcu-sources` in local storage (`{v: 2, src, linked}`, where `src` holds keys such as `mcu:film`, `mcu:worlds` or `spider:raimi`). An MCU title whose `era` is `alt` belongs to `mcu:worlds`. Each chart remembers Simple or Full chart as `mcu-ui-chart-<name>-mode`.
 
 All three charts are described in `assets/data-charts.js`: `lanes` (columns), `rows` (years or story beats, with an optional `sub` such as the phase), an optional `simple` (the short version: `essential: true` for one column per phase, or a list of `cols`), `nodes` (a title id placed in a lane and row) and `edges` (`story`, `cross`, `cameo` or `jump`). The lines are drawn automatically: a line that would run through another card in the same column goes round it, and an edge can ask for right angles (`'v'` or `'h'`) where a curve would cross other cards. When a new MCU title comes out, add it to `data.js` and give it a place on the `mcu` chart.
+
+Running times live in `assets/data-runtime.js` (`MCU_RUNTIME`): a number for a film, or a string such as `'~350'` for a season added up from its episodes. A title without one is left out of the time totals until it gets one.
+
+Share links store one bit per title in the order of `MCU_SHARE_ORDER` (end of `data.js`). Add a new id to the **end** of that list; never reorder it, or old links would point at the wrong titles. A new id that isn't in the list yet still works: the link spells it out.
+
+The multiverse map is `MCU_MULTIVERSE` in `data-charts.js`: one entry per world, with the sections it covers (`src`), how it meets the MCU (`kind`) and the titles where it does (`meets`).
 
 If you split or merge titles, add the old id to `MCU_LEGACY_IDS` so people's existing marks move with it.
 

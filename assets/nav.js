@@ -36,6 +36,7 @@
     ];
     var groups = [
         { key: 'multiverse', label: 'Multiverse', icon: 'orbit', items: [
+            { key: 'mvmap', href: 'multiverse.html', label: 'Multiverse Map', sub: 'Every world and where it meets the MCU', color: 'var(--hue-pink)' },
             { key: 'links', href: 'connections.html', label: 'MCU Connections', sub: 'What the MCU needs from other universes', color: 'var(--u-mcu)' },
             { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: 'var(--u-xmen)' },
             { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Raimi, Amazing, Sony, Spider-Verse & cartoons', color: 'var(--u-spider)' },
