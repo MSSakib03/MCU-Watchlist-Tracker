@@ -58,7 +58,7 @@
         for (var i = 0; i < n.attributes.length; i++) {
             var a = n.attributes[i];
             if (/^(class|style|tabindex|role|focusable)$|^(data|aria)-/.test(a.name)) continue;
-            c.setAttribute(a.name, a.name === 'href' || a.name === 'xlink:href' ? a.value : a.value);
+            c.setAttribute(a.name, a.value);
         }
         var st = [];
         PROPS.forEach(function (p) {
@@ -142,7 +142,7 @@
     }
 
     // One element's own box: background, then borders.
-    function boxOps(e, cs, R, op, defs) {
+    function boxOps(cs, R, op, defs) {
         var ops = [];
         var rad = Math.min(px(cs.borderTopLeftRadius), R.w / 2, R.h / 2);
         var fill = null;
@@ -264,7 +264,7 @@
                 return;
             }
             if (tag === 'img' || tag === 'video' || tag === 'canvas' || tag === 'iframe' || tag === 'script' || tag === 'style') return;
-            if (R.w > 0 && R.h > 0 && e !== root) boxOps(e, cs, R, o2, defs).forEach(function (n) { push(z, n); });
+            if (R.w > 0 && R.h > 0 && e !== root) boxOps(cs, R, o2, defs).forEach(function (n) { push(z, n); });
             var c2 = clipR;
             if (e !== root && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) c2 = inter(clipR, R);
             for (var k = e.firstChild; k; k = k.nextSibling) {
@@ -381,7 +381,9 @@
     }
     function toPng(pic) {
         return new Promise(function (ok, no) {
-            var max = 16000, scale = Math.min(2, max / pic.w, max / pic.h, Math.sqrt(60e6 / (pic.w * pic.h)));
+            // iPhones and iPads draw nothing on a canvas over about 16.7 million pixels.
+            var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+            var max = 16000, scale = Math.min(2, max / pic.w, max / pic.h, Math.sqrt((ios ? 16e6 : 60e6) / (pic.w * pic.h)));
             var img = new Image();
             var url = URL.createObjectURL(new Blob([pic.xml], { type: 'image/svg+xml;charset=utf-8' }));
             img.onload = function () {

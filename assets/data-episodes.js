@@ -39,7 +39,7 @@ window.MCU_EPISODES = {
     sp_unl: 13, sp_mtv: 13,
     sp_spec: [13, 13],
     sp_usm: [26, 26, 26, 26],
-    sp_msm: [26, 26, 6],
+    sp_msm: [26, 19, 13],
 
     /* ── Marvel Television ── */
     tv_aos1: 22, tv_aos2: 22, tv_aos3: 22, tv_aos4: 22, tv_aos5: 22, tv_aos6: 13, tv_aos7: 13,

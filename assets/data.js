@@ -64,7 +64,7 @@ window.MCU_TITLES = [
     { id: 'o_im2',  title: 'Iron Man 2', date: '2010-05-07', type: 'movie', phase: 1, main: false, chrono: 210, era: 'rise', setIn: '2011' },
     { id: 'c4',     title: 'The Consultant', date: '2011-09-13', type: 'short', phase: 1, main: false, chrono: 250, era: 'rise', setIn: '2011' },
     { id: 'm3',     title: 'Thor', date: '2011-05-06', type: 'movie', phase: 1, main: true,  chrono: 240, era: 'rise', setIn: '2011' },
-    { id: 'c5',     title: "A Funny Thing Happened on the Way to Thor's Hammer", date: '2011-10-25', type: 'short', phase: 1, main: false, chrono: 230, era: 'rise', setIn: '2011' },
+    { id: 'c5',     title: 'A Funny Thing Happened on the Way to Thor’s Hammer', date: '2011-10-25', type: 'short', phase: 1, main: false, chrono: 230, era: 'rise', setIn: '2011' },
     { id: 'm1',     title: 'Captain America: The First Avenger', date: '2011-07-22', type: 'movie', phase: 1, main: true,  chrono: 110, era: 'past', setIn: '1942 – 1945' },
     { id: 'm4',     title: 'The Avengers', date: '2012-05-04', type: 'movie', phase: 1, main: true,  chrono: 260, era: 'rise', setIn: '2012' },
     { id: 'c10',    title: 'Item 47', date: '2012-09-25', type: 'short', phase: 1, main: false, chrono: 270, era: 'rise', setIn: '2012' },
@@ -82,7 +82,7 @@ window.MCU_TITLES = [
     { id: 'c17',     title: 'Jessica Jones (Season 1)', date: '2015-11-20', type: 'defenders', phase: 2, main: false, chrono: 367, era: 'miracles', setIn: '2015' },
 
     /* ───────── Phase 3 ───────── */
-    { id: 'c20',      title: 'Daredevil (Season 2)', date: '2016-03-18', type: 'defenders', phase: 3, main: false, chrono: 390, era: 'miracles', setIn: '2015 – 2016' },
+    { id: 'c20',      title: 'Daredevil (Season 2)', date: '2016-03-18', type: 'defenders', phase: 2, main: false, chrono: 390, era: 'miracles', setIn: '2015 – 2016' },
     { id: 'm9',       title: 'Captain America: Civil War', date: '2016-05-06', type: 'movie', phase: 3, main: true,  chrono: 400, era: 'accords', setIn: '2016' },
     { id: 'c21',      title: 'Luke Cage (Season 1)', date: '2016-09-30', type: 'defenders', phase: 3, main: false, chrono: 395, era: 'miracles', setIn: '2015 – 2016' },
     { id: 'm11',      title: 'Doctor Strange', date: '2016-11-04', type: 'movie', phase: 3, main: true,  chrono: 450, era: 'accords', setIn: '2016 – 2017' },
@@ -121,7 +121,7 @@ window.MCU_TITLES = [
     { id: 'o_thor4',    title: 'Thor: Love and Thunder', date: '2022-07-08', type: 'movie', phase: 4, main: false, chrono: 760, era: 'blip', setIn: '2025' },
     { id: 'c55',        title: 'I Am Groot (Season 1)', date: '2022-08-10', type: 'animation', phase: 4, main: false, chrono: 347, era: 'miracles', setIn: '2014 – 2017' },
     { id: 's_shehulk',  title: 'She-Hulk: Attorney at Law', date: '2022-08-18', type: 'series', phase: 4, main: false, chrono: 740, era: 'blip', setIn: '2025' },
-    { id: 'x_wbn',      title: 'Werewolf by Night', date: '2022-10-07', type: 'special', phase: 4, main: false, chrono: 767, era: 'blip', setIn: 'Unknown', note: 'Year never stated; placed where Marvel\'s official timeline puts it.' },
+    { id: 'x_wbn',      title: 'Werewolf by Night', date: '2022-10-07', type: 'special', phase: 4, main: false, chrono: 767, era: 'blip', setIn: 'Unknown', note: 'Year never stated; placed where Marvel’s official timeline puts it.' },
     { id: 'o_bp2',      title: 'Black Panther: Wakanda Forever', date: '2022-11-11', type: 'movie', phase: 4, main: false, chrono: 720, era: 'blip', setIn: '2025' },
     { id: 'c58',        title: 'The Guardians of the Galaxy Holiday Special', date: '2022-11-25', type: 'special', phase: 4, main: false, chrono: 770, era: 'blip', setIn: 'Christmas 2025' },
 
@@ -129,7 +129,7 @@ window.MCU_TITLES = [
     { id: 'm21_ant3',    title: 'Ant-Man and the Wasp: Quantumania', date: '2023-02-17', type: 'movie', phase: 5, main: true,  chrono: 780, era: 'blip', setIn: '2025' },
     { id: 'x_groot2',    title: 'I Am Groot (Season 2)', date: '2023-09-06', type: 'animation', phase: 5, main: false, chrono: 348, era: 'miracles', setIn: '2014 – 2017' },
     { id: 'o_gotg3',     title: 'Guardians of the Galaxy Vol. 3', date: '2023-05-05', type: 'movie', phase: 5, main: false, chrono: 790, era: 'blip', setIn: '2026' },
-    { id: 's_secret',    title: 'Secret Invasion', date: '2023-06-21', type: 'series', phase: 5, main: false, chrono: 795, era: 'blip', setIn: '2025', note: 'Set in 2025, but Marvel\'s official timeline lists it after Guardians Vol. 3.' },
+    { id: 's_secret',    title: 'Secret Invasion', date: '2023-06-21', type: 'series', phase: 5, main: false, chrono: 795, era: 'blip', setIn: '2025', note: 'Set in 2025, but Marvel’s official timeline lists it after Guardians Vol. 3.' },
     { id: 's_loki2',     title: 'Loki (Season 2)', date: '2023-10-05', type: 'series', phase: 5, main: true,  chrono: 802, era: 'blip', setIn: 'Outside time', note: 'Picks up right after Loki S1 at the TVA; Marvel places it after The Marvels.' },
     { id: 'o_marvels',   title: 'The Marvels', date: '2023-11-10', type: 'movie', phase: 5, main: false, chrono: 800, era: 'blip', setIn: '2026' },
     { id: 'c64',         title: 'What If...? (Season 2)', date: '2023-12-22', type: 'animation', phase: 5, main: false, chrono: 901, era: 'alt', setIn: 'Multiverse' },
@@ -142,11 +142,11 @@ window.MCU_TITLES = [
     { id: 's_daredevil', title: 'Daredevil: Born Again (Season 1)', date: '2025-03-04', type: 'series', phase: 5, main: false, chrono: 845, era: 'modern', setIn: 'c. 2026' },
     { id: 'o_thunder',   title: 'Thunderbolts*', date: '2025-05-02', type: 'movie', phase: 5, main: true,  chrono: 860, era: 'modern', setIn: 'c. 2027' },
     { id: 'c74',         title: 'Ironheart', date: '2025-06-24', type: 'series', phase: 5, main: false, chrono: 765, era: 'blip', setIn: '2025 – 2026' },
-    { id: 'c68',         title: 'Eyes of Wakanda', date: '2025-08-01', type: 'animation', phase: 6, main: false, chrono: 100, era: 'past', setIn: '1260 BC – 1896' },
-    { id: 'c70',         title: 'Marvel Zombies', date: '2025-09-24', type: 'animation', phase: 6, main: false, chrono: 903, era: 'alt', setIn: 'Zombie universe', note: 'Follows the What If...? zombie episode.' },
 
     /* ───────── Phase 6 ───────── */
     { id: 'm25_ff',      title: 'The Fantastic Four: First Steps', date: '2025-07-25', type: 'movie', phase: 6, main: true,  chrono: 862, era: 'modern', setIn: '1964 (Earth-828)', note: 'Set on its own Earth. Thunderbolts* ends with its ship arriving on ours; its own end scene sets up Doomsday.' },
+    { id: 'c68',         title: 'Eyes of Wakanda', date: '2025-08-01', type: 'animation', phase: 6, main: false, chrono: 100, era: 'past', setIn: '1260 BC – 1896' },
+    { id: 'c70',         title: 'Marvel Zombies', date: '2025-09-24', type: 'animation', phase: 6, main: false, chrono: 903, era: 'alt', setIn: 'Zombie universe', note: 'Follows the What If...? zombie episode.' },
     { id: 'c76',         title: 'Wonder Man', date: '2026-01-27', type: 'series', phase: 6, main: false, chrono: 865, era: 'modern', setIn: 'Post-Blip' },
     { id: 's_dd2',       title: 'Daredevil: Born Again (Season 2)', date: '2026-03-24', type: 'series', phase: 6, main: false, chrono: 870, era: 'modern', setIn: 'After Born Again S1' },
     { id: 'x_punisher',  title: 'The Punisher: One Last Kill', date: '2026-05-12', type: 'special', phase: 6, main: false, chrono: 872, era: 'modern', setIn: 'After Born Again S2' },
@@ -161,9 +161,9 @@ window.MCU_TITLES = [
     /* ───────── Announced after Secret Wars (dates can still move) ───────── */
     { id: 'x_xmen28',    title: 'X-Men (title to come)', date: '2028-05-05', type: 'movie', phase: 7, main: false, chrono: 905, era: 'modern', setIn: 'TBA', note: 'Directed by Jake Schreier.' },
     { id: 'x_gr28',      title: 'Ghost Rider', date: '2028-07-28', type: 'movie', phase: 7, main: false, chrono: 906, era: 'modern', setIn: 'TBA', note: 'Ryan Gosling stars; directed by Shawn Levy.' },
-    { id: 'x_mz_fk',     title: 'Marvel Zombies: The Fist of Khonshu', date: '2028-10', type: 'animation', phase: 7, main: false, chrono: 905, era: 'alt', setIn: 'Zombie universe', note: 'Special with Moon Knight; planned for Halloween 2028.' },
+    { id: 'x_mz_fk',     title: 'Marvel Zombies: The Fist of Khonshu', date: '2028-10', type: 'animation', phase: 7, main: false, chrono: 908, era: 'alt', setIn: 'Zombie universe', note: 'Special with Moon Knight; planned for Halloween 2028.' },
     { id: 'x_bp3',       title: 'Black Panther 3 (working title)', date: '2028-12-15', type: 'movie', phase: 7, main: false, chrono: 907, era: 'modern', setIn: 'TBA', note: 'Directed by Ryan Coogler.' },
-    { id: 'x_mz_lg',     title: 'Marvel Zombies: The Last Guardian', date: '2029-10', type: 'animation', phase: 7, main: false, chrono: 906, era: 'alt', setIn: 'Zombie universe', note: 'Special; planned for Halloween 2029.' }
+    { id: 'x_mz_lg',     title: 'Marvel Zombies: The Last Guardian', date: '2029-10', type: 'animation', phase: 7, main: false, chrono: 909, era: 'alt', setIn: 'Zombie universe', note: 'Special; planned for Halloween 2029.' }
 ];
 
 /*

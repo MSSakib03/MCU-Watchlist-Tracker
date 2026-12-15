@@ -35,14 +35,27 @@
 
     /* ── Storage ── */
     var memory = null;
-    function get(k) { if (!memory) { try { return window.localStorage.getItem(k); } catch (e) { memory = {}; } } return memory[k] == null ? null : memory[k]; }
+    // After one failed write, keep working on a copy of what was saved so far.
+    function useMemory() {
+        memory = {};
+        try {
+            for (var i = 0; i < window.localStorage.length; i++) {
+                var k = window.localStorage.key(i);
+                memory[k] = window.localStorage.getItem(k);
+            }
+        } catch (e) { /* storage unreadable: start empty */ }
+    }
+    function get(k) { if (!memory) { try { return window.localStorage.getItem(k); } catch (e) { useMemory(); } } return memory[k] == null ? null : memory[k]; }
     function put(k, v) {
-        if (!memory) { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); return; } catch (e) { memory = {}; } }
+        if (!memory) { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); return; } catch (e) { useMemory(); } }
         if (v == null) delete memory[k]; else memory[k] = v;
     }
     function watched(id) { return get('mcu-global-' + id + '-wt') === 'true'; }
+    // As on the Watchlist: a change clears episode ticks, and watching clears "skip".
     function setWatched(id, on) {
         put('mcu-global-' + id + '-wt', on ? 'true' : null);
+        put('mcu-global-' + id + '-ep', null);
+        if (on) put('mcu-global-' + id + '-sk', null);
         try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { id: id, on: on } })); } catch (e) { /* old browser */ }
     }
 
@@ -50,12 +63,14 @@
     var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     function parts(t) { var p = String(t.date).split('-').map(Number); return { y: p[0], m: p[1] || null, d: p[2] || null }; }
     function released(t) {
+        if (t.released === true) return true;
         var p = parts(t), now = new Date(); now = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         if (p.d) return new Date(p.y, p.m - 1, p.d) <= now;
         return (p.m ? new Date(p.y, p.m, 0) : new Date(p.y, 11, 31)) < now;
     }
     function fmt(t) { var p = parts(t); return p.d ? MONTHS[p.m - 1] + ' ' + p.d + ', ' + p.y : p.m ? MONTHS[p.m - 1] + ' ' + p.y : String(p.y); }
-    function sortTime(t) { var p = parts(t); return new Date(p.y, (p.m || 12) - 1, p.d || 28).getTime(); }
+    // Same as the Watchlist: a partial date (YYYY-MM or YYYY) sorts at the end of its month or year.
+    function sortTime(t) { var p = parts(t); return (p.d ? new Date(p.y, p.m - 1, p.d) : p.m ? new Date(p.y, p.m, 0) : new Date(p.y, 11, 31)).getTime(); }
     function runtime(t) {
         var v = RT[t.id]; if (v == null) return '';
         var approx = String(v).charAt(0) === '~', min = Number(String(v).replace('~', '')) || 0;
@@ -258,7 +273,7 @@
 
     /* ── Geometry (in axis units; P() turns them into x, y) ── */
     function bez(p0, c1, c2, p1, P) {
-        var A = P(p0[0], p0[1]), B = P(c1[0], c1[1]), C = P(c2[0], c2[1]), D = P(p1[0], p1[1]);
+        var B = P(c1[0], c1[1]), C = P(c2[0], c2[1]), D = P(p1[0], p1[1]);
         return 'C' + f1(B[0]) + ' ' + f1(B[1]) + ' ' + f1(C[0]) + ' ' + f1(C[1]) + ' ' + f1(D[0]) + ' ' + f1(D[1]);
     }
     function mv(p, P) { var q = P(p[0], p[1]); return 'M' + f1(q[0]) + ' ' + f1(q[1]); }
@@ -289,7 +304,7 @@
         var narrow = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
         var orient = get(key + 'orient');
         if (orient !== 'h' && orient !== 'v') orient = narrow ? 'v' : 'h';
-        var zoom = Number(get(key + 'zoom')) || 1;
+        var zoom = Math.min(2.2, Math.max(0.55, Number(get(key + 'zoom')) || 1));
 
         /* Controls */
         var root = el('div', 'lm');
@@ -477,8 +492,8 @@
         }
 
         /* State of the drawing */
-        var vis = null, lay = null, o = null, focusSet = {}, selected = null, hoverKey = null;
-        var prevPts = null, anim = null;
+        var vis = null, lay = null, o = null, focusSet = {}, selected = null;
+        var anim = null;
 
         // The width the map can use: the inside of its frame, not the page around it.
         function innerW() {
@@ -514,13 +529,12 @@
             orSeg.mark(orient);
             zoomBox.hidden = orient !== 'h';
             root.classList.toggle('is-v', orient === 'v');
-            root.classList.toggle('is-h', orient === 'h');
             Object.keys(focusSet).forEach(function (k) { if (!vis.byLine[k]) delete focusSet[k]; });
             if (selected && !vis.keep[selected]) closePanel();
             placeLabels();
             paintLegend();
             if (animate && before && !reduceMotion) tween(before);
-            else { prevPts = null; paint(lay.pts, 1); }
+            else paint(lay.pts, 1);
             if (resetScroll) { scroller.scrollLeft = 0; }
         }
 
@@ -995,7 +1009,7 @@
         }
 
         /* Hover card */
-        function showTip(k, evt) {
+        function showTip(k) {
             var s = model.byKey[k];
             if (!s || !lay.pts[k]) return;
             keepTip();
@@ -1011,7 +1025,6 @@
         }
         function hideTip() { keepTip(); tip.hidden = true; highlight(null); }
         function highlight(k) {
-            hoverKey = k;
             svg.classList.toggle('hl', !!k);
             // Works out which parts should glow, then only changes the ones that differ, so moving from
             // one stop to the next doesn't make the browser restyle the whole map.
@@ -1100,7 +1113,7 @@
         var focusedKey = null;
         svg.addEventListener('pointerover', function (e) {
             var g = e.target.closest('[data-k]');
-            if (g && e.pointerType !== 'touch') showTip(g.getAttribute('data-k'), e);
+            if (g && e.pointerType !== 'touch') showTip(g.getAttribute('data-k'));
             var ev = e.target.closest('.lm-ev-hit');
             if (!ev) ev = e.target.closest('.lm-stub');
             if (ev && e.pointerType !== 'touch') showEventTip(ev.getAttribute('data-ev'), e);
@@ -1140,8 +1153,6 @@
             if (nm) { setFocus(nm.getAttribute('data-focus')); return; }
         });
         svg.addEventListener('keydown', function (e) {
-            var st0 = e.target.closest('.lm-stub[data-go]');
-            if (st0) { hideTip(); var g0 = st0.getAttribute('data-go'); openPanel(g0); flyTo(g0, true); return; }
             var tg = e.target.closest('[data-toggle]');
             if (tg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); var s0 = model.byKey[tg.getAttribute('data-toggle')]; setWatched(s0.id, !watched(s0.id)); return; }
             var g = e.target.closest('.lm-st[data-k]');

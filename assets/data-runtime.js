@@ -19,7 +19,7 @@ window.MCU_RUNTIME = {
 
     /* ── One-Shots & specials ── */
     c4: 4, c5: 4, c10: 12, c8: 15, c12: 14,
-    x_wbn: 53, c58: 44, x_punisher: '~44',
+    x_wbn: 53, c58: 44, x_punisher: 48,
 
     /* ── Disney+ series ── */
     s_wanda: '~350', s_falcon: '~300', s_loki1: '~290', s_hawkeye: '~290', s_moon: '~280',

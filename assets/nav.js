@@ -166,9 +166,7 @@
         // Cross-fade the whole page into the other theme where the browser can.
         var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (document.startViewTransition && !still) {
-            root.classList.add('theme-swap');
-            var vt = document.startViewTransition(swap);
-            vt.finished.then(function () { root.classList.remove('theme-swap'); }, function () { root.classList.remove('theme-swap'); });
+            document.startViewTransition(swap);
         } else swap();
     });
 

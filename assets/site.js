@@ -31,7 +31,6 @@
         down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
         up: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
         x: '<path d="M6 6l12 12M18 6 6 18"/>',
-        eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>',
         person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
     };
 
@@ -150,6 +149,11 @@
             isOpen: function () { return !back.hidden; }
         };
         back.addEventListener('mousedown', function (e) { if (e.target === back) m.close(); });
+        // Escape still closes it after a click has moved focus out of the box.
+        window.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || back.hidden || box.contains(e.target)) return;
+            e.preventDefault(); e.stopPropagation(); m.close();
+        }, true);
         box.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); m.close(); return; }
             if (e.key !== 'Tab') return;
@@ -433,7 +437,7 @@
         sx.close();
         if (a.pathname === window.location.pathname && a.search === window.location.search) {
             if (window.location.hash === a.hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
-            else window.location.hash = a.hash;
+            else window.location.replace(a.hash);
         } else window.location.href = a.href;
     }
     function openSearch(from) {
@@ -495,12 +499,24 @@
     }
     // Reads a backup from any version of the site. Old ones keep marks on retired combined ids,
     // which are spread onto the titles they stood for.
+    // A setting from a backup is kept only where it is one this site writes, in the form it writes.
+    function goodSetting(k, v) {
+        if (k === 'mcu-theme') return v === 'light' || v === 'dark';
+        if (k === 'mcu-spoilers') return v === 'hide';
+        if (k === 'mcu-sources') {
+            try { var o = JSON.parse(v); return !!o && Array.isArray(o.src); } catch (e) { return false; }
+        }
+        return k.indexOf('mcu-ui-') === 0;
+    }
     function parseBackup(text) {
         var json = JSON.parse(text);
         var prog = json && typeof json === 'object' ? (json.progress || json) : null;
         if (!prog || typeof prog !== 'object' || Array.isArray(prog)) throw new Error('bad');
         var old = !(json.app === 'mcu-watchlist-tracker' && json.version >= 2);
-        var known = data().byId, legacy = window.MCU_LEGACY_IDS || {}, marks = {}, entries = 0, unknown = 0;
+        var byId = data().byId, legacyIds = window.MCU_LEGACY_IDS || {}, marks = {}, entries = 0, unknown = 0;
+        // Only the site's own ids count, never names every object has (like "constructor").
+        function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+        function known(id) { return own(byId, id); }
         Object.keys(prog).forEach(function (k) {
             var m = /^(?:mcu-global-)?(.+)-(dl|wt|sk|ep)$/.exec(k);
             if (!m) return;
@@ -509,19 +525,19 @@
                 // Episode ticks: kept as they are, for a title this site still lists.
                 var v = prog[k];
                 if (typeof v !== 'string' || !EP_RE.test(v) || v.indexOf('1') === -1) return;
-                if (known[m[1]]) marks[m[1] + '-ep'] = v; else unknown++;
+                if (known(m[1])) marks[m[1] + '-ep'] = v; else unknown++;
                 return;
             }
             if (!(prog[k] === true || prog[k] === 'true')) return;
-            var list = known[m[1]] ? [m[1]] : old && legacy[m[1]] ? legacy[m[1]] : [];
+            var list = known(m[1]) ? [m[1]] : old && own(legacyIds, m[1]) && Array.isArray(legacyIds[m[1]]) ? legacyIds[m[1]] : [];
             if (!list.length) { unknown++; return; }
-            list.forEach(function (id) { if (known[id]) marks[id + '-' + m[2]] = true; });
+            list.forEach(function (id) { if (known(id)) marks[id + '-' + m[2]] = true; });
         });
         var settings = {};
         if (json.settings && typeof json.settings === 'object' && !Array.isArray(json.settings)) {
             Object.keys(json.settings).slice(0, 300).forEach(function (k) {
                 var v = json.settings[k];
-                if (/^mcu-[a-z0-9-]+$/i.test(k) && k.indexOf(PREFIX) !== 0 && !SKIP_SETTINGS[k] && typeof v === 'string' && v.length < 20000) settings[k] = v;
+                if (/^mcu-[a-z0-9-]+$/i.test(k) && k.indexOf(PREFIX) !== 0 && !own(SKIP_SETTINGS, k) && typeof v === 'string' && v.length < 20000 && goodSetting(k, v)) settings[k] = v;
             });
         }
         if (!entries && !Object.keys(settings).length) throw new Error('bad');
