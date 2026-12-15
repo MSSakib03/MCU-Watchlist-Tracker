@@ -26,7 +26,11 @@
         if (on) memory[k] = 'true'; else delete memory[k];
     }
     function watched(id) { return get('mcu-global-' + id + '-wt') === 'true'; }
-    function setWatched(id, on) { set('mcu-global-' + id + '-wt', on); }
+    function setWatched(id, on) {
+        set('mcu-global-' + id + '-wt', on);
+        // A line map on the same page follows along.
+        try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { id: id, on: on, from: 'extras' } })); } catch (e) { /* old browser */ }
+    }
 
     /* ── Dates ── */
     var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -69,6 +73,7 @@
     }
     var onPaint = null;
     window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('mcu-global-') === 0) paintToggles(); });
+    window.addEventListener('mcu-watched', function (e) { if (!e.detail || e.detail.from !== 'extras') paintToggles(); });
 
     var view = app.dataset.view;
     if (view === 'links') renderLinks();
@@ -111,59 +116,9 @@
         }
         var KIND = { crossover: 'Characters cross over', nod: 'Cameos and nods', branch: 'A branch of the MCU’s own multiverse', apart: 'No link to the MCU' };
 
-        /* The map */
-        var mapWrap = el('div', 'mv-map');
-        var S = 470, C = S / 2, R = 176, NR = 40, CR = 60;
-        var svg = document.createElementNS(SVGNS, 'svg');
-        svg.setAttribute('viewBox', '0 0 ' + S + ' ' + S);
-        svg.setAttribute('role', 'img');
-        svg.setAttribute('aria-label', 'Map of the Marvel multiverse: the MCU in the middle and ' + worlds.length + ' other worlds around it');
-        function node(tag, attrs, parent) {
-            var n = document.createElementNS(SVGNS, tag);
-            Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
-            (parent || svg).appendChild(n);
-            return n;
-        }
-        node('circle', { cx: C, cy: C, r: R, class: 'mv-orbit' });
-        var rings = [];
-        function ring(g, x, y, r, color) {
-            node('circle', { cx: x, cy: y, r: r + 5, class: 'mv-track' }, g);
-            var arc = node('circle', { cx: x, cy: y, r: r + 5, class: 'mv-arc', transform: 'rotate(-90 ' + x + ' ' + y + ')' }, g);
-            arc.style.stroke = color;
-            var len = 2 * Math.PI * (r + 5);
-            arc.style.strokeDasharray = '0 ' + len;
-            return { arc: arc, len: len };
-        }
-        worlds.forEach(function (o, i) {
-            var a = (-90 + i * 360 / worlds.length) * Math.PI / 180;
-            o.x = C + R * Math.cos(a); o.y = C + R * Math.sin(a);
-            if (o.w.kind !== 'apart') {
-                var ln = node('line', { x1: C, y1: C, x2: o.x, y2: o.y, class: 'mv-line ' + o.w.kind });
-                ln.style.stroke = o.w.color;
-            }
-        });
-        var cg = node('a', { href: '#w-mcu', class: 'mv-node center' });
-        node('circle', { cx: C, cy: C, r: CR, class: 'mv-disc' }, cg).style.stroke = 'var(--u-mcu)';
-        rings.push({ r: ring(cg, C, C, CR, 'var(--u-mcu)'), pool: centerPool });
-        node('text', { x: C, y: C - 2, class: 'mv-name big' }, cg).textContent = 'MCU';
-        node('text', { x: C, y: C + 17, class: 'mv-earth' }, cg).textContent = M.center.earth;
-        worlds.forEach(function (o) {
-            var g = node('a', { href: '#w-' + o.w.key, class: 'mv-node ' + o.w.kind });
-            var title = node('title', {}, g); title.textContent = o.w.name + ' · ' + KIND[o.w.kind];
-            node('circle', { cx: o.x, cy: o.y, r: NR, class: 'mv-disc' }, g).style.stroke = o.w.color;
-            rings.push({ r: ring(g, o.x, o.y, NR, o.w.color), pool: o.pool });
-            node('text', { x: o.x, y: o.y - 1, class: 'mv-name' }, g).textContent = o.w.short;
-            node('text', { x: o.x, y: o.y + 13, class: 'mv-earth' }, g).textContent = o.w.mini || o.w.earth.replace(/^Earth-/, '');
-        });
-        mapWrap.appendChild(svg);
-
-        var legend = el('div', 'mv-legend');
-        [['crossover', 'Characters cross over'], ['nod', 'Cameos and nods'], ['branch', 'Branch of the MCU']].forEach(function (k) {
-            legend.appendChild(el('span', 'k ' + k[0], '<i></i>' + k[1]));
-        });
-        legend.appendChild(el('span', 'k ring', '<i></i>Ring: how much you’ve watched'));
-        mapWrap.appendChild(legend);
-        app.appendChild(mapWrap);
+        /* The map: the MCU at the centre with its years round it, the other worlds on orbits */
+        var cosmos = buildCosmos(M, worlds, centerPool, stats, hours, KIND);
+        app.appendChild(cosmos.el);
 
         /* The worlds, one card each */
         var grid = el('div', 'mv-grid');
@@ -218,14 +173,11 @@
             meetList(c, 'Where it meets the MCU', o.w.meets);
             openLink(c, o.w.page, 'Open the list');
         });
+        app.appendChild(text('h2', 'mv-grid-h', 'Every world, one card each'));
         app.appendChild(grid);
 
         onPaint = function () {
-            rings.forEach(function (x) {
-                var s = stats(x.pool), f = s.total ? s.done / s.total : 0;
-                x.r.arc.style.strokeDasharray = (f * x.r.len) + ' ' + x.r.len;
-                x.r.arc.style.opacity = f ? 1 : 0;
-            });
+            cosmos.paint();
             cards.forEach(function (x) {
                 var s = stats(x.pool);
                 var left = hours(s.left, s.approx);
@@ -234,6 +186,504 @@
                     (s.coming ? '<span>' + s.coming + ' coming</span>' : '');
             });
         };
+    }
+
+    /* ── Multiverse map: a small universe that turns ─────────────
+     * The MCU sits in the middle. Round it runs a ring of years (2008 to 2028), with a dot for
+     * every MCU title on the date it came out. The other worlds circle on three orbits: the
+     * nearest for worlds whose characters cross over, then cameos, nods and branches, then
+     * worlds with no link. Each world sits by the years where it meets the MCU, and a thread
+     * runs from it to each of those dates on the ring. The map turns slowly; drag to spin it,
+     * tap a world for its details. */
+    function buildCosmos(M, worlds, centerPool, stats, hours, KIND) {
+        var NS = 'http://www.w3.org/2000/svg';
+        var W = 1000, Hh = 960, CX = 500, CY = 480;
+        var R0 = 80, RY = 150, RM = 121, ORB = { crossover: 272, nod: 352, branch: 352, apart: 414 };
+        var Y0 = 2008, Y1 = 2029;
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var motionKey = 'mcu-ui-mv-motion';
+        var moving = !reduce && get(motionKey) !== 'off';
+
+        function yearOf(t) { var p = parts(t); return p.y + ((p.m || 6) - 1) / 12 + ((p.d || 15) - 1) / 365; }
+        function angOfYear(y) { return -90 + 12 + Math.max(0, Math.min(1, (y - Y0) / (Y1 - Y0))) * 336; }
+        function polar(r, deg) { var a = deg * Math.PI / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }
+        function f1(n) { return Math.round(n * 10) / 10; }
+        function node(tag, attrs, parent) {
+            var n = document.createElementNS(NS, tag);
+            for (var k in attrs) n.setAttribute(k, attrs[k]);
+            if (parent) parent.appendChild(n);
+            return n;
+        }
+        function isMCU(t) { return t && !t.universe; }
+
+        /* Where each world sits: by the dates it meets the MCU, pushed apart on its orbit */
+        var items = worlds.map(function (o) {
+            var w = o.w, pts = [];
+            (w.meets || []).forEach(function (m) {
+                var t = BY_ID[m[0]];
+                if (t) pts.push({ t: t, text: m[1], ang: angOfYear(yearOf(t)) });
+            });
+            var ang = pts.length ? pts.reduce(function (s, p) { return s + p.ang; }, 0) / pts.length : null;
+            return { o: o, w: w, kind: w.kind, r: ORB[w.kind] || ORB.apart, want: ang, ang: ang, meets: pts, size: w.kind === 'crossover' ? 34 : 29 };
+        });
+        // Each orbit's worlds are spread evenly round it, in the order of the years they meet
+        // the MCU, and the whole set is turned to sit as close as it can to those years. The
+        // threads then run round to the right dates on the ring. A world with no link to the
+        // MCU takes its place after the others.
+        var offsetOf = {};
+        var RL0 = RY + 16, RL1 = RY + 44;
+        [ORB.crossover, ORB.nod, ORB.apart].forEach(function (r, ri) {
+            var mine = items.filter(function (x) { return x.r === r; });
+            if (!mine.length) return;
+            mine.sort(function (a, b) { return (a.want == null) - (b.want == null) || (a.want || 0) - (b.want || 0); });
+            var step = 360 / mine.length, best = 0, bestCost = Infinity;
+            for (var off = 0; off < 360; off += 1) {
+                var cost = 0;
+                mine.forEach(function (x, i) {
+                    if (x.want == null) return;
+                    var d = Math.abs((((off + i * step) - x.want) % 360 + 540) % 360 - 180);
+                    cost += d * d;
+                });
+                // Keep neighbouring orbits from lining up.
+                var near = offsetOf[ri - 1];
+                if (near != null && mine.length > 1) {
+                    var dd = Math.abs(((off - near.off) % near.step + near.step) % near.step - near.step / 2);
+                    cost += dd * dd * 0.6;
+                }
+                if (cost < bestCost) { bestCost = cost; best = off; }
+            }
+            offsetOf[ri] = { off: best, step: step };
+            mine.forEach(function (x, i) { x.ang = best + i * step; });
+        });
+        // Worlds on neighbouring orbits that would touch move apart; the inner orbit stays put.
+        for (var pass2 = 0; pass2 < 80; pass2++) {
+            items.forEach(function (A) {
+                items.forEach(function (B) {
+                    if (A === B || A.r <= B.r) return;
+                    var pa = polar(A.r, A.ang), pb = polar(B.r, B.ang);
+                    var dist = Math.hypot(pa[0] - pb[0], pa[1] - pb[1]), need = A.size + B.size + 58;
+                    if (dist < need) {
+                        var dd = ((A.ang - B.ang) % 360 + 540) % 360 - 180;
+                        A.ang += (dd >= 0 ? 1 : -1) * 1.5;
+                    }
+                });
+            });
+        }
+        // Each world's threads run round the ring on a lane of their own.
+        items.slice().sort(function (a, b) { return a.ang - b.ang; }).forEach(function (x, i, arr) {
+            x.lane = RL0 + (arr.length > 1 ? (i % 4) / 3 : 0) * (RL1 - RL0);
+        });
+
+        /* The page parts: tools on top, the map and a side panel */
+        var wrap = el('section', 'mv-cosmos');
+        var bar = el('div', 'mv-bar');
+        var chips = el('div', 'mv-filter');
+        chips.setAttribute('role', 'group');
+        chips.setAttribute('aria-label', 'Show worlds');
+        var filter = 'all';
+        [['all', 'All worlds'], ['crossover', 'Crossovers'], ['nod', 'Cameos & nods'], ['branch', 'MCU branches'], ['apart', 'No link']].forEach(function (f) {
+            if (f[0] !== 'all' && !items.some(function (x) { return x.kind === f[0]; })) return;
+            var b = el('button', 'mv-chip ' + f[0], '<i></i>' + f[1]);
+            b.type = 'button';
+            b.dataset.f = f[0];
+            b.setAttribute('aria-pressed', String(f[0] === filter));
+            b.addEventListener('click', function () { filter = f[0]; applyFilter(); });
+            chips.appendChild(b);
+        });
+        bar.appendChild(chips);
+        var tools = el('div', 'mv-tools');
+        var motionBtn = el('button', 'mv-tool');
+        motionBtn.type = 'button';
+        function paintMotionBtn() {
+            motionBtn.innerHTML = moving ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pause' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Turn';
+            motionBtn.setAttribute('aria-label', moving ? 'Stop the map turning' : 'Let the map turn');
+        }
+        paintMotionBtn();
+        motionBtn.addEventListener('click', function () {
+            moving = !moving;
+            try { window.localStorage.setItem(motionKey, moving ? 'on' : 'off'); } catch (e) { /* not kept */ }
+            paintMotionBtn(); kick();
+        });
+        if (reduce) motionBtn.hidden = true;
+        var resetBtn = el('button', 'mv-tool', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>Reset');
+        resetBtn.type = 'button';
+        resetBtn.addEventListener('click', function () { target = 0; spin = 0; kick(); });
+        tools.appendChild(motionBtn);
+        tools.appendChild(resetBtn);
+        var tl = el('a', 'mv-tool link', 'Timeline view →');
+        tl.href = 'multiverse-timeline.html';
+        tools.appendChild(tl);
+        bar.appendChild(tools);
+        wrap.appendChild(bar);
+
+        var body = el('div', 'mv-body');
+        var stage = el('div', 'mv-stage');
+        var svg = node('svg', { viewBox: '0 0 ' + W + ' ' + Hh, class: 'mv-svg', role: 'group', 'aria-label': 'Map of the Marvel multiverse: the MCU in the middle, ' + items.length + ' other worlds round it' });
+        stage.appendChild(svg);
+        var hint = text('p', 'mv-hint', 'Drag to spin · tap a world');
+        stage.appendChild(hint);
+        var tip = el('div', 'mv-tip');
+        tip.hidden = true;
+        stage.appendChild(tip);
+        body.appendChild(stage);
+        var side = el('aside', 'mv-side');
+        side.setAttribute('aria-live', 'polite');
+        body.appendChild(side);
+        wrap.appendChild(body);
+
+        /* Static layers: sky, nebulae and orbits */
+        var defs = node('defs', {}, svg);
+        var core = node('radialGradient', { id: 'mvCore' }, defs);
+        node('stop', { offset: '0', 'stop-color': 'var(--gold)', 'stop-opacity': '0.55' }, core);
+        node('stop', { offset: '0.55', 'stop-color': 'var(--gold)', 'stop-opacity': '0.10' }, core);
+        node('stop', { offset: '1', 'stop-color': 'var(--gold)', 'stop-opacity': '0' }, core);
+        var blur = node('filter', { id: 'mvBlur', x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
+        node('feGaussianBlur', { stdDeviation: '46' }, blur);
+        var sky = node('g', { class: 'mv-sky' }, svg);
+        var seed = 7;
+        function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+        for (var i = 0; i < 170; i++) {
+            var sx = rnd() * W, sy = rnd() * Hh, sr = 0.4 + rnd() * rnd() * 1.6;
+            var st = node('circle', { cx: f1(sx), cy: f1(sy), r: f1(sr), class: 'mv-star' + (i % 6 === 0 ? ' tw' : '') }, sky);
+            st.style.opacity = String(0.25 + rnd() * 0.6);
+            if (i % 6 === 0) st.style.animationDelay = (-rnd() * 6).toFixed(2) + 's';
+        }
+        var neb = node('g', { class: 'mv-nebula', filter: 'url(#mvBlur)' }, svg);
+        [['var(--u-spider)', 210, 690, 150], ['var(--u-xmen)', 800, 250, 170], ['var(--hue-violet)', 820, 720, 130], ['var(--hue-teal)', 180, 200, 120]].forEach(function (n) {
+            node('circle', { cx: n[1], cy: n[2], r: n[3], fill: n[0] }, neb);
+        });
+        node('circle', { cx: CX, cy: CY, r: R0 + 90, fill: 'url(#mvCore)', class: 'mv-glow' }, svg);
+        var orbits = node('g', { class: 'mv-orbits' }, svg);
+        [ORB.crossover, ORB.nod, ORB.apart].forEach(function (r) { node('circle', { cx: CX, cy: CY, r: r, class: 'mv-orb' }, orbits); });
+        node('circle', { cx: CX, cy: CY, r: RM, class: 'mv-orb moons' }, orbits);
+
+        /* Moving layers, redrawn as the map turns */
+        var gYear = node('g', { class: 'mv-years' }, svg);
+        node('circle', { cx: CX, cy: CY, r: RY, class: 'mv-yring' }, gYear);
+        var ticks = [];
+        for (var y = Y0; y <= 2028; y++) {
+            var big = (y - Y0) % 4 === 0;
+            ticks.push({ y: y, line: node('line', { class: 'mv-ytick' + (big ? ' big' : '') }, gYear),
+                label: big || y === 2028 ? node('text', { class: 'mv-ylab' }, gYear) : null });
+            if (ticks[ticks.length - 1].label) ticks[ticks.length - 1].label.textContent = String(y);
+        }
+        var yTitle = node('text', { class: 'mv-ytitle' }, gYear);
+        yTitle.textContent = 'Sacred Timeline';
+        var gThreads = node('g', { class: 'mv-threads' }, svg);
+        var gDots = node('g', { class: 'mv-dots' }, svg);
+        var dots = centerPool.slice().sort(function (a, b) { return sortTime(a) - sortTime(b); }).map(function (t) {
+            var c = node('circle', { r: 3.2, class: 'mv-dot', tabindex: '-1' }, gDots);
+            var tt = node('title', {}, c); tt.textContent = t.title + ' · ' + fmt(t);
+            return { t: t, el: c, ang: angOfYear(yearOf(t)) };
+        });
+        // Places the MCU itself visits: small moons between the years and the worlds.
+        var gMoons = node('g', { class: 'mv-moons' }, svg);
+        var moons = (M.center.visits || []).map(function (v, i) {
+            var t = BY_ID[v[0]];
+            if (!t) return null;
+            var g = node('g', { class: 'mv-moon', tabindex: '0', role: 'button', 'aria-label': (v[2] || v[1]) + ': ' + v[1] + ', in ' + t.title }, gMoons);
+            var line = node('line', { class: 'mv-moon-line' }, gMoons);
+            gMoons.insertBefore(line, gMoons.firstChild);
+            node('circle', { r: 12, class: 'mv-moon-hit' }, g);
+            node('circle', { r: 6, class: 'mv-moon-disc' }, g);
+            g.addEventListener('click', function () { select('mcu'); });
+            g.addEventListener('pointerenter', function () { showTip(g, '<b>' + esc(v[2] || v[1]) + '</b><small>' + esc(v[1]) + '. The MCU goes there in ' + esc(t.title) + '.</small>'); });
+            g.addEventListener('pointerleave', hideTip);
+            return { g: g, line: line, ang: angOfYear(yearOf(t)), r: RM };
+        }).filter(Boolean);
+
+        var threads = [];
+        items.forEach(function (it) {
+            it.threads = it.meets.map(function (m) {
+                var g = node('g', { class: 'mv-thread ' + it.kind }, gThreads);
+                g.style.setProperty('--c', it.w.color);
+                var base = node('path', { class: 'base' }, g);
+                var flow = node('path', { class: 'flow' }, g);
+                var end = node('circle', { r: 4.2, class: 'end' }, g);
+                var th = { it: it, m: m, g: g, base: base, flow: flow, end: end };
+                threads.push(th);
+                return th;
+            });
+        });
+
+        var gWorlds = node('g', { class: 'mv-worlds' }, svg);
+        items.forEach(function (it) {
+            var g = node('g', { class: 'mv-world ' + it.kind, tabindex: '0', role: 'button', 'data-k': it.w.key }, gWorlds);
+            g.style.setProperty('--c', it.w.color);
+            g.setAttribute('aria-label', it.w.name + ', ' + KIND[it.kind]);
+            node('circle', { r: it.size + 16, class: 'halo' }, g);
+            node('circle', { r: it.size, class: 'disc' }, g);
+            node('circle', { r: it.size + 6, class: 'track' }, g);
+            var arc = node('circle', { r: it.size + 6, class: 'arc', transform: 'rotate(-90)' }, g);
+            var nm = node('text', { class: 'mv-wname', y: 4 }, g);
+            nm.textContent = it.w.short;
+            var er = node('text', { class: 'mv-wearth', y: it.size + 24 }, g);
+            er.textContent = it.w.mini || it.w.earth;
+            it.g = g; it.arc = arc; it.len = 2 * Math.PI * (it.size + 6);
+            bindWorld(g, it.w.key);
+        });
+        var gCore = node('g', { class: 'mv-world core', tabindex: '0', role: 'button', 'data-k': 'mcu', 'aria-label': 'The MCU, ' + M.center.earth }, svg);
+        gCore.setAttribute('transform', 'translate(' + CX + ' ' + CY + ')');
+        node('circle', { r: R0, class: 'disc' }, gCore);
+        node('circle', { r: R0 + 8, class: 'track' }, gCore);
+        var coreArc = node('circle', { r: R0 + 8, class: 'arc', transform: 'rotate(-90)' }, gCore);
+        var coreLen = 2 * Math.PI * (R0 + 8);
+        var cn = node('text', { class: 'mv-cname', y: -2 }, gCore); cn.textContent = 'MCU';
+        var ce = node('text', { class: 'mv-cearth', y: 20 }, gCore); ce.textContent = M.center.earth;
+        var cc = node('text', { class: 'mv-ccount', y: 40 }, gCore);
+        bindWorld(gCore, 'mcu');
+
+        /* Turning */
+        var rot = 0, target = null, spin = 0, raf = null, hovering = false, dragging = null, last = 0, nodeScale = 1;
+        function place() {
+            ticks.forEach(function (t) {
+                var a = angOfYear(t.y) + rot, p1 = polar(RY - 5, a), p2 = polar(RY + (t.label ? 9 : 5), a);
+                t.line.setAttribute('x1', f1(p1[0])); t.line.setAttribute('y1', f1(p1[1]));
+                t.line.setAttribute('x2', f1(p2[0])); t.line.setAttribute('y2', f1(p2[1]));
+                if (t.label) { var pl = polar(RY + 24, a); t.label.setAttribute('x', f1(pl[0])); t.label.setAttribute('y', f1(pl[1] + 4)); }
+            });
+            var pt = polar(RY - 22, -90 + rot);
+            yTitle.setAttribute('x', f1(pt[0])); yTitle.setAttribute('y', f1(pt[1] + 4));
+            var tr0 = rot > 90 && rot < 270 ? rot - 180 : rot;
+            yTitle.setAttribute('transform', 'rotate(' + f1(tr0) + ' ' + f1(pt[0]) + ' ' + f1(pt[1]) + ')');
+            dots.forEach(function (d) { var p = polar(RY, d.ang + rot); d.el.setAttribute('cx', f1(p[0])); d.el.setAttribute('cy', f1(p[1])); });
+            moons.forEach(function (m) {
+                var p = polar(m.r, m.ang + rot), q = polar(RY - 4, m.ang + rot);
+                m.g.setAttribute('transform', 'translate(' + f1(p[0]) + ' ' + f1(p[1]) + ')');
+                m.line.setAttribute('x1', f1(q[0])); m.line.setAttribute('y1', f1(q[1]));
+                m.line.setAttribute('x2', f1(p[0])); m.line.setAttribute('y2', f1(p[1]));
+            });
+            items.forEach(function (it) {
+                var p = polar(it.r, it.ang + rot);
+                it.x = p[0]; it.y = p[1];
+                it.g.setAttribute('transform', 'translate(' + f1(p[0]) + ' ' + f1(p[1]) + ')' + (nodeScale !== 1 ? ' scale(' + nodeScale + ')' : ''));
+            });
+            threads.forEach(function (th) {
+                // In from the world, round the ring on the world's own lane, then onto the date.
+                var it = th.it, aw = it.ang + rot, ap = th.m.ang + rot, rl = it.lane;
+                var delta = ((ap - aw) % 360 + 540) % 360 - 180, sg = delta < 0 ? -1 : 1, ad = Math.abs(delta);
+                var P0 = polar(it.r - it.size * nodeScale - 4, aw), P3 = polar(RY + 3, ap), d;
+                function pt(p) { return f1(p[0]) + ' ' + f1(p[1]); }
+                if (ad < 7) {
+                    d = 'M' + pt(P0) + 'C' + pt(polar(it.r * 0.72, aw)) + ' ' + pt(polar(RY * 1.3, ap)) + ' ' + pt(P3);
+                } else {
+                    var e = Math.min(9, ad / 3), Q1 = polar(rl, aw + sg * e), Q2 = polar(rl, ap - sg * e);
+                    d = 'M' + pt(P0) + 'C' + pt(polar(rl + (it.r - it.size - rl) * 0.4, aw)) + ' ' + pt(polar(rl, aw + sg * e * 0.25)) + ' ' + pt(Q1) +
+                        'A' + rl + ' ' + rl + ' 0 ' + (ad - 2 * e > 180 ? 1 : 0) + ' ' + (sg > 0 ? 1 : 0) + ' ' + pt(Q2) +
+                        'C' + pt(polar(rl, ap - sg * e * 0.25)) + ' ' + pt(polar(RY + 3 + (rl - RY) * 0.45, ap)) + ' ' + pt(P3);
+                }
+                th.base.setAttribute('d', d); th.flow.setAttribute('d', d);
+                th.end.setAttribute('cx', f1(P3[0])); th.end.setAttribute('cy', f1(P3[1]));
+            });
+        }
+        function frame(now) {
+            raf = null;
+            var dt = last ? Math.min(64, now - last) : 16;
+            last = now;
+            var busy = false;
+            if (dragging) busy = true;
+            else if (target != null) {
+                var d = ((target - rot) % 360 + 540) % 360 - 180;
+                if (Math.abs(d) < 0.05) { rot = target; target = null; }
+                else { rot += d * Math.min(1, dt / 160); busy = true; }
+            } else if (Math.abs(spin) > 0.002) {
+                rot += spin * dt; spin *= Math.pow(0.94, dt / 16); busy = true;
+            } else if (moving && !hovering && !document.hidden) {
+                rot += 0.0035 * dt; busy = true;
+            }
+            rot = ((rot % 360) + 360) % 360;
+            place();
+            if (busy) raf = requestAnimationFrame(frame); else last = 0;
+        }
+        function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+
+        function svgPoint(e) {
+            var r = svg.getBoundingClientRect();
+            return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * Hh];
+        }
+        function angAt(p) { return Math.atan2(p[1] - CY, p[0] - CX) * 180 / Math.PI; }
+        svg.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0) return;
+            var p = svgPoint(e);
+            dragging = { id: e.pointerId, a: angAt(p), x: e.clientX, y: e.clientY, moved: false, t: performance.now(), v: 0 };
+            target = null; spin = 0;
+        });
+        svg.addEventListener('pointermove', function (e) {
+            if (!dragging || e.pointerId !== dragging.id) return;
+            if (!dragging.moved && Math.hypot(e.clientX - dragging.x, e.clientY - dragging.y) < 5) return;
+            if (!dragging.moved) { dragging.moved = true; try { svg.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } svg.classList.add('grabbing'); hideTip(); }
+            var a = angAt(svgPoint(e)), d = ((a - dragging.a) % 360 + 540) % 360 - 180;
+            var now = performance.now(), dt = Math.max(1, now - dragging.t);
+            rot += d; dragging.a = a;
+            dragging.v = dragging.v * 0.6 + (d / dt) * 0.4; dragging.t = now;
+            place();
+            e.preventDefault();
+        });
+        function endDrag(e) {
+            if (!dragging || (e && e.pointerId !== dragging.id)) return;
+            var moved = dragging.moved;
+            if (moved) { spin = Math.max(-0.6, Math.min(0.6, dragging.v)); svg.classList.remove('grabbing'); justDragged = true; setTimeout(function () { justDragged = false; }, 0); }
+            dragging = null;
+            kick();
+        }
+        var justDragged = false;
+        svg.addEventListener('pointerup', endDrag);
+        svg.addEventListener('pointercancel', endDrag);
+        stage.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hovering = true; });
+        stage.addEventListener('pointerleave', function () { hovering = false; kick(); });
+        svg.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { target = rot + (e.key === 'ArrowLeft' ? -15 : 15); kick(); e.preventDefault(); }
+        });
+        document.addEventListener('visibilitychange', kick);
+
+        /* Hover, choose and filter */
+        var selected = null;
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function bindWorld(g, key) {
+            g.addEventListener('click', function () { if (!justDragged) select(key); });
+            g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(key); } });
+            g.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch' && !dragging) { lightUp(key); showTip(g, tipFor(key)); } });
+            g.addEventListener('pointerleave', function () { lightUp(null); hideTip(); });
+            g.addEventListener('focus', function () { lightUp(key); });
+            g.addEventListener('blur', function () { lightUp(null); });
+        }
+        function tipFor(key) {
+            if (key === 'mcu') { var s0 = stats(centerPool); return '<b>The MCU</b><small>' + s0.done + ' of ' + s0.total + ' watched</small>'; }
+            var it = items.filter(function (x) { return x.w.key === key; })[0], s = stats(it.o.pool);
+            return '<b>' + esc(it.w.name) + '</b><small>' + esc(KIND[it.kind]) + ' · ' + s.done + ' of ' + s.total + ' watched</small>';
+        }
+        function showTip(g, html) {
+            tip.innerHTML = html;
+            tip.hidden = false;
+            var r = g.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+            var x = r.left + r.width / 2 - sr.left, y = r.top - sr.top;
+            tip.style.left = Math.max(6, Math.min(sr.width - tip.offsetWidth - 6, x - tip.offsetWidth / 2)) + 'px';
+            tip.style.top = Math.max(4, y - tip.offsetHeight - 8) + 'px';
+        }
+        function hideTip() { tip.hidden = true; }
+        function lightUp(key) {
+            svg.classList.toggle('lit', !!key);
+            items.forEach(function (it) {
+                var on = key === it.w.key || (key === 'mcu' && it.kind !== 'apart');
+                it.g.classList.toggle('on', on);
+                it.threads.forEach(function (th) { th.g.classList.toggle('on', on); });
+            });
+            gCore.classList.toggle('on', !!key && key !== null);
+            dots.forEach(function (d) { d.el.classList.remove('on'); });
+            if (key && key !== 'mcu') {
+                var it2 = items.filter(function (x) { return x.w.key === key; })[0];
+                it2.meets.forEach(function (m) { dots.forEach(function (d) { if (d.t === m.t) d.el.classList.add('on'); }); });
+            }
+        }
+        function applyFilter() {
+            chips.querySelectorAll('.mv-chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === filter)); });
+            items.forEach(function (it) {
+                var off = filter !== 'all' && it.kind !== filter;
+                it.g.classList.toggle('off', off);
+                it.threads.forEach(function (th) { th.g.classList.toggle('off', off); });
+            });
+        }
+
+        function statLine(pool) {
+            var s = stats(pool), left = hours(s.left, s.approx), f = s.total ? Math.round(s.done / s.total * 100) : 0;
+            return '<div class="mv-s-prog"><i style="width:' + f + '%"></i></div>' +
+                '<p class="mv-s-stats"><b>' + s.done + '</b> of ' + s.total + ' watched' +
+                (left && s.done < s.total ? '<span>' + left + ' left</span>' : s.total && s.done === s.total ? '<span>All done</span>' : '') +
+                (s.coming ? '<span>' + s.coming + ' coming</span>' : '') + '</p>';
+        }
+        function select(key) {
+            selected = key;
+            svg.querySelectorAll('.mv-world').forEach(function (g) { g.classList.toggle('sel', g.getAttribute('data-k') === key); });
+            toggles = toggles.filter(function (b) { return document.body.contains(b) && !side.contains(b); });
+            side.innerHTML = '';
+            side.style.setProperty('--u', key === 'mcu' ? 'var(--u-mcu)' : items.filter(function (x) { return x.w.key === key; })[0].w.color);
+            var list, head, about, page, pool, kindLine = '', linkLabel;
+            if (key === 'mcu') {
+                head = M.center.name; about = M.center.about; page = M.center.page; pool = centerPool;
+                list = (M.center.visits || []).map(function (v) { return [v[0], v[1]]; });
+                linkLabel = 'Open the Watchlist';
+            } else {
+                var it = items.filter(function (x) { return x.w.key === key; })[0];
+                head = it.w.name; about = it.w.about; page = it.w.page; pool = it.o.pool;
+                kindLine = KIND[it.kind];
+                list = it.w.meets || [];
+                linkLabel = 'Open the list';
+                // Turn the map so the chosen world comes round to the right-hand side.
+                if (!reduce) { target = -it.ang; kick(); }
+            }
+            var h = el('header', 'mv-s-head', '<i class="dot"></i><h2>' + esc(head) + '</h2>');
+            side.appendChild(h);
+            side.appendChild(text('p', 'mv-s-earth', key === 'mcu' ? M.center.earth : items.filter(function (x) { return x.w.key === key; })[0].w.earth));
+            if (kindLine) side.appendChild(text('p', 'mv-s-kind', kindLine));
+            side.appendChild(el('div', 'mv-s-statwrap', statLine(pool)));
+            side.appendChild(text('p', 'mv-s-about', about));
+            if (list.length) {
+                side.appendChild(text('h3', 'mv-sub', key === 'mcu' ? 'Other worlds the MCU visits' : 'Where it meets the MCU'));
+                var ol = el('ol', 'mv-meets');
+                list.forEach(function (m) {
+                    var t = BY_ID[m[0]];
+                    if (!t) return;
+                    var li = el('li', 'mv-meet' + (released(t) ? '' : ' upcoming'));
+                    li.dataset.holder = '';
+                    var tx = el('div', 'mv-meet-text');
+                    tx.appendChild(text('b', '', t.title));
+                    tx.appendChild(text('small', '', fmt(t)));
+                    tx.appendChild(text('p', '', m[1]));
+                    li.appendChild(tx);
+                    li.appendChild(watchBtn(t));
+                    ol.appendChild(li);
+                });
+                side.appendChild(ol);
+            } else if (key !== 'mcu') {
+                side.appendChild(text('p', 'mv-s-none', 'Nothing in it meets the MCU. Watch it for its own sake.'));
+            }
+            var links = el('div', 'mv-s-links');
+            var a1 = text('a', 'mv-open', linkLabel + ' →'); a1.href = page; links.appendChild(a1);
+            var a2 = text('a', 'mv-open quiet', 'See the card ↓'); a2.href = '#w-' + key; links.appendChild(a2);
+            side.appendChild(links);
+            paintToggles();
+        }
+
+        function paint() {
+            var s0 = stats(centerPool), f0 = s0.total ? s0.done / s0.total : 0;
+            coreArc.style.strokeDasharray = (f0 * coreLen) + ' ' + coreLen;
+            coreArc.style.opacity = f0 ? 1 : 0;
+            cc.textContent = s0.done + ' / ' + s0.total;
+            items.forEach(function (it) {
+                var s = stats(it.o.pool), f = s.total ? s.done / s.total : 0;
+                it.arc.style.strokeDasharray = (f * it.len) + ' ' + it.len;
+                it.arc.style.opacity = f ? 1 : 0;
+                it.g.classList.toggle('done', !!s.total && s.done === s.total);
+            });
+            dots.forEach(function (d) {
+                var out = released(d.t);
+                d.el.classList.toggle('w', out && watched(d.t.id));
+                d.el.classList.toggle('soon', !out);
+            });
+            threads.forEach(function (th) { th.g.classList.toggle('w', released(th.m.t) && watched(th.m.t.id)); });
+            if (selected) {
+                var sw = side.querySelector('.mv-s-statwrap');
+                if (sw) sw.innerHTML = statLine(selected === 'mcu' ? centerPool : items.filter(function (x) { return x.w.key === selected; })[0].o.pool);
+            }
+        }
+
+        // Text stays readable when the map is drawn small on a phone.
+        function scale() {
+            var w = stage.clientWidth || W;
+            var k = Math.max(1, Math.min(2.3, W / w * 0.8));
+            nodeScale = w < 600 ? 1.35 : 1;
+            svg.style.setProperty('--k', String(k));
+            svg.style.setProperty('--kn', String(k / nodeScale));
+            place();
+        }
+        if (window.ResizeObserver) new ResizeObserver(scale).observe(stage); else window.addEventListener('resize', scale);
+        scale();
+        place();
+        select('mcu');
+        target = null; rot = 0;
+        place();
+        kick();
+        return { el: wrap, paint: paint };
     }
 
     /* ── MCU Connections page ─────────────────────────────── */
@@ -372,19 +822,26 @@
             legend.appendChild(s);
         });
         var prog = el('div', 'chart-progress');
-        // A chart with a simple version gets a switch between the two. The choice is kept;
-        // before anyone picks, phones start on the simple one.
+        // A chart can be read three ways: as a line map (one line per universe or story, with
+        // branches, crossovers and time jumps), as a few simple steps, or as the full chart.
+        // The choice is kept; before anyone picks, the line map shows first.
         var simple = C.simple ? buildSimple(C.simple) : null;
+        var LINE_OF = { mcu: 'mcuFlow', xmen: 'xmen', spider: 'spider' };
+        var lineSpec = window.MCULines && window.MCU_LINES && window.MCU_LINES[LINE_OF[name]];
+        var lineWrap = lineSpec ? el('div', 'chart-line') : null, lineApi = null;
         var full = el('div', 'chart-full');
-        var modeKey = 'mcu-ui-chart-' + name + '-mode';
-        var mode = 'full';
-        if (simple) {
-            mode = get(modeKey);
-            if (mode !== 'simple' && mode !== 'full') mode = (window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? 'simple' : 'full');
+        var modeKey = 'mcu-ui-chart-' + name + '-mode2';
+        var modes = [];
+        if (lineSpec) modes.push(['line', 'Line']);
+        if (simple) modes.push(['simple', 'Steps']);
+        modes.push(['full', 'Full chart']);
+        var mode = get(modeKey);
+        if (!modes.some(function (m) { return m[0] === mode; })) mode = modes[0][0];
+        if (modes.length > 1) {
             var seg = el('div', 'seg');
             seg.setAttribute('role', 'group');
             seg.setAttribute('aria-label', 'Chart style');
-            [['simple', 'Simple'], ['full', 'Full chart']].forEach(function (m) {
+            modes.forEach(function (m) {
                 var b = text('button', '', m[1]);
                 b.type = 'button';
                 b.dataset.mode = m[0];
@@ -395,7 +852,8 @@
             top.appendChild(seg);
             top.appendChild(prog);
             app.appendChild(top);
-            app.appendChild(simple.el);
+            if (lineWrap) app.appendChild(lineWrap);
+            if (simple) app.appendChild(simple.el);
         } else {
             app.appendChild(prog);
         }
@@ -593,6 +1051,7 @@
         schedule();
 
         onPaint = function () {
+            if (mode === 'line') return;
             var list = mode === 'simple' ? simple.shown : shown;
             var rel = list.filter(released), w = rel.filter(function (t) { return watched(t.id); }).length;
             prog.innerHTML = '';
@@ -609,12 +1068,16 @@
         function setMode(m, save) {
             mode = m;
             if (save) { try { window.localStorage.setItem(modeKey, m); } catch (e) { /* not kept */ } }
-            if (simple) {
-                simple.el.hidden = m !== 'simple';
-                full.hidden = m === 'simple';
-                app.querySelectorAll('.seg [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+            if (simple) simple.el.hidden = m !== 'simple';
+            if (lineWrap) {
+                lineWrap.hidden = m !== 'line';
+                // The line map is drawn the first time it shows, once it has a width to fit.
+                if (m === 'line' && !lineApi) lineApi = window.MCULines.mount(lineWrap, lineSpec, { key: LINE_OF[name] });
             }
-            if (m !== 'simple') schedule();
+            full.hidden = m !== 'full';
+            prog.hidden = m === 'line';
+            app.querySelectorAll('.chart-top .seg [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+            if (m === 'full') schedule();
             if (onPaint) onPaint();
         }
         setMode(mode, false);

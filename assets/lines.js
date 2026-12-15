@@ -1,0 +1,1158 @@
+/*
+ * MCU Watchlist Tracker — line maps: a timeline drawn as a main line with branches, jumps,
+ * crossovers and parallel lines, like a transit map. Data: MCU_LINES in data-lines.js.
+ *
+ * A page can declare <main id="app" data-view="lines" data-lines="multiverse">, and this
+ * file draws that map into it. extras.js also calls MCULines.mount() for the Line view of the
+ * chart pages.
+ *
+ *   MCULines.mount(container, spec, { key })  draws spec into container and returns
+ *   { shown(): titles on the map now }. key names the saved choices (localStorage
+ *   `mcu-ui-lines-<key>-<name>`).
+ *
+ * The map is laid out on two axes: along the time axis every stop gets its own slot, in order
+ * (release date or story order), with a little extra room where the year or era changes; across
+ * it, each line gets a lane: the main line in the middle, the others above and below it in the
+ * order the data gives. "Map" runs time left to right with the names on slants; "List" runs
+ * time down the page with the names in a column, which suits phones. In List, lines that never
+ * overlap in time share a lane.
+ * Changing what is shown moves every stop to its new place in a short animation.
+ * Watched marks use the trackers' keys (`mcu-global-<id>-wt`); a change is announced with a
+ * `mcu-watched` event on window so other parts of the page can follow.
+ */
+(function () {
+    'use strict';
+    var MCU = window.MCU_TITLES || [];
+    var EXT = window.MCU_EXTENDED || [];
+    var ERAS = window.MCU_ERAS || {};
+    var PHASES = window.MCU_PHASES || {};
+    var TYPES = window.MCU_TYPES || {};
+    var RT = window.MCU_RUNTIME || {};
+    var BY_ID = {};
+    MCU.forEach(function (t) { BY_ID[t.id] = t; });
+    EXT.forEach(function (t) { BY_ID[t.id] = t; });
+    var NS = 'http://www.w3.org/2000/svg';
+
+    /* ── Storage ── */
+    var memory = null;
+    function get(k) { if (!memory) { try { return window.localStorage.getItem(k); } catch (e) { memory = {}; } } return memory[k] == null ? null : memory[k]; }
+    function put(k, v) {
+        if (!memory) { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); return; } catch (e) { memory = {}; } }
+        if (v == null) delete memory[k]; else memory[k] = v;
+    }
+    function watched(id) { return get('mcu-global-' + id + '-wt') === 'true'; }
+    function setWatched(id, on) {
+        put('mcu-global-' + id + '-wt', on ? 'true' : null);
+        try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { id: id, on: on } })); } catch (e) { /* old browser */ }
+    }
+
+    /* ── Dates ── */
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function parts(t) { var p = String(t.date).split('-').map(Number); return { y: p[0], m: p[1] || null, d: p[2] || null }; }
+    function released(t) {
+        var p = parts(t), now = new Date(); now = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (p.d) return new Date(p.y, p.m - 1, p.d) <= now;
+        return (p.m ? new Date(p.y, p.m, 0) : new Date(p.y, 11, 31)) < now;
+    }
+    function fmt(t) { var p = parts(t); return p.d ? MONTHS[p.m - 1] + ' ' + p.d + ', ' + p.y : p.m ? MONTHS[p.m - 1] + ' ' + p.y : String(p.y); }
+    function sortTime(t) { var p = parts(t); return new Date(p.y, (p.m || 12) - 1, p.d || 28).getTime(); }
+    function runtime(t) {
+        var v = RT[t.id]; if (v == null) return '';
+        var approx = String(v).charAt(0) === '~', min = Number(String(v).replace('~', '')) || 0;
+        if (!min) return '';
+        var h = Math.floor(min / 60), m = min % 60;
+        var s = min >= 1200 ? Math.round(min / 60) + 'h' : (h ? h + 'h' + (m ? ' ' + m + 'm' : '') : m + 'm');
+        return (approx ? '~' : '') + s;
+    }
+
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+    function f1(n) { return Math.round(n * 10) / 10; }
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Text width, for fitting names. Measured once per font with a canvas.
+    var ctx = null;
+    function textW(s, font) {
+        if (!ctx) { try { ctx = document.createElement('canvas').getContext('2d'); } catch (e) { ctx = null; } }
+        if (!ctx) return s.length * 6.4;
+        ctx.font = font;
+        return ctx.measureText(s).width;
+    }
+    function fit(s, max, font) {
+        if (textW(s, font) <= max) return s;
+        var lo = 0, hi = s.length;
+        while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (textW(s.slice(0, mid) + '…', font) <= max) lo = mid; else hi = mid - 1; }
+        return lo ? s.slice(0, lo).replace(/[\s,:·–-]+$/, '') + '…' : '';
+    }
+
+    /* ── Reading a spec ─────────────────────────────────────── */
+    function titlesFor(src) {
+        var out = [];
+        src.forEach(function (k) {
+            if (k === 'mcu') out = out.concat(MCU.filter(function (t) { return t.era !== 'alt' && t.type !== 'defenders'; }));
+            else if (k === 'mcu:alt') out = out.concat(MCU.filter(function (t) { return t.era === 'alt'; }));
+            else if (k === 'mcu:defenders') out = out.concat(MCU.filter(function (t) { return t.type === 'defenders'; }));
+            else if (k === 'mcu:main') out = out.concat(MCU.filter(function (t) { return t.main; }));
+            else {
+                var p = k.split(':');
+                out = out.concat(EXT.filter(function (t) { return t.universe === p[0] && t.group === p[1]; }));
+            }
+        });
+        return out;
+    }
+
+    function readSpec(spec) {
+        var byKey = {}, lines = [];
+        spec.lines.forEach(function (def, li) {
+            var not = def.not || [];
+            var list = titlesFor(def.src || []).filter(function (t) { return not.indexOf(t.id) === -1; })
+                .map(function (t) { return { id: t.id }; });
+            (def.ids || []).forEach(function (s) { list.push(typeof s === 'string' ? { id: s } : s); });
+            var stops = [];
+            list.forEach(function (s) {
+                var t = BY_ID[s.id];
+                if (!t) return;
+                var key = s.key || s.id;
+                if (byKey[key]) key = key + '@' + def.key;
+                if (byKey[key]) return;
+                var at = s.at != null ? s.at : spec.axis === 'release' ? sortTime(t) : (t.chrono || 0);
+                var st = { key: key, id: s.id, t: t, line: null, at: at, label: s.label || t.title, tick: s.tick || null };
+                byKey[key] = st;
+                stops.push(st);
+            });
+            stops.sort(function (a, b) { return a.at - b.at || sortTime(a.t) - sortTime(b.t); });
+            var line = { def: def, key: def.key, ix: li, side: def.side || 0, stops: stops };
+            stops.forEach(function (s) { s.line = line; });
+            lines.push(line);
+        });
+        var groupOf = {};
+        (spec.groups || []).forEach(function (g) { g.lines.forEach(function (k) { groupOf[k] = g.key; }); });
+        return { spec: spec, lines: lines, byKey: byKey, groupOf: groupOf };
+    }
+
+    // What is on the map for the chooser and the Essential switch.
+    function visible(model, on, essential) {
+        var spec = model.spec;
+        var lines = model.lines.filter(function (l) { var g = model.groupOf[l.key]; return !g || on[g]; });
+        var lineOn = {};
+        lines.forEach(function (l) { lineOn[l.key] = true; });
+        function there(k) { var s = model.byKey[k]; return s && lineOn[s.line.key]; }
+        var anchors = {};
+        (spec.events || []).forEach(function (e) { if (there(e[0]) && there(e[1])) { anchors[e[0]] = anchors[e[1]] = true; } });
+        lines.forEach(function (l) {
+            var d = l.def;
+            if (d.fork && d.fork.from && d.fork.from !== 'auto' && there(d.fork.from)) anchors[d.fork.from] = true;
+            if (d.end && d.end.merge && there(d.end.merge)) anchors[d.end.merge] = true;
+        });
+        var keep = {};
+        var vis = lines.map(function (l) {
+            var stops = l.stops.filter(function (s) {
+                return !(l.def.filter && essential) || s.t.main || anchors[s.key];
+            });
+            stops.forEach(function (s) { keep[s.key] = true; });
+            return { line: l, def: l.def, key: l.key, side: l.side, ix: l.ix, stops: stops };
+        }).filter(function (v) { return v.stops.length; });
+        var main = vis.filter(function (v) { return v.side === 0; })[0] || vis[0];
+        var byLine = {};
+        vis.forEach(function (v) { byLine[v.key] = v; });
+        // Forks and merges, settled against what is shown.
+        vis.forEach(function (v) {
+            var d = v.def, first = v.stops[0], last = v.stops[v.stops.length - 1];
+            v.fork = null; v.merge = null; v.stop = null; v.origin = null;
+            if (d.fork) {
+                var from = d.fork.from !== 'auto' && keep[d.fork.from] ? model.byKey[d.fork.from] : null;
+                if (!from && main && main !== v) {
+                    var cand = main.stops.filter(function (s) { return s.at <= first.at; });
+                    from = cand.length ? cand[cand.length - 1] : null;
+                }
+                if (from) v.fork = { from: from, label: d.fork.label };
+                else v.origin = d.fork.label || d.name;
+            } else if (d.origin) v.origin = d.origin;
+            if (d.end && d.end.merge) {
+                if (keep[d.end.merge]) v.merge = { to: model.byKey[d.end.merge], label: d.end.label };
+                else v.stop = d.end.label;
+            } else if (d.end && d.end.stop) v.stop = d.end.stop;
+            v.open = !v.merge && !v.stop;
+            v.last = last;
+        });
+        var events = (spec.events || []).filter(function (e) { return keep[e[0]] && keep[e[1]]; })
+            .map(function (e) { return { from: model.byKey[e[0]], to: model.byKey[e[1]], kind: e[2], label: e[3] }; });
+        return { lines: vis, byLine: byLine, main: main, events: events, keep: keep };
+    }
+
+    /* ── Layout ─────────────────────────────────────────────── */
+    function tickOf(spec, s) {
+        if (s.tick) return s.tick;
+        if (spec.axis === 'release') return String(parts(s.t).y);
+        if (spec.tick === 'era') { var e = ERAS[s.t.era]; return e ? e.title : ''; }
+        return String(Math.floor(s.at));
+    }
+
+    function layout(spec, vis, o) {
+        var all = [];
+        vis.lines.forEach(function (v) { all = all.concat(v.stops); });
+        all.sort(function (a, b) { return a.at - b.at || a.line.ix - b.line.ix || sortTime(a.t) - sortTime(b.t); });
+        var rank = {}, a = {}, ticks = [], cur = null, pos = o.padA;
+        all.forEach(function (s, i) {
+            var tk = tickOf(spec, s);
+            if (tk !== cur) {
+                if (i) pos += o.tickGap;
+                ticks.push({ label: tk, a: pos - o.sp * 0.5, i: i });
+                cur = tk;
+            }
+            rank[s.key] = i;
+            a[s.key] = pos;
+            pos += o.sp;
+        });
+        var endA = pos - o.sp * 0.5;
+        ticks.forEach(function (t, i) { t.end = i + 1 < ticks.length ? ticks[i + 1].a - o.tickGap : endA; });
+
+        // Lanes. Each side fills outwards from the main line in the data's order.
+        var track = {};
+        var used = { '-1': [], '1': [] };
+        function span(v) {
+            var lo = rank[v.stops[0].key], hi = rank[v.last.key];
+            if (v.fork) lo = Math.min(lo, rank[v.fork.from.key]);
+            if (v.merge) hi = Math.max(hi, rank[v.merge.to.key]);
+            if (v.origin) lo -= 3;
+            return [lo - 1, hi + (v.open ? 2 : 1)];
+        }
+        vis.lines.forEach(function (v) {
+            if (v.side === 0) { track[v.key] = 0; return; }
+            var side = String(v.side), sp = span(v), k = 1;
+            if (o.pack) {
+                for (; ; k++) {
+                    var clash = used[side].some(function (u) { return u.k === k && u.lo <= sp[1] && sp[0] <= u.hi; });
+                    if (!clash) break;
+                }
+            } else {
+                k = used[side].reduce(function (m, u) { return Math.max(m, u.k); }, 0) + 1;
+            }
+            used[side].push({ k: k, lo: sp[0], hi: sp[1] });
+            track[v.key] = k;
+        });
+        var up = used['-1'].reduce(function (m, u) { return Math.max(m, u.k); }, 0);
+        var down = used['1'].reduce(function (m, u) { return Math.max(m, u.k); }, 0);
+        var b0 = o.padB + up * o.laneGap;
+        var b = {};
+        vis.lines.forEach(function (v) { b[v.key] = b0 + v.side * track[v.key] * o.laneGap; });
+        var pts = {};
+        all.forEach(function (s) { pts[s.key] = { a: a[s.key], b: b[s.line.key] }; });
+
+        // Today: between the last stop that is out and the first that is not (release order only).
+        var today = null;
+        if (spec.axis === 'release') {
+            for (var i = 0; i < all.length; i++) {
+                if (!released(all[i].t)) { today = i ? (a[all[i - 1].key] + a[all[i].key]) / 2 : a[all[i].key] - o.sp / 2; break; }
+            }
+        }
+        return {
+            all: all, rank: rank, pts: pts, laneB: b, b0: b0, ticks: ticks, today: today,
+            lenA: endA + o.endA, lenB: b0 + down * o.laneGap + o.padB2
+        };
+    }
+
+    /* ── Geometry (in axis units; P() turns them into x, y) ── */
+    function bez(p0, c1, c2, p1, P) {
+        var A = P(p0[0], p0[1]), B = P(c1[0], c1[1]), C = P(c2[0], c2[1]), D = P(p1[0], p1[1]);
+        return 'C' + f1(B[0]) + ' ' + f1(B[1]) + ' ' + f1(C[0]) + ' ' + f1(C[1]) + ' ' + f1(D[0]) + ' ' + f1(D[1]);
+    }
+    function mv(p, P) { var q = P(p[0], p[1]); return 'M' + f1(q[0]) + ' ' + f1(q[1]); }
+    function ln(p, P) { var q = P(p[0], p[1]); return 'L' + f1(q[0]) + ' ' + f1(q[1]); }
+
+    function lineColor(v, s) {
+        var by = v.def.colorBy;
+        if (by === 'phase' && s && s.t.phase) return 'var(--ph-' + s.t.phase + ')';
+        if (by === 'era' && s && s.t.era) return 'var(--era-' + s.t.era + ')';
+        return v.def.color;
+    }
+
+    /* ── The map ────────────────────────────────────────────── */
+    function mount(container, spec, opts) {
+        opts = opts || {};
+        var key = 'mcu-ui-lines-' + (opts.key || 'map') + '-';
+        var model = readSpec(spec);
+        var groups = spec.groups || [];
+
+        // Saved choices.
+        var on = {};
+        var saved = null;
+        try { saved = JSON.parse(get(key + 'groups') || 'null'); } catch (e) { saved = null; }
+        groups.forEach(function (g) { on[g.key] = g.locked || (Array.isArray(saved) ? saved.indexOf(g.key) !== -1 : !!g.on); });
+        var canFilter = model.lines.some(function (l) { return l.def.filter; });
+        var essential = get(key + 'ess');
+        essential = essential == null ? !!spec.essential : essential === '1';
+        var narrow = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+        var orient = get(key + 'orient');
+        if (orient !== 'h' && orient !== 'v') orient = narrow ? 'v' : 'h';
+        var zoom = Number(get(key + 'zoom')) || 1;
+
+        /* Controls */
+        var root = el('div', 'lm');
+        var bar = el('div', 'lm-bar');
+        root.appendChild(bar);
+        var pickWrap = null, pickBtn = null, pickPanel = null;
+        if (groups.length) {
+            pickWrap = el('div', 'lm-pick');
+            pickBtn = el('button', 'lm-btn lm-pick-btn');
+            pickBtn.type = 'button';
+            pickBtn.setAttribute('aria-haspopup', 'true');
+            pickBtn.setAttribute('aria-expanded', 'false');
+            pickPanel = el('div', 'lm-pick-panel');
+            pickPanel.hidden = true;
+            pickPanel.id = 'lm-pick-' + (opts.key || 'map');
+            pickBtn.setAttribute('aria-controls', pickPanel.id);
+            pickWrap.appendChild(pickBtn);
+            pickWrap.appendChild(pickPanel);
+            bar.appendChild(pickWrap);
+            buildPicker();
+        }
+        var essSeg = null;
+        if (canFilter) {
+            essSeg = seg('Titles', [['all', 'All titles'], ['ess', 'Essential']], function (v) {
+                essential = v === 'ess'; put(key + 'ess', essential ? '1' : '0'); rebuild(true);
+            });
+            bar.appendChild(essSeg.el);
+        }
+        var orSeg = seg('Layout', [['h', 'Map'], ['v', 'List']], function (v) {
+            orient = v; put(key + 'orient', v); rebuild(false, true);
+        });
+        bar.appendChild(orSeg.el);
+        var zoomBox = el('div', 'lm-zoom');
+        var zOut = el('button', 'lm-btn icon', '−'); zOut.type = 'button'; zOut.setAttribute('aria-label', 'Zoom out');
+        var zIn = el('button', 'lm-btn icon', '+'); zIn.type = 'button'; zIn.setAttribute('aria-label', 'Zoom in');
+        var zToday = null;
+        zoomBox.appendChild(zOut); zoomBox.appendChild(zIn);
+        if (spec.axis === 'release') {
+            zToday = el('button', 'lm-btn', 'Today'); zToday.type = 'button';
+            zToday.addEventListener('click', function () { scrollToToday(true); });
+            zoomBox.appendChild(zToday);
+        }
+        bar.appendChild(zoomBox);
+        zOut.addEventListener('click', function () { setZoom(zoom / 1.25); });
+        zIn.addEventListener('click', function () { setZoom(zoom * 1.25); });
+        var prog = el('div', 'lm-prog');
+        bar.appendChild(prog);
+
+        var legend = el('div', 'lm-legend');
+        legend.setAttribute('role', 'group');
+        legend.setAttribute('aria-label', 'Lines on the map. Pick one to light it up.');
+        root.appendChild(legend);
+
+        var scroller = el('div', 'lm-scroll');
+        scroller.tabIndex = -1;
+        var stage = el('div', 'lm-stage');
+        var svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('class', 'lm-svg');
+        svg.setAttribute('role', 'group');
+        svg.setAttribute('aria-label', 'Timeline map');
+        stage.appendChild(svg);
+        scroller.appendChild(stage);
+        root.appendChild(scroller);
+
+        var keyRow = el('div', 'lm-key');
+        keyRow.innerHTML =
+            '<span><svg viewBox="0 0 30 10"><path d="M2 5H28" class="k-line"/></svg>A line: one universe or story</span>' +
+            '<span><svg viewBox="0 0 30 10"><path d="M2 8C12 8 18 2 28 2" class="k-cross"/></svg>A crossover</span>' +
+            '<span><svg viewBox="0 0 30 10"><path d="M2 5H28" class="k-nod"/></svg>A cameo or nod</span>' +
+            '<span><svg viewBox="0 0 30 10"><path d="M28 8C26 0 4 0 2 8" class="k-jump"/></svg>Time travel</span>' +
+            '<span><svg viewBox="0 0 30 10"><circle cx="15" cy="5" r="4" class="k-done"/></svg>Watched</span>' +
+            '<span><svg viewBox="0 0 30 10"><circle cx="15" cy="5" r="4" class="k-soon"/></svg>Not out yet</span>';
+        root.appendChild(keyRow);
+
+        var tip = el('div', 'lm-tip');
+        tip.hidden = true;
+        stage.appendChild(tip);
+        var panel = el('div', 'lm-panel');
+        panel.hidden = true;
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-label', 'Title details');
+        root.appendChild(panel);
+
+        container.appendChild(root);
+
+        function seg(label, items, cb) {
+            var s = el('div', 'seg lm-seg');
+            s.setAttribute('role', 'group');
+            s.setAttribute('aria-label', label);
+            items.forEach(function (it) {
+                var b = el('button', '', it[1]);
+                b.type = 'button';
+                b.dataset.v = it[0];
+                b.addEventListener('click', function () { if (b.getAttribute('aria-pressed') === 'true') return; mark(it[0]); cb(it[0]); });
+                s.appendChild(b);
+            });
+            function mark(v) { s.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
+            return { el: s, mark: mark };
+        }
+
+        function buildPicker() {
+            pickPanel.innerHTML = '';
+            var fams = [];
+            groups.forEach(function (g) { if (fams.indexOf(g.family) === -1) fams.push(g.family); });
+            if (spec.presets) {
+                var pr = el('div', 'lm-presets');
+                pr.appendChild(el('span', 'lm-fam', 'Quick pick'));
+                var row = el('div', 'lm-chips');
+                spec.presets.forEach(function (p) {
+                    var b = el('button', 'lm-chip preset', esc(p.label));
+                    b.type = 'button';
+                    b.addEventListener('click', function () {
+                        groups.forEach(function (g) { on[g.key] = g.locked || p.groups.indexOf(g.key) !== -1; });
+                        saveGroups(); paintPicker(); rebuild(true);
+                    });
+                    row.appendChild(b);
+                });
+                pr.appendChild(row);
+                pickPanel.appendChild(pr);
+            }
+            fams.forEach(function (f) {
+                var box = el('div', 'lm-famrow');
+                box.appendChild(el('span', 'lm-fam', esc(f)));
+                var row = el('div', 'lm-chips');
+                groups.filter(function (g) { return g.family === f; }).forEach(function (g) {
+                    var b = el('button', 'lm-chip', '<i></i>' + esc(g.label));
+                    b.type = 'button';
+                    b.dataset.g = g.key;
+                    var l0 = model.lines.filter(function (l) { return l.key === g.lines[0]; })[0];
+                    if (l0) b.style.setProperty('--c', l0.def.color);
+                    if (g.locked) { b.disabled = true; b.title = 'Always on'; }
+                    b.addEventListener('click', function () {
+                        on[g.key] = !on[g.key]; saveGroups(); paintPicker(); rebuild(true);
+                    });
+                    row.appendChild(b);
+                });
+                box.appendChild(row);
+                pickPanel.appendChild(box);
+            });
+            var done = el('button', 'lm-btn lm-done', 'Done');
+            done.type = 'button';
+            done.addEventListener('click', function () { openPicker(false); pickBtn.focus(); });
+            pickPanel.appendChild(done);
+            pickBtn.addEventListener('click', function () { openPicker(pickPanel.hidden); });
+            document.addEventListener('click', function (e) { if (!pickPanel.hidden && !pickWrap.contains(e.target)) openPicker(false); });
+            paintPicker();
+        }
+        function openPicker(open) {
+            pickPanel.hidden = !open;
+            pickBtn.setAttribute('aria-expanded', String(open));
+        }
+        function saveGroups() {
+            put(key + 'groups', JSON.stringify(groups.filter(function (g) { return on[g.key]; }).map(function (g) { return g.key; })));
+        }
+        function paintPicker() {
+            var n = groups.filter(function (g) { return on[g.key]; }).length;
+            pickBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(60 12 12)"/></svg>' +
+                'Universes <b>' + n + '</b><small>of ' + groups.length + '</small>';
+            pickPanel.querySelectorAll('.lm-chip[data-g]').forEach(function (b) { b.setAttribute('aria-pressed', String(!!on[b.dataset.g])); });
+        }
+
+        function setZoom(z) {
+            z = Math.max(0.55, Math.min(2.2, z));
+            if (Math.abs(z - zoom) < 0.001) return;
+            // Keep the middle of the view where it is.
+            var horiz = orient === 'h';
+            var mid = horiz ? (scroller.scrollLeft + scroller.clientWidth / 2) : null;
+            var ratio = z / zoom;
+            zoom = z; put(key + 'zoom', String(z));
+            rebuild(false);
+            if (horiz) scroller.scrollLeft = Math.max(0, mid * ratio - scroller.clientWidth / 2);
+        }
+
+        /* State of the drawing */
+        var vis = null, lay = null, o = null, focusLine = null, selected = null, hoverKey = null;
+        var prevPts = null, anim = null;
+
+        function options() {
+            var w = Math.max(320, container.clientWidth || 360);
+            if (orient === 'h') {
+                // Room on the left for the names of lines that start on their own.
+                var sp0 = 34 * zoom, nameW = 0;
+                (vis ? vis.lines : []).forEach(function (v) {
+                    if (v.fork) return;
+                    nameW = Math.max(nameW, textW(v.def.short || v.def.name, '700 12.5px "DM Sans", system-ui'),
+                        v.origin ? textW(v.origin, '500 10.5px "DM Sans", system-ui') : 0);
+                });
+                return { sp: sp0, tickGap: 16, padA: Math.max(150, Math.ceil(nameW + sp0 * 0.9 + 30)), endA: 150, laneGap: 46, padB: 150, padB2: 150, pack: false };
+            }
+            var lanes = w < 420 ? 15 : w < 640 ? 18 : 22;
+            return { sp: 40, tickGap: 34, padA: 26, endA: 50, laneGap: lanes, padB: 20, padB2: 20, pack: true, width: w };
+        }
+
+        function rebuild(animate, resetScroll) {
+            var before = lay ? lay.pts : null;
+            vis = visible(model, on, essential);
+            o = options();
+            lay = layout(spec, vis, o);
+            if (essSeg) essSeg.mark(essential ? 'ess' : 'all');
+            orSeg.mark(orient);
+            zoomBox.hidden = orient !== 'h';
+            root.classList.toggle('is-v', orient === 'v');
+            root.classList.toggle('is-h', orient === 'h');
+            if (focusLine && !vis.byLine[focusLine]) focusLine = null;
+            if (selected && !vis.keep[selected]) closePanel();
+            placeLabels();
+            paintLegend();
+            if (animate && before && !reduceMotion) tween(before);
+            else { prevPts = null; paint(lay.pts, 1); }
+            if (resetScroll) { scroller.scrollLeft = 0; }
+        }
+
+        function tween(before) {
+            if (anim) cancelAnimationFrame(anim);
+            var start = null, dur = 520;
+            var target = lay.pts;
+            function step(ts) {
+                if (start == null) start = ts;
+                var k = Math.min(1, (ts - start) / dur);
+                var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+                var cur = {};
+                Object.keys(target).forEach(function (s) {
+                    var p = target[s], q = before[s];
+                    cur[s] = q ? { a: q.a + (p.a - q.a) * e, b: q.b + (p.b - q.b) * e, fresh: false } : { a: p.a, b: p.b, fresh: true };
+                });
+                paint(cur, e);
+                if (k < 1) anim = requestAnimationFrame(step); else { anim = null; paint(target, 1); }
+            }
+            anim = requestAnimationFrame(step);
+        }
+
+        /* Name placement on the Map layout: slanted names above or below each stop, the
+         * important ones first; a name that would cover another is left for the hover card. */
+        var labelPlace = {}, placedRects = [];
+        function placeLabels() {
+            labelPlace = {}; placedRects = [];
+            if (orient !== 'h') return;
+            var TH = 38 * Math.PI / 180, cs = Math.cos(TH), sn = Math.sin(TH), H = 13;
+            var font = '600 11.5px "DM Sans", system-ui, sans-serif';
+            var placed = placedRects = [];
+            // Keep clear of the names written along branch lines where they start.
+            vis.lines.forEach(function (v) {
+                if (!v.stops.length) return;
+                if (v.merge && v.merge.label && lay.pts[v.merge.to.key]) {
+                    // The note where a line joins another.
+                    var lp = lay.pts[v.last.key], mp = lay.pts[v.merge.to.key];
+                    var km = Math.min(Math.max(Math.abs(mp.a - lp.a), o.sp * 0.8), o.sp * 1.6), bs = Math.max(lp.a, mp.a - km);
+                    var mw = textW(v.merge.label, 'italic 500 10.5px "DM Sans", system-ui'), my = lp.b + (v.side < 0 ? -9 : 15);
+                    placed.push([[bs - 4 - mw, my - 10], [bs - 4, my - 10], [bs - 4, my + 3], [bs - 4 - mw, my + 3]]);
+                }
+                if (!v.fork) {
+                    // A line's own name, left of where it starts.
+                    var q0 = lay.pts[v.stops[0].key], nx = q0.a - o.sp * 0.9 - 8;
+                    var nw = Math.max(textW(v.def.short || v.def.name, '700 12.5px "DM Sans", system-ui'), v.origin ? textW(v.origin, '500 10.5px "DM Sans", system-ui') : 0);
+                    placed.push([[nx - nw, q0.b - 14], [nx, q0.b - 14], [nx, q0.b + 14], [nx - nw, q0.b + 14]]);
+                    return;
+                }
+                var p0 = lay.pts[v.stops[0].key];
+                var nmW = textW((v.def.short || v.def.name).toUpperCase(), '700 10.5px "DM Sans", system-ui') + (v.def.short || v.def.name).length * 0.7;
+                var x0 = p0.a + 8, yb = p0.b + (v.side < 0 ? -9 : 17);
+                placed.push([[x0, yb - 10], [x0 + nmW, yb - 10], [x0 + nmW, yb + 2], [x0, yb + 2]]);
+                if (v.fork.label) {
+                    var f = lay.pts[v.fork.from.key], k = Math.min(Math.max(p0.a - f.a, o.sp * 0.8), o.sp * 1.6);
+                    var fx = f.a + k * 0.55 + 4, fy = (f.b + p0.b) / 2 + (p0.b < f.b ? -2 : 10);
+                    var fw = textW(v.fork.label, 'italic 500 10.5px "DM Sans", system-ui');
+                    placed.push([[fx, fy - 10], [fx + fw, fy - 10], [fx + fw, fy + 3], [fx, fy + 3]]);
+                }
+            });
+            var inter = interchanges();
+            var order = lay.all.slice().sort(function (x, y) { return prio(y) - prio(x) || lay.rank[x.key] - lay.rank[y.key]; });
+            function prio(s) {
+                var p = 0;
+                if (s.line.side === 0) p += 2;
+                if (s.t.main) p += 3;
+                if (inter[s.key]) p += 4;
+                return p;
+            }
+            order.forEach(function (s) {
+                var pt = lay.pts[s.key];
+                var text = fit(s.label, 176, font);
+                var w = textW(text, font) + 4;
+                var tries = s.line.side > 0 ? [1, -1] : [-1, 1];
+                for (var i = 0; i < tries.length; i++) {
+                    var dir = tries[i];
+                    // Upward names turn -38° from their baseline; downward ones +38° and sit 9px lower.
+                    var q = dir < 0 ? rect(pt.a + 6, pt.b - 9, -1, w, -H, 3) : rect(pt.a + 6, pt.b + 9, 1, w, -4, 12);
+                    if (inBounds(q) && !placed.some(function (r) { return hit(r, q); })) {
+                        placed.push(q);
+                        labelPlace[s.key] = { dir: dir, text: text };
+                        return;
+                    }
+                }
+            });
+            // The corners of a slanted name, from its local box x 0..w, y y0..y1.
+            function rect(x, y, sgn, w, y0, y1) {
+                var c = cs, sn2 = sgn * sn;
+                function m(lx, ly) { return [x + lx * c - ly * sn2, y + lx * sn2 + ly * c]; }
+                return [m(0, y0), m(w, y0), m(w, y1), m(0, y1)];
+            }
+            function inBounds(q) { return q.every(function (p) { return p[1] > 26 && p[1] < lay.lenB - 6; }); }
+        }
+        // Do two convex four-sided shapes overlap? (separating axis test)
+        function hit(A, B) {
+            var polys = [A, B];
+            for (var i = 0; i < 2; i++) {
+                var P = polys[i];
+                for (var j = 0; j < 4; j++) {
+                    var p = P[j], q = P[(j + 1) % 4];
+                    var nx = q[1] - p[1], ny = p[0] - q[0];
+                    var mnA = Infinity, mxA = -Infinity, mnB = Infinity, mxB = -Infinity;
+                    A.forEach(function (v) { var d = v[0] * nx + v[1] * ny; mnA = Math.min(mnA, d); mxA = Math.max(mxA, d); });
+                    B.forEach(function (v) { var d = v[0] * nx + v[1] * ny; mnB = Math.min(mnB, d); mxB = Math.max(mxB, d); });
+                    if (mxA < mnB || mxB < mnA) return false;
+                }
+            }
+            return true;
+        }
+
+        function interchanges() {
+            var n = {};
+            vis.events.forEach(function (e) { if (e.kind !== 'jump') { n[e.from.key] = (n[e.from.key] || 0) + 1; n[e.to.key] = (n[e.to.key] || 0) + 1; } });
+            vis.lines.forEach(function (v) {
+                if (v.merge) n[v.merge.to.key] = (n[v.merge.to.key] || 0) + 1;
+                if (v.fork) n[v.fork.from.key] = (n[v.fork.from.key] || 0) + 1;
+            });
+            var out = {};
+            Object.keys(n).forEach(function (k) { if (n[k] >= 2) out[k] = n[k]; });
+            return out;
+        }
+
+        /* Painting: the whole drawing as one string, so an animation frame is one write. */
+        function paint(pts, fade) {
+            var H = orient === 'h';
+            var P = H ? function (a, b) { return [a, b]; } : function (a, b) { return [b + 46, a]; };
+            var W = H ? lay.lenA : (o.width || container.clientWidth);
+            var Ht = H ? lay.lenB : lay.lenA;
+            svg.setAttribute('width', String(Math.ceil(W)));
+            svg.setAttribute('height', String(Math.ceil(Ht)));
+            svg.setAttribute('viewBox', '0 0 ' + Math.ceil(W) + ' ' + Math.ceil(Ht));
+            stage.style.width = Math.ceil(W) + 'px';
+            stage.style.height = Math.ceil(Ht) + 'px';
+            var out = [];
+            var inter = interchanges();
+            var sp = o.sp;
+
+            // Ticks.
+            out.push('<g class="lm-ticks">');
+            lay.ticks.forEach(function (t, i) {
+                if (H) {
+                    out.push('<path class="lm-grid" d="M' + f1(t.a) + ' 22V' + f1(lay.lenB - 8) + '"/>');
+                    var room = t.end - t.a + o.tickGap;
+                    var lab = fit(t.label, Math.max(0, room - 9), '600 11px "DM Sans", system-ui');
+                    if (lab !== t.label && /^\d+$/.test(t.label)) lab = '';
+                    if (lab) out.push('<text class="lm-tick" x="' + f1(t.a + 5) + '" y="16">' + esc(lab) + '</text>');
+                    if (lab && spec.tick !== 'era') out.push('<text class="lm-tick" x="' + f1(t.a + 5) + '" y="' + f1(lay.lenB - 2) + '">' + esc(lab) + '</text>');
+                } else {
+                    var y = t.a - (i ? o.tickGap * 0.5 : 0);
+                    out.push('<path class="lm-grid" d="M0 ' + f1(t.a - 4) + 'H' + f1(W) + '"/>');
+                    out.push('<text class="lm-tick v" x="6" y="' + f1(t.a - 10) + '">' + esc(fit(t.label, W - 16, '700 11px "DM Sans", system-ui')) + '</text>');
+                }
+            });
+            if (lay.today != null) {
+                if (H) {
+                    out.push('<path class="lm-today" d="M' + f1(lay.today) + ' 26V' + f1(lay.lenB - 14) + '"/>');
+                    out.push('<text class="lm-today-t" x="' + f1(lay.today) + '" y="34">Today</text>');
+                } else {
+                    out.push('<path class="lm-today" d="M0 ' + f1(lay.today) + 'H' + f1(W) + '"/>');
+                    out.push('<text class="lm-today-t v" x="' + f1(W - 8) + '" y="' + f1(lay.today - 5) + '">Today</text>');
+                }
+            }
+            out.push('</g>');
+
+            // Lines.
+            out.push('<g class="lm-lines">');
+            vis.lines.forEach(function (v) {
+                var ps = v.stops.map(function (s) { return pts[s.key]; });
+                var cls = 'lm-line' + (v.side === 0 ? ' main' : '') + (focusLine && focusLine !== v.key ? ' dim' : '');
+                var attr = ' data-line="' + v.key + '"';
+                // Start: a fork off another line, or a cap where the line begins on its own.
+                var first = ps[0];
+                if (v.fork) {
+                    var f = pts[v.fork.from.key];
+                    var gapA = first.a - f.a, k = Math.min(Math.max(gapA, sp * 0.8), sp * 1.6);
+                    var bendEnd = Math.min(first.a, f.a + k);
+                    var d = mv([f.a, f.b], P) + bez([f.a, f.b], [f.a + k * 0.55, f.b], [bendEnd - k * 0.45, first.b], [bendEnd, first.b], P);
+                    if (bendEnd < first.a) d += ln([first.a, first.b], P);
+                    out.push('<path class="' + cls + ' fork"' + attr + ' style="stroke:' + v.def.color + '" d="' + d + '"/>');
+                    if (H && v.fork.label) {
+                        out.push('<text class="lm-note' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" x="' + f1(f.a + k * 0.55 + 4) + '" y="' + f1((f.b + first.b) / 2 + (first.b < f.b ? -2 : 10)) + '">' + esc(v.fork.label) + '</text>');
+                    }
+                } else {
+                    var c0 = P(first.a - sp * 0.9, first.b), c1 = P(first.a, first.b);
+                    out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + v.def.color + '" d="M' + f1(c0[0]) + ' ' + f1(c0[1]) + 'L' + f1(c1[0]) + ' ' + f1(c1[1]) + '"/>');
+                    out.push('<circle class="lm-cap' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" cx="' + f1(c0[0]) + '" cy="' + f1(c0[1]) + '" r="' + (v.side === 0 ? 5 : 4) + '" style="stroke:' + v.def.color + '"/>');
+                }
+                // Stretches between stops. Not-yet-out stretches are dotted; gaps are dashed.
+                for (var i = 1; i < ps.length; i++) {
+                    var s = v.stops[i];
+                    var soon = !released(s.t);
+                    var gap = v.def.gaps && v.def.gaps[s.key];
+                    var col = lineColor(v, s);
+                    var dd = mv([ps[i - 1].a, ps[i - 1].b], P) + ln([ps[i].a, ps[i].b], P);
+                    // A long quiet stretch on a side line (years with nothing new) is drawn lighter.
+                    var quiet = !gap && !soon && v.side !== 0 && ps[i].a - ps[i - 1].a > sp * 10;
+                    out.push('<path class="' + cls + (soon ? ' soon' : '') + (gap ? ' gap' : '') + (quiet ? ' quiet' : '') + '"' + attr + ' style="stroke:' + col + '" d="' + dd + '"/>');
+                    if (gap && H) {
+                        out.push('<text class="lm-note' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" text-anchor="middle" x="' + f1((ps[i - 1].a + ps[i].a) / 2) + '" y="' + f1(ps[i].b - 8) + '">' + esc(gap) + '</text>');
+                    }
+                }
+                // End: into another line, a bar where it stops, or a fading tail if it goes on.
+                var last = ps[ps.length - 1];
+                if (v.merge) {
+                    var m = pts[v.merge.to.key];
+                    var span = m.a - last.a, km = Math.min(Math.max(Math.abs(span), sp * 0.8), sp * 1.6);
+                    var bendStart = Math.max(last.a, m.a - km);
+                    var dm = mv([last.a, last.b], P);
+                    if (bendStart - last.a > sp * 10) {
+                        out.push('<path class="' + cls + ' quiet"' + attr + ' style="stroke:' + v.def.color + '" d="' + dm + ln([bendStart, last.b], P) + '"/>');
+                        dm = mv([bendStart, last.b], P);
+                    } else if (bendStart > last.a) dm += ln([bendStart, last.b], P);
+                    dm += bez([bendStart, last.b], [bendStart + km * 0.5, last.b], [m.a - km * 0.35, m.b], [m.a, m.b], P);
+                    out.push('<path class="' + cls + ' merge"' + attr + ' style="stroke:' + v.def.color + '" d="' + dm + '"/>');
+                    if (H && v.merge.label) {
+                        out.push('<text class="lm-note' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" text-anchor="end" x="' + f1(bendStart - 4) + '" y="' + f1(last.b + (v.side < 0 ? -9 : 15)) + '">' + esc(v.merge.label) + '</text>');
+                    }
+                } else if (v.stop) {
+                    var e0 = P(last.a + sp * 0.55, last.b);
+                    var ea = P(last.a, last.b);
+                    out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + v.def.color + '" d="M' + f1(ea[0]) + ' ' + f1(ea[1]) + 'L' + f1(e0[0]) + ' ' + f1(e0[1]) + '"/>');
+                    var bar1 = H ? [e0[0], e0[1] - 7, e0[0], e0[1] + 7] : [e0[0] - 7, e0[1], e0[0] + 7, e0[1]];
+                    out.push('<path class="lm-end' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" style="stroke:' + v.def.color + '" d="M' + bar1[0] + ' ' + bar1[1] + 'L' + bar1[2] + ' ' + bar1[3] + '"/>');
+                    if (H) out.push('<text class="lm-note' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" x="' + f1(e0[0] + 6) + '" y="' + f1(e0[1] + 4) + '">' + esc(v.stop) + '</text>');
+                } else {
+                    var t0 = P(last.a, last.b), t1 = P(last.a + sp * 1.3, last.b);
+                    out.push('<path class="' + cls + ' tail"' + attr + ' style="stroke:' + lineColor(v, v.last) + '" d="M' + f1(t0[0]) + ' ' + f1(t0[1]) + 'L' + f1(t1[0]) + ' ' + f1(t1[1]) + '"/>');
+                }
+                // The line's name where it starts.
+                if (H) {
+                    var nameAt = v.fork ? null : P(first.a - sp * 0.9 - 8, first.b);
+                    if (nameAt) {
+                        out.push('<g class="lm-name' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" data-focus="' + v.key + '">' +
+                            '<text text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] - 2) + '" style="fill:' + v.def.color + '">' + esc(v.def.short || v.def.name) + '</text>' +
+                            (v.origin && v.origin !== (v.def.short || v.def.name) ? '<text class="sub" text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] + 11) + '">' + esc(v.origin) + '</text>' : '') +
+                            '</g>');
+                    } else {
+                        var nm = P(first.a + 4, first.b);
+                        {
+                            out.push('<text class="lm-name-inline' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + v.def.color + '">' + esc(v.def.short || v.def.name) + '</text>');
+                        }
+                    }
+                }
+            });
+            out.push('</g>');
+
+            // Crossovers, nods and jumps.
+            out.push('<g class="lm-events">');
+            var jumpsFrom = {}, stubN = {}, stubRects = [];
+            vis.events.forEach(function (e) {
+                var A = pts[e.from.key], B = pts[e.to.key];
+                if (!A || !B) return;
+                var col = lineColor(e.from.line.key === e.to.line.key ? vis.byLine[e.from.line.key] : vis.byLine[e.from.line.key], e.from);
+                var dim = focusLine && focusLine !== e.from.line.key && focusLine !== e.to.line.key;
+                var d, mid;
+                var backward = B.a <= A.a;
+                var evId = esc(e.from.key + '>' + e.to.key);
+                // A link that spans much of the map is drawn as two short stubs, one at each end,
+                // each naming the other end. The whole arc shows when either end is hovered or
+                // either line is picked, so the map doesn't fill up with long crossing curves.
+                if (H && Math.abs(B.a - A.a) > sp * 14) {
+                    var show = focusLine && (focusLine === e.from.line.key || focusLine === e.to.line.key);
+                    var up = B.b < A.b ? -1 : B.b > A.b ? 1 : (A.b <= lay.b0 ? -1 : 1);
+                    var hh = Math.min(o.laneGap * 3, 90 + Math.abs(A.a - B.a) * 0.02);
+                    var bb = Math.min(A.b, B.b) - hh;
+                    if (up > 0 && !backward) bb = null;
+                    var full = bb == null
+                        ? mv([A.a, A.b], P) + bez([A.a, A.b], [A.a + sp * 3, A.b], [B.a - sp * 3, B.b], [B.a, B.b], P)
+                        : mv([A.a, A.b], P) + bez([A.a, A.b], [A.a, bb], [B.a, bb], [B.a, B.b], P);
+                    out.push('<path class="lm-ev long ' + e.kind + (show ? ' show' : '') + (dim ? ' dim' : '') + '" data-ev="' + evId + '" style="stroke:' + col + '" d="' + full + '"/>');
+                    [[A, B, 1, e.to], [B, A, -1, e.from]].forEach(function (q) {
+                        var S = q[0], T = q[1], end = q[3];
+                        var dirA = T.a > S.a ? 1 : -1, dirB = T.b < S.b ? -1 : T.b > S.b ? 1 : 0;
+                        // Along the same lane, the stub leaves on the side away from the stop's name.
+                        if (!dirB) dirB = labelPlace[end === e.to ? e.from.key : e.to.key] ? -labelPlace[end === e.to ? e.from.key : e.to.key].dir : (S.b <= lay.b0 ? 1 : -1);
+                        var nth = stubN[S.a + ',' + S.b + ',' + dirB] = (stubN[S.a + ',' + S.b + ',' + dirB] || 0) + 1;
+                        var ea = S.a + dirA * sp * 1.25, eb = S.b + dirB * (Math.min(24, o.laneGap * 0.5) + (nth - 1) * 13);
+                        var sd = mv([S.a, S.b], P) + bez([S.a, S.b], [S.a + dirA * sp * 0.5, S.b], [ea - dirA * sp * 0.4, eb], [ea, eb], P);
+                        var ep = P(ea, eb);
+                        out.push('<path class="lm-ev stub ' + e.kind + (dim ? ' dim' : '') + '" data-ev="' + evId + '" style="stroke:' + col + '" d="' + sd + '"/>');
+                        out.push('<path class="lm-ev-hit" data-ev="' + evId + '" d="' + sd + '"/>');
+                        var tl = (q[2] > 0 ? (backward ? '↶ ' : '→ ') : (backward ? '↷ ' : '← ')) + end.label;
+                        tl = fit(tl, 150, '600 10.5px "DM Sans", system-ui');
+                        // The stub's words go only where they cover no other name.
+                        var tw2 = textW(tl, '600 10.5px "DM Sans", system-ui'), tx0 = dirA > 0 ? ea + 6 : ea - 6 - tw2;
+                        var tr = [[tx0, eb - 7], [tx0 + tw2, eb - 7], [tx0 + tw2, eb + 5], [tx0, eb + 5]];
+                        var free = !placedRects.some(function (r) { return hit(r, tr); }) && !stubRects.some(function (r) { return hit(r, tr); });
+                        if (free) stubRects.push(tr);
+                        out.push('<g class="lm-stub' + (dim ? ' dim' : '') + '" data-ev="' + evId + '" data-go="' + esc(end.key) + '">' +
+                            '<circle cx="' + f1(ep[0]) + '" cy="' + f1(ep[1]) + '" r="3" style="fill:' + col + '"/>' +
+                            (free ? '<text x="' + f1(ep[0] + (dirA > 0 ? 6 : -6)) + '" y="' + f1(ep[1] + 3.5) + '" text-anchor="' + (dirA > 0 ? 'start' : 'end') + '">' + esc(tl) + '</text>' : '') + '</g>');
+                    });
+                    return;
+                }
+                if (e.kind === 'jump' || backward) {
+                    var n = jumpsFrom[e.from.key] = (jumpsFrom[e.from.key] || 0) + 1;
+                    var sgn = A.b <= lay.b0 ? -1 : 1;
+                    if (!H) sgn = -sgn * -1;
+                    var h = Math.min(o.laneGap * 2.6, 22 + Math.abs(A.a - B.a) * 0.1) + (n - 1) * (H ? 12 : 8);
+                    if (!H) h = Math.min(h, 40 + (n - 1) * 8);
+                    var sb = H ? sgn : -1;
+                    d = mv([A.a, A.b], P) + bez([A.a, A.b], [A.a, A.b + sb * h * 1.3], [B.a, B.b + sb * h * 1.3], [B.a, B.b], P);
+                    mid = P((A.a + B.a) / 2, (A.b + B.b) / 2 + sb * h);
+                } else {
+                    var k = Math.min(Math.max((B.a - A.a) * 0.5, sp * 0.7), sp * 3.2);
+                    d = mv([A.a, A.b], P) + bez([A.a, A.b], [A.a + k, A.b], [B.a - k, B.b], [B.a, B.b], P);
+                    mid = P((A.a + B.a) / 2, (A.b + B.b) / 2);
+                }
+                out.push('<path class="lm-ev ' + e.kind + (dim ? ' dim' : '') + '" data-ev="' + esc(e.from.key + '>' + e.to.key) + '" style="stroke:' + col + '" d="' + d + '"/>');
+                out.push('<path class="lm-ev-hit" data-ev="' + esc(e.from.key + '>' + e.to.key) + '" d="' + d + '"/>');
+                if (e.kind === 'jump' && H && e.label) {
+                    out.push('<text class="lm-jump-t' + (dim ? ' dim' : '') + '" text-anchor="middle" x="' + f1(mid[0]) + '" y="' + f1(mid[1] + (sgn < 0 ? -4 : 12)) + '">' + esc(e.label) + '</text>');
+                }
+            });
+            out.push('</g>');
+
+            // Stops.
+            out.push('<g class="lm-stops">');
+            lay.all.forEach(function (s) {
+                var p = pts[s.key];
+                if (!p) return;
+                var q = P(p.a, p.b);
+                var v = vis.byLine[s.line.key];
+                var col = lineColor(v, s);
+                var big = s.t.main && (!s.t.universe) ? 1 : 0;
+                var r = inter[s.key] ? 7.5 : big ? 6.5 : 4.6;
+                if (!H) r = inter[s.key] ? 6.5 : big ? 5.6 : 4.2;
+                var out1 = released(s.t), w = out1 && watched(s.id);
+                var cls = 'lm-st' + (w ? ' done' : '') + (out1 ? '' : ' soon') + (inter[s.key] ? ' inter' : '') + (big ? ' key' : '') +
+                    (focusLine && focusLine !== v.key ? ' dim' : '') + (selected === s.key ? ' sel' : '') + (p.fresh ? ' fresh' : '');
+                var label = s.label + ', ' + fmt(s.t) + ', ' + (v.def.short || v.def.name) + (out1 ? (w ? ', watched' : ', not watched') : ', not out yet');
+                out.push('<g class="' + cls + '" data-k="' + esc(s.key) + '" tabindex="0" role="button" aria-label="' + esc(label) + '" style="--c:' + col + (p.fresh ? ';opacity:' + fade : '') + '">' +
+                    '<circle class="hit" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="' + (H ? 13 : 15) + '"/>' +
+                    (inter[s.key] ? '<circle class="ring" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="' + (r + 3.5) + '"/>' : '') +
+                    '<circle class="dot" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="' + r + '"/>' +
+                    (w ? '<path class="tick" d="M' + f1(q[0] - r * 0.45) + ' ' + f1(q[1]) + 'l' + f1(r * 0.33) + ' ' + f1(r * 0.33) + 'l' + f1(r * 0.6) + ' -' + f1(r * 0.66) + '"/>' : '') +
+                    '</g>');
+            });
+            out.push('</g>');
+
+            // Names.
+            out.push('<g class="lm-labels">');
+            if (H) {
+                lay.all.forEach(function (s) {
+                    var lp = labelPlace[s.key], p = pts[s.key];
+                    if (!lp || !p) return;
+                    var v = vis.byLine[s.line.key];
+                    var x = p.a + 6, y = p.b + lp.dir * 9;
+                    var rot = lp.dir < 0 ? -38 : 38;
+                    var dy = lp.dir < 0 ? 0 : 9;
+                    out.push('<text class="lm-label' + (s.t.main && !s.t.universe ? ' key' : '') + (released(s.t) ? '' : ' soon') + (focusLine && focusLine !== v.key ? ' dim' : '') +
+                        (selected === s.key ? ' sel' : '') + '" data-k="' + esc(s.key) + '" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + rot + ')" y="' + dy + '"' +
+                        (p.fresh ? ' style="opacity:' + fade + '"' : '') + '>' + esc(lp.text) + '</text>');
+                });
+            } else {
+                var lx = 46 + lay.lenB + 6;
+                var room = W - lx - 40;
+                lay.all.forEach(function (s) {
+                    var p = pts[s.key];
+                    if (!p) return;
+                    var v = vis.byLine[s.line.key];
+                    var y = p.a;
+                    var out1 = released(s.t), w = out1 && watched(s.id);
+                    var meta = [released(s.t) ? (spec.axis === 'release' ? String(parts(s.t).y) : (s.t.setIn || String(parts(s.t).y))) : fmt(s.t)];
+                    if (v.side !== 0 || vis.lines.length > 1) meta.push(v.def.short || v.def.name);
+                    if (s === v.stops[0] && v.origin) meta.push(v.origin);
+                    if (inter[s.key]) meta.push(inter[s.key] + ' lines meet');
+                    var gapTxt = v.def.gaps && v.def.gaps[s.key];
+                    var dim = focusLine && focusLine !== v.key ? ' dim' : '';
+                    out.push('<g class="lm-row' + dim + (selected === s.key ? ' sel' : '') + (p.fresh ? ' fresh' : '') + '" data-k="' + esc(s.key) + '"' + (p.fresh ? ' style="opacity:' + fade + '"' : '') + '>' +
+                        '<rect class="row-hit" x="' + f1(lx - 4) + '" y="' + f1(y - 17) + '" width="' + f1(W - lx) + '" height="34" rx="8"/>' +
+                        '<path class="lead" d="M' + f1(P(p.a, p.b)[0] + 8) + ' ' + f1(y) + 'H' + f1(lx - 2) + '"/>' +
+                        '<text class="lm-vt' + (s.t.main && !s.t.universe ? ' key' : '') + (out1 ? '' : ' soon') + '" x="' + f1(lx) + '" y="' + f1(y - 2) + '">' + esc(fit(s.label, room, '600 13px "DM Sans", system-ui')) + '</text>' +
+                        '<text class="lm-vm" x="' + f1(lx) + '" y="' + f1(y + 12) + '"><tspan style="fill:' + v.def.color + '">●</tspan> ' + esc(fit(meta.join(' · '), room - 14, '500 11px "DM Sans", system-ui')) + '</text>' +
+                        (gapTxt ? '<text class="lm-vgap" x="' + f1(lx) + '" y="' + f1(y - 21) + '">' + esc(gapTxt) + '</text>' : '') +
+                        (out1 ? '<g class="vtog' + (w ? ' on' : '') + '" data-toggle="' + esc(s.key) + '" role="button" tabindex="0" aria-label="' + esc((w ? 'Watched: ' : 'Mark as watched: ') + s.label) + '" aria-pressed="' + w + '">' +
+                            '<circle cx="' + f1(W - 18) + '" cy="' + f1(y) + '" r="11"/>' +
+                            '<path d="M' + f1(W - 23) + ' ' + f1(y) + 'l3.5 3.5l6.5 -7"/></g>' : '') +
+                        '</g>');
+                });
+            }
+            out.push('</g>');
+            // The arrowhead and glow definitions.
+            svg.innerHTML = out.join('');
+            var fk = focusedKey;
+            if (fk) { var n2 = svg.querySelector('.lm-st[data-k="' + cssEsc(fk) + '"]'); if (n2) n2.focus({ preventScroll: true }); }
+        }
+        function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
+
+        /* Legend: one chip per line on the map, with how much of it is watched. */
+        function paintLegend() {
+            legend.innerHTML = '';
+            var tot = 0, done = 0;
+            vis.lines.forEach(function (v) {
+                var rel = v.stops.filter(function (s) { return released(s.t); });
+                var w = rel.filter(function (s) { return watched(s.id); }).length;
+                var b = el('button', 'lm-lg' + (focusLine === v.key ? ' on' : ''), '<i></i><span>' + esc(v.def.short || v.def.name) + '</span><small>' + w + '/' + rel.length + '</small>');
+                b.type = 'button';
+                b.style.setProperty('--c', v.def.color);
+                b.setAttribute('aria-pressed', String(focusLine === v.key));
+                b.title = v.def.name;
+                b.addEventListener('click', function () { setFocus(focusLine === v.key ? null : v.key); });
+                legend.appendChild(b);
+            });
+            var seen = {};
+            lay.all.forEach(function (s) {
+                if (seen[s.id] || !released(s.t)) return;
+                seen[s.id] = true; tot++;
+                if (watched(s.id)) done++;
+            });
+            prog.innerHTML = '<span class="cp-bar"><i style="width:' + (tot ? Math.round(done / tot * 100) : 0) + '%"></i></span><span>' + done + ' of ' + tot + ' watched</span>';
+        }
+        function setFocus(k) {
+            focusLine = k;
+            paintLegend();
+            paint(lay.pts, 1);
+            if (k) {
+                var v = vis.byLine[k];
+                if (v) flyTo(v.stops[0].key, false);
+            }
+        }
+
+        /* Moving the view */
+        function flyTo(k, pulse) {
+            var p = lay.pts[k];
+            if (!p) return;
+            if (orient === 'h') {
+                scroller.scrollTo({ left: Math.max(0, p.a - scroller.clientWidth / 2), behavior: reduceMotion ? 'auto' : 'smooth' });
+                var r = scroller.getBoundingClientRect();
+                var y = r.top + window.scrollY + p.b - window.innerHeight / 2;
+                if (p.b + r.top < 60 || p.b + r.top > window.innerHeight - 60) window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion ? 'auto' : 'smooth' });
+            } else {
+                var rr = stage.getBoundingClientRect();
+                window.scrollTo({ top: Math.max(0, rr.top + window.scrollY + p.a - window.innerHeight * 0.4), behavior: reduceMotion ? 'auto' : 'smooth' });
+            }
+            if (pulse) {
+                var n = svg.querySelector('.lm-st[data-k="' + cssEsc(k) + '"]');
+                if (n) { n.classList.remove('pulse'); void n.getBoundingClientRect(); n.classList.add('pulse'); }
+            }
+        }
+        function scrollToToday(smooth) {
+            if (lay.today == null || orient !== 'h') return;
+            scroller.scrollTo({ left: Math.max(0, lay.today - scroller.clientWidth * 0.7), behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+        }
+
+        /* Hover card */
+        function showTip(k, evt) {
+            var s = model.byKey[k];
+            if (!s || !lay.pts[k]) return;
+            var v = vis.byLine[s.line.key];
+            tip.innerHTML = '<b>' + esc(s.label) + '</b><small><i style="background:' + v.def.color + '"></i>' + esc(v.def.short || v.def.name) + ' · ' + esc(fmt(s.t)) + '</small>';
+            tip.hidden = false;
+            var p = lay.pts[k];
+            var x = orient === 'h' ? p.a : p.b + 46, y = orient === 'h' ? p.b : p.a;
+            var tw = tip.offsetWidth;
+            tip.style.left = Math.max(4, Math.min(stage.clientWidth - tw - 4, x - tw / 2)) + 'px';
+            tip.style.top = (y - tip.offsetHeight - 16) + 'px';
+            highlight(k);
+        }
+        function hideTip() { tip.hidden = true; highlight(null); }
+        function highlight(k) {
+            hoverKey = k;
+            svg.classList.toggle('hl', !!k);
+            svg.querySelectorAll('.lit').forEach(function (n) { n.classList.remove('lit'); });
+            if (!k) return;
+            var s = model.byKey[k];
+            var keys = {}; keys[k] = true;
+            var lineK = s.line.key;
+            vis.events.forEach(function (e) {
+                if (e.from.key === k || e.to.key === k) {
+                    keys[e.from.key] = keys[e.to.key] = true;
+                    svg.querySelectorAll('.lm-ev[data-ev="' + cssEsc(e.from.key + '>' + e.to.key) + '"],.lm-stub[data-ev="' + cssEsc(e.from.key + '>' + e.to.key) + '"]').forEach(function (n) { n.classList.add('lit'); });
+                }
+            });
+            vis.lines.forEach(function (v) {
+                if ((v.merge && v.merge.to.key === k) || (v.fork && v.fork.from.key === k)) {
+                    svg.querySelectorAll('.lm-line[data-line="' + v.key + '"]').forEach(function (n) { n.classList.add('lit'); });
+                }
+            });
+            svg.querySelectorAll('.lm-line[data-line="' + lineK + '"]').forEach(function (n) { n.classList.add('lit'); });
+            Object.keys(keys).forEach(function (kk) {
+                svg.querySelectorAll('[data-k="' + cssEsc(kk) + '"]').forEach(function (n) { n.classList.add('lit'); });
+            });
+        }
+
+        /* Details panel */
+        function openPanel(k) {
+            var s = model.byKey[k];
+            if (!s) return;
+            selected = k;
+            var v = vis.byLine[s.line.key];
+            var t = s.t, out1 = released(t), w = out1 && watched(s.id);
+            var meta = [fmt(t), (TYPES[t.type] || {}).label || t.type];
+            var rt = runtime(t); if (rt) meta.push(rt);
+            if (!t.universe && t.phase && PHASES[t.phase]) meta.push(PHASES[t.phase].label.replace('Phase 0', 'Phase '));
+            var html = '<div class="lm-p-head"><span class="lm-p-line" style="--c:' + v.def.color + '"><i></i>' + esc(v.def.name) + '</span>' +
+                '<button type="button" class="lm-p-x" aria-label="Close">×</button></div>' +
+                '<h3>' + esc(t.title) + (t.main && !t.universe ? ' <span class="lm-p-key">Essential</span>' : '') + '</h3>' +
+                '<p class="lm-p-meta">' + esc(meta.join(' · ')) + '</p>' +
+                (t.setIn ? '<p class="lm-p-set">Set in: ' + esc(t.setIn) + '</p>' : '') +
+                ((t.note || t.why) ? '<p class="lm-p-note">' + esc(t.note || t.why) + '</p>' : '');
+            var links = [];
+            vis.events.forEach(function (e) {
+                if (e.from.key === k) links.push({ to: e.to, label: e.label, kind: e.kind, out: true });
+                else if (e.to.key === k) links.push({ to: e.from, label: e.label, kind: e.kind, out: false });
+            });
+            vis.lines.forEach(function (o2) {
+                if (o2.merge && o2.merge.to.key === k) links.push({ to: o2.last, label: o2.merge.label || (o2.def.name + ' joins here'), kind: 'merge', out: false });
+                if (o2.fork && o2.fork.from.key === k) links.push({ to: o2.stops[0], label: (o2.fork.label ? o2.fork.label + ': ' : '') + o2.def.name + ' branches off', kind: 'fork', out: true });
+            });
+            if (v.merge && v.last.key === k) links.push({ to: v.merge.to, label: v.merge.label, kind: 'merge', out: true });
+            if (v.fork && v.stops[0].key === k) links.push({ to: v.fork.from, label: (v.fork.label || 'Branches off') , kind: 'fork', out: false });
+            if (links.length) {
+                var KIND = { cross: 'Crossover', nod: 'Nod', jump: 'Time travel', merge: 'Joins', fork: 'Branch' };
+                html += '<ul class="lm-p-links">' + links.map(function (l) {
+                    return '<li><button type="button" data-go="' + esc(l.to.key) + '"><span class="k ' + l.kind + '">' + KIND[l.kind] + '</span>' +
+                        '<b>' + (l.out ? '→ ' : '← ') + esc(l.to.label) + '</b>' + (l.label ? '<small>' + esc(l.label) + '</small>' : '') + '</button></li>';
+                }).join('') + '</ul>';
+            }
+            html += '<div class="lm-p-foot">' + (out1
+                ? '<button type="button" class="lm-p-watch' + (w ? ' on' : '') + '" aria-pressed="' + w + '">' + (w ? '✓ Watched' : 'Mark as watched') + '</button>'
+                : '<span class="lm-p-soon">Out ' + esc(fmt(t)) + '</span>') + '</div>';
+            panel.innerHTML = html;
+            panel.hidden = false;
+            panel.style.setProperty('--c', v.def.color);
+            panel.querySelector('.lm-p-x').addEventListener('click', function () { closePanel(true); });
+            var wb = panel.querySelector('.lm-p-watch');
+            if (wb) wb.addEventListener('click', function () { setWatched(s.id, !watched(s.id)); });
+            panel.querySelectorAll('[data-go]').forEach(function (b) {
+                b.addEventListener('click', function () { var g = b.dataset.go; openPanel(g); flyTo(g, true); });
+            });
+            paint(lay.pts, 1);
+        }
+        function closePanel(refocus) {
+            var k = selected;
+            selected = null;
+            panel.hidden = true;
+            if (lay) paint(lay.pts, 1);
+            if (refocus && k) { var n = svg.querySelector('.lm-st[data-k="' + cssEsc(k) + '"]'); if (n) n.focus({ preventScroll: true }); }
+        }
+
+        /* Pointer and keyboard */
+        var focusedKey = null;
+        svg.addEventListener('pointerover', function (e) {
+            var g = e.target.closest('[data-k]');
+            if (g && e.pointerType !== 'touch') showTip(g.getAttribute('data-k'), e);
+            var ev = e.target.closest('.lm-ev-hit');
+            if (!ev) ev = e.target.closest('.lm-stub');
+            if (ev && e.pointerType !== 'touch') showEventTip(ev.getAttribute('data-ev'), e);
+        });
+        svg.addEventListener('pointerout', function (e) {
+            var g = e.target.closest('[data-k],.lm-ev-hit,.lm-stub');
+            if (g && !(e.relatedTarget && g.contains(e.relatedTarget))) hideTip();
+        });
+        function showEventTip(id, pe) {
+            var parts2 = id.split('>');
+            var ev = vis.events.filter(function (e) { return e.from.key === parts2[0] && e.to.key === parts2[1]; })[0];
+            if (!ev) return;
+            tip.innerHTML = '<b>' + esc(ev.label || '') + '</b><small>' + esc(ev.from.label) + ' → ' + esc(ev.to.label) + '</small>';
+            tip.hidden = false;
+            var A = lay.pts[ev.from.key], B = lay.pts[ev.to.key];
+            var x = orient === 'h' ? (A.a + B.a) / 2 : (A.b + B.b) / 2 + 46, y = orient === 'h' ? Math.min(A.b, B.b) : (A.a + B.a) / 2;
+            if (pe && pe.clientX != null) { var r0 = svg.getBoundingClientRect(); x = pe.clientX - r0.left; y = pe.clientY - r0.top - 4; }
+            tip.style.left = Math.max(4, Math.min(stage.clientWidth - tip.offsetWidth - 4, x - tip.offsetWidth / 2)) + 'px';
+            tip.style.top = (y - tip.offsetHeight - 14) + 'px';
+            highlight(ev.from.key);
+        }
+        var dragged = false;
+        svg.addEventListener('click', function (e) {
+            if (dragged) { dragged = false; return; }
+            var st0 = e.target.closest('.lm-stub[data-go]');
+            if (st0) { hideTip(); var g0 = st0.getAttribute('data-go'); openPanel(g0); flyTo(g0, true); return; }
+            var tg = e.target.closest('[data-toggle]');
+            if (tg) { var s0 = model.byKey[tg.getAttribute('data-toggle')]; setWatched(s0.id, !watched(s0.id)); return; }
+            var g = e.target.closest('[data-k]');
+            if (g) { hideTip(); openPanel(g.getAttribute('data-k')); return; }
+            var nm = e.target.closest('[data-focus]');
+            if (nm) { setFocus(focusLine === nm.getAttribute('data-focus') ? null : nm.getAttribute('data-focus')); return; }
+            if (focusLine) setFocus(null);
+        });
+        svg.addEventListener('keydown', function (e) {
+            var st0 = e.target.closest('.lm-stub[data-go]');
+            if (st0) { hideTip(); var g0 = st0.getAttribute('data-go'); openPanel(g0); flyTo(g0, true); return; }
+            var tg = e.target.closest('[data-toggle]');
+            if (tg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); var s0 = model.byKey[tg.getAttribute('data-toggle')]; setWatched(s0.id, !watched(s0.id)); return; }
+            var g = e.target.closest('.lm-st[data-k]');
+            if (!g) return;
+            var k = g.getAttribute('data-k');
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(k); return; }
+            var nextKeys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+            if (nextKeys[e.key]) {
+                e.preventDefault();
+                var i = lay.all.findIndex(function (s) { return s.key === k; });
+                var n = lay.all[i + nextKeys[e.key]];
+                if (n) { focusedKey = n.key; var nn = svg.querySelector('.lm-st[data-k="' + cssEsc(n.key) + '"]'); if (nn) nn.focus(); flyTo(n.key, false); }
+            }
+        });
+        svg.addEventListener('focusin', function (e) { var g = e.target.closest('.lm-st[data-k]'); if (g) { focusedKey = g.getAttribute('data-k'); showTip(focusedKey); } });
+        svg.addEventListener('focusout', function () { focusedKey = null; hideTip(); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                if (pickPanel && !pickPanel.hidden) { openPicker(false); pickBtn.focus(); }
+                else if (!panel.hidden) closePanel(true);
+                else if (focusLine) setFocus(null);
+            }
+        });
+        // Drag to pan the Map with a mouse.
+        var drag = null;
+        scroller.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'mouse' || orient !== 'h' || e.button !== 0) return;
+            if (e.target.closest('[data-k],[data-focus],[data-toggle]')) return;
+            drag = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: window.scrollY, moved: false };
+            scroller.classList.add('grab');
+        });
+        window.addEventListener('pointermove', function (e) {
+            if (!drag) return;
+            var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+            scroller.scrollLeft = drag.l - dx;
+        });
+        window.addEventListener('pointerup', function () {
+            if (drag && drag.moved) dragged = true;
+            drag = null; scroller.classList.remove('grab');
+        });
+
+        // Follow watched marks made anywhere.
+        function onMarks() {
+            if (!lay) return;
+            paintLegend(); paint(lay.pts, 1);
+            if (selected) openPanel(selected);
+            if (opts.onChange) opts.onChange();
+        }
+        window.addEventListener('mcu-watched', onMarks);
+        window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('mcu-global-') === 0) onMarks(); });
+        var lastW = container.clientWidth;
+        window.addEventListener('resize', function () {
+            if (orient === 'v' && Math.abs(container.clientWidth - lastW) > 30) { lastW = container.clientWidth; rebuild(false); }
+        });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { rebuild(false); });
+
+        rebuild(false);
+        if (opts.startToday && orient === 'h') requestAnimationFrame(function () { scrollToToday(false); });
+
+        return {
+            el: root,
+            shown: function () {
+                var seen = {}, list = [];
+                (lay ? lay.all : []).forEach(function (s) { if (!seen[s.id]) { seen[s.id] = true; list.push(s.t); } });
+                return list;
+            },
+            refresh: function () { rebuild(false); }
+        };
+    }
+
+    window.MCULines = { mount: mount };
+
+    // A page that is only a line map.
+    var app = document.getElementById('app');
+    if (app && app.dataset.view === 'lines' && window.MCU_LINES && window.MCU_LINES[app.dataset.lines]) {
+        mount(app, window.MCU_LINES[app.dataset.lines], { key: app.dataset.lines });
+    }
+})();

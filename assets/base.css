@@ -1,8 +1,11 @@
 /* Shared by every page: design tokens, site header/nav, footer.
  *
  * Each theme has its own palette, tuned for its background:
- *   Dark  "Night":  blue-black surfaces, a warm gold accent and bright, soft hues.
+ *   Dark  "Night":  deep blue-black surfaces, a warm gold accent and bright, clear hues.
  *   Light "Paper":  cool white surfaces, a Marvel-crimson accent and deep, saturated hues.
+ * The hues are picked in OKLCH so they read as equally strong next to each other: in the
+ * dark theme light enough to stand out on the background, in the light theme dark enough
+ * to read as text on white. Fourteen hues give every line on the line maps its own colour.
  * --gold is the accent in both (gold at night, crimson by day); --a2 is the second accent.
  * Hues (--hue-*) feed the type colours, the universe colours, chart lanes and the phase
  * colours, which follow the Infinity Stones: Phase 1 Space (blue), 2 Mind (yellow),
@@ -10,25 +13,25 @@
  */
 :root {
     color-scheme: dark;
-    --bg:        #090a12;
-    --bg-rgb:    9,10,18;
-    --bg-2:      #0d0f19;
-    --surface:   #12141f;
-    --card:      #151826;
-    --card-hov:  #1b1f30;
-    --panel:     #181b2a;
+    --bg:        #07080f;
+    --bg-rgb:    7,8,15;
+    --bg-2:      #0b0d17;
+    --surface:   #11131f;
+    --card:      #141726;
+    --card-hov:  #1a1e31;
+    --panel:     #171b2b;
     --ink:       255,255,255;   /* overlays and hairlines are rgba(var(--ink), a) */
     --border:    rgba(255,255,255,0.07);
     --border-2:  rgba(255,255,255,0.13);
     --heading:   #ffffff;
-    --glass:     rgba(9,10,18,0.82);
-    --gold:      #e6b24f;
-    --gold-rgb:  230,178,79;
+    --glass:     rgba(7,8,15,0.80);
+    --gold:      #f2af48;
+    --gold-rgb:  242,175,72;
     --a2-rgb:    255,107,107;
-    --gold-2:    #f6d488;
-    --gold-deep: #b8862e;
-    --gold-dim:  rgba(230,178,79,0.13);
-    --gold-glo:  rgba(230,178,79,0.30);
+    --gold-2:    #fad18a;
+    --gold-deep: #b47825;
+    --gold-dim:  rgba(242,175,72,0.13);
+    --gold-glo:  rgba(242,175,72,0.30);
     --on-gold:   #1a1305;
     --a2:        #ff6b6b;
     --a2-deep:   #b3202b;
@@ -46,18 +49,25 @@
     --muted:     #6e7290;
     --radius:    12px;
     --shadow:    0 10px 30px rgba(0,0,0,0.5);
-    --glow-1:    rgba(230,178,79,0.09);
-    --glow-2:    rgba(102,140,255,0.07);
+    --glow-1:    rgba(242,175,72,0.08);
+    --glow-2:    rgba(104,160,254,0.08);
+    --glow-3:    rgba(231,110,223,0.05);
 
-    --hue-red:    #ff6470;
-    --hue-orange: #ff9b4a;
-    --hue-yellow: #f5cf4e;
-    --hue-green:  #4fd98c;
-    --hue-teal:   #4fd6c8;
-    --hue-blue:   #66a3ff;
-    --hue-violet: #b48cff;
-    --hue-pink:   #ff6fb1;
-    --hue-slate:  #9ca6bd;
+    --hue-red:     #ff645f;
+    --hue-orange:  #ff9044;
+    --hue-amber:   #feb43a;
+    --hue-yellow:  #f4d846;
+    --hue-lime:    #ade25f;
+    --hue-green:   #52d982;
+    --hue-teal:    #44dcc4;
+    --hue-cyan:    #49d2ea;
+    --hue-sky:     #55bcfa;
+    --hue-blue:    #68a0fe;
+    --hue-indigo:  #8a8dfb;
+    --hue-violet:  #b88efc;
+    --hue-magenta: #e76edf;
+    --hue-pink:    #fa7fb3;
+    --hue-slate:   #a4aec2;
 }
 :root[data-theme="light"] {
     color-scheme: light;
@@ -97,17 +107,24 @@
     --muted:     #7a8095;
     --shadow:    0 10px 28px rgba(17,21,38,0.10);
     --glow-1:    rgba(200,16,46,0.05);
-    --glow-2:    rgba(59,107,224,0.06);
+    --glow-2:    rgba(30,89,205,0.06);
+    --glow-3:    rgba(163,43,158,0.035);
 
-    --hue-red:    #c62f3a;
-    --hue-orange: #c05a10;
-    --hue-yellow: #9a7200;
-    --hue-green:  #15834f;
-    --hue-teal:   #0b7d78;
-    --hue-blue:   #2459cf;
-    --hue-violet: #6f3fd1;
-    --hue-pink:   #c2357a;
-    --hue-slate:  #5e6678;
+    --hue-red:     #c9222b;
+    --hue-orange:  #c05708;
+    --hue-amber:   #aa6c06;
+    --hue-yellow:  #90790f;
+    --hue-lime:    #5c8311;
+    --hue-green:   #108846;
+    --hue-teal:    #007d70;
+    --hue-cyan:    #10798c;
+    --hue-sky:     #0479b2;
+    --hue-blue:    #1e59cd;
+    --hue-indigo:  #4f42c9;
+    --hue-violet:  #773ac1;
+    --hue-magenta: #a32b9e;
+    --hue-pink:    #bf2f77;
+    --hue-slate:   #5a6475;
 }
 :root {
     /* Title types */
@@ -135,7 +152,7 @@
     --era-alt:      var(--hue-pink);
     /* Universes */
     --u-mcu:    var(--gold);
-    --u-xmen:   var(--hue-yellow);
+    --u-xmen:   var(--hue-blue);
     --u-spider: var(--hue-red);
     --u-legacy: var(--hue-violet);
     --u-tv:     var(--hue-teal);
@@ -154,6 +171,7 @@ body {
     background:
         radial-gradient(1200px 600px at 50% -200px, var(--glow-1), transparent 70%),
         radial-gradient(900px 500px at 100% 0, var(--glow-2), transparent 70%),
+        radial-gradient(800px 600px at 0 100%, var(--glow-3), transparent 70%),
         var(--bg);
     background-attachment: fixed;
     color: var(--text);
