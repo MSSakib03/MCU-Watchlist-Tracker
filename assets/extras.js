@@ -210,16 +210,43 @@
             legend.appendChild(s);
         });
         var prog = el('div', 'chart-progress');
-        app.appendChild(legend);
-        app.appendChild(prog);
-        app.appendChild(text('p', 'chart-hint', 'Swipe sideways to see all ' + C.lanes.length + ' columns.'));
+        // A chart with a simple version gets a switch between the two. The choice is kept;
+        // before anyone picks, phones start on the simple one.
+        var simple = C.simple ? buildSimple(C.simple) : null;
+        var full = el('div', 'chart-full');
+        var modeKey = 'mcu-ui-chart-' + name + '-mode';
+        var mode = 'full';
+        if (simple) {
+            mode = get(modeKey);
+            if (mode !== 'simple' && mode !== 'full') mode = (window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? 'simple' : 'full');
+            var seg = el('div', 'seg');
+            seg.setAttribute('role', 'group');
+            seg.setAttribute('aria-label', 'Chart style');
+            [['simple', 'Simple'], ['full', 'Full chart']].forEach(function (m) {
+                var b = text('button', '', m[1]);
+                b.type = 'button';
+                b.dataset.mode = m[0];
+                b.addEventListener('click', function () { setMode(m[0], true); });
+                seg.appendChild(b);
+            });
+            var top = el('div', 'chart-top');
+            top.appendChild(seg);
+            top.appendChild(prog);
+            app.appendChild(top);
+            app.appendChild(simple.el);
+        } else {
+            app.appendChild(prog);
+        }
+        app.appendChild(full);
+        full.appendChild(legend);
+        full.appendChild(text('p', 'chart-hint', 'Swipe sideways to see all ' + C.lanes.length + ' columns.'));
 
         var scroller = el('div', 'chart-scroll');
         var grid = el('div', 'chart-grid' + (C.dense ? ' dense' : ''));
         grid.style.setProperty('--lanes', String(C.lanes.length));
         grid.style.gridTemplateRows = 'auto repeat(' + C.rows.length + ', auto)';
         scroller.appendChild(grid);
-        app.appendChild(scroller);
+        full.appendChild(scroller);
 
         C.lanes.forEach(function (l, i) {
             var bg = el('div', 'lane-bg');
@@ -235,9 +262,15 @@
             if (l.sub) h.appendChild(text('small', '', l.sub));
             grid.appendChild(h);
         });
+        // Rows of a chart by phase take that phase's colour until the next phase starts.
+        var rowPhase = null;
         C.rows.forEach(function (r, i) {
             var lab = text('div', 'row-label', r.label);
             if (r.sub) lab.appendChild(text('small', '', r.sub));
+            var ph = /Phase (\d)/.exec(r.sub || '');
+            if (ph) rowPhase = ph[1];
+            else if (r.phase) rowPhase = String(r.phase);
+            if (rowPhase) { lab.classList.add('ph'); lab.style.setProperty('--pc', 'var(--ph-' + rowPhase + ')'); }
             lab.style.gridRow = String(i + 2);
             grid.appendChild(lab);
         });
@@ -398,16 +431,83 @@
         schedule();
 
         onPaint = function () {
-            var rel = shown.filter(released), w = rel.filter(function (t) { return watched(t.id); }).length;
+            var list = mode === 'simple' ? simple.shown : shown;
+            var rel = list.filter(released), w = rel.filter(function (t) { return watched(t.id); }).length;
             prog.innerHTML = '';
             prog.appendChild(el('span', 'cp-bar', '<i style="width:' + (rel.length ? Math.round(w / rel.length * 100) : 0) + '%"></i>'));
-            prog.appendChild(text('span', 'cp-text', w + ' of ' + rel.length + ' released titles on this chart watched · click the eye on a card to mark it'));
+            prog.appendChild(text('span', 'cp-text', w + ' of ' + rel.length + ' released titles here watched · click the eye to mark one'));
         };
 
         if (C.notes && C.notes.length) {
             var notes = el('div', 'chart-notes');
             C.notes.forEach(function (n) { notes.appendChild(text('p', '', n)); });
-            app.appendChild(notes);
+            full.appendChild(notes);
         }
+
+        function setMode(m, save) {
+            mode = m;
+            if (save) { try { window.localStorage.setItem(modeKey, m); } catch (e) { /* not kept */ } }
+            if (simple) {
+                simple.el.hidden = m !== 'simple';
+                full.hidden = m === 'simple';
+                app.querySelectorAll('.seg [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+            }
+            if (m !== 'simple') schedule();
+            if (onPaint) onPaint();
+        }
+        setMode(mode, false);
+    }
+
+    /* ── Simple chart: a few columns of stops, read top to bottom ── */
+    // spec = { intro, cols: [{ label, sub, color, stops: [{ id, label?, sub? }] }], note? }
+    // or { essential: true, intro, note? }: the MCU's essential titles, one column per phase.
+    function buildSimple(spec) {
+        var cols = spec.cols;
+        if (spec.essential) {
+            var PH = window.MCU_PHASES || {}, byPh = {};
+            MCU.filter(function (t) { return t.main; })
+                .sort(function (a, b) { return sortTime(a) - sortTime(b); })
+                .forEach(function (t) { (byPh[t.phase] = byPh[t.phase] || []).push({ id: t.id }); });
+            cols = Object.keys(byPh).sort(function (a, b) { return a - b; }).map(function (p) {
+                return { label: (PH[p] || {}).label || 'Phase ' + p, sub: (PH[p] || {}).title, color: 'var(--ph-' + p + ')', stops: byPh[p] };
+            });
+        }
+        var box = el('div', 'simple');
+        var shownS = [];
+        if (spec.intro) box.appendChild(text('p', 'simple-intro', spec.intro.replace('{n}', String(cols.reduce(function (n, c) { return n + c.stops.length; }, 0)))));
+        var grid = el('div', 'simple-grid');
+        grid.style.setProperty('--cols', String(cols.length));
+        cols.forEach(function (c, ci) {
+            var col = el('section', 'simple-col');
+            col.style.setProperty('--pc', c.color);
+            var h = el('header', 'simple-head');
+            h.appendChild(text('span', 'simple-step', String(ci + 1)));
+            var ht = el('div', '');
+            ht.appendChild(text('b', '', c.label));
+            if (c.sub) ht.appendChild(text('small', '', c.sub));
+            h.appendChild(ht);
+            col.appendChild(h);
+            var ol = el('ol', 'simple-stops');
+            var stops = c.stops.filter(function (st) { return BY_ID[st.id]; });
+            stops.forEach(function (st, si) {
+                var t = BY_ID[st.id];
+                var li = el('li', 'stop' + (released(t) ? '' : ' upcoming'));
+                li.setAttribute('data-holder', '');
+                if (si > 0) li.appendChild(el('i', 'r-up'));
+                if (si < stops.length - 1) li.appendChild(el('i', 'r-dn'));
+                var tx = el('div', 'stop-text');
+                tx.appendChild(text('b', '', st.label || t.title));
+                tx.appendChild(text('small', '', released(t) ? String(parts(t).y) + (st.sub ? ' · ' + st.sub : '') : fmt(t) + (st.sub ? ' · ' + st.sub : '')));
+                li.appendChild(tx);
+                li.appendChild(watchBtn(t));
+                ol.appendChild(li);
+                if (shownS.indexOf(t) === -1) shownS.push(t);
+            });
+            col.appendChild(ol);
+            grid.appendChild(col);
+        });
+        box.appendChild(grid);
+        if (spec.note) box.appendChild(text('p', 'simple-note', spec.note));
+        return { el: box, shown: shownS };
     }
 })();

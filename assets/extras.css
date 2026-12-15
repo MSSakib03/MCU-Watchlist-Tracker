@@ -76,6 +76,7 @@
 }
 .cnode:hover { transform: translateY(-1px); border-color: var(--u); }
 .cnode.key { box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.6), 0 0 16px rgba(var(--gold-rgb),0.3); }
+:root[data-theme="light"] .cnode.key { box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.3), 0 4px 14px rgba(var(--gold-rgb),0.12); }
 .cnode.upcoming { border-style: dashed; border-left-style: solid; }
 .cnode.is-watched { opacity: 0.6; }
 .cnode.is-watched b { text-decoration: line-through; text-decoration-color: rgba(var(--ink),0.35); }
@@ -115,6 +116,56 @@
 .chart-grid.dense .cnode-text b { font-size: 12px; }
 .chart-grid.dense .cnode-sub { font-size: 10.5px; }
 .chart-grid.dense .cnode .watch-btn { width: 24px; height: 24px; }
-.row-label small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.row-label small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pc, var(--gold)); }
+.row-label.ph { border-right: 3px solid color-mix(in srgb, var(--pc) 70%, transparent); padding-right: 8px; margin-right: -4px; }
 .chart-hint { display: none; text-align: center; font-size: 12px; color: var(--muted); margin: -10px 0 12px; }
 @media (max-width: 760px) { .chart-hint { display: block; } }
+
+/* ── Simple / Full chart switch ── */
+.chart-top { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 16px; }
+.chart-top .chart-progress { margin: 0; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.seg button {
+    padding: 6px 14px; border-radius: 7px; border: 0; background: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: var(--text-2); transition: background .2s, color .2s;
+}
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
+
+/* ── Simple chart: columns of stops on a coloured line ── */
+.simple-intro { font-size: 13.5px; color: var(--text-2); margin: 0 0 14px; }
+.simple-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: start; }
+.simple-col {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    border-top: 3px solid var(--pc); padding: 12px 12px 8px;
+}
+.simple-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.simple-step {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 700; color: var(--pc); background: color-mix(in srgb, var(--pc) 15%, transparent);
+}
+.simple-head b { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pc); line-height: 1.4; }
+.simple-head small { display: block; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.simple-stops { list-style: none; margin: 0; padding: 0 0 0 10px; }
+/* The line between stops: each stop draws its own half above and below its dot. */
+.stop .r-up, .stop .r-dn { position: absolute; left: 0; width: 2px; background: color-mix(in srgb, var(--pc) 45%, transparent); }
+.stop .r-up { top: 0; height: 50%; }
+.stop .r-dn { top: 50%; bottom: 0; }
+.stop { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 16px; }
+.stop::before {
+    content: ''; position: absolute; left: -4px; z-index: 1; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+    background: var(--surface); border: 2px solid var(--pc);
+}
+.stop.is-watched::before { background: var(--pc); }
+.stop.upcoming::before { border-style: dashed; }
+.stop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stop-text b { font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.stop-text small { font-size: 11px; color: var(--muted); }
+.stop.is-watched .stop-text b { text-decoration: line-through; text-decoration-color: rgba(var(--ink),0.35); color: var(--text-2); }
+.stop.upcoming .stop-text small { color: var(--soon); }
+.stop .watch-btn { width: 28px; height: 28px; }
+.simple-note { font-size: 12.5px; color: var(--muted); margin: 14px 0 0; text-align: center; }
+@media (max-width: 520px) {
+    .simple-grid { grid-template-columns: 1fr; gap: 10px; }
+    .chart-top { justify-content: center; }
+}

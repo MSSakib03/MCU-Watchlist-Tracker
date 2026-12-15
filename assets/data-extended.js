@@ -23,25 +23,26 @@
  * Last reviewed: December 2026.
  */
 window.MCU_UNIVERSES = {
-    mcu:    { label: 'MCU', page: 'index.html?show=complete', color: '#d4b05a' },
-    xmen:   { label: 'X-Men', page: 'x-men.html', color: '#f2c94c', groups: [
+    mcu:    { label: 'MCU', page: 'index.html?show=complete', color: 'var(--u-mcu)' },
+    xmen:   { label: 'X-Men', page: 'x-men.html', color: 'var(--u-xmen)', groups: [
         { key: 'fox',      label: 'Fox films',     title: "Fox's X-Men Films (2000 – 2020)" },
         { key: 'animated', label: 'Animation', title: 'X-Men: The Animated Series & X-Men ’97' },
         { key: 'foxtv',    label: 'Legion & Gifted',        title: 'Legion & The Gifted (2017 – 2019)' }
     ] },
-    spider: { label: 'Spider-Man', page: 'spider-man.html', color: '#ef5350', groups: [
+    spider: { label: 'Spider-Man', page: 'spider-man.html', color: 'var(--u-spider)', groups: [
         { key: 'raimi',  label: 'Raimi',  title: 'Sam Raimi Trilogy (2002 – 2007)' },
         { key: 'webb',   label: 'Amazing',   title: 'The Amazing Spider-Man (2012 – 2014)' },
         { key: 'sony',   label: 'Sony',   title: "Sony's Live-Action Spider-Man Universe (2018 – 2026)" },
-        { key: 'verse',  label: 'Spider-Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)' }
+        { key: 'verse',  label: 'Spider-Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)' },
+        { key: 'toons',  label: 'Animated series', title: 'Spider-Man Animated Series (1967 – 2021)' }
     ] },
-    legacy: { label: 'Classic Marvel', page: 'classic-marvel.html', color: '#b48cff', groups: [
+    legacy: { label: 'Classic Marvel', page: 'classic-marvel.html', color: 'var(--u-legacy)', groups: [
         { key: 'ff',    label: 'Fantastic Four', title: 'Fantastic Four Films (2005 – 2015)' },
         { key: 'blade', label: 'Blade',          title: 'Blade Trilogy (1998 – 2004)' },
         { key: 'dd',    label: 'Daredevil & Elektra', title: 'Daredevil & Elektra (2003 – 2005)' },
         { key: 'more',  label: 'Hulk, Punisher & Ghost Rider', title: 'Hulk, Punisher & Ghost Rider (2003 – 2012)' }
     ] },
-    tv:     { label: 'Marvel TV', page: 'marvel-tv.html', color: '#5fd4c4', sharedTimeline: true, groups: [
+    tv:     { label: 'Marvel TV', page: 'marvel-tv.html', color: 'var(--u-tv)', sharedTimeline: true, groups: [
         { key: 'abc',   label: 'ABC',   title: 'ABC Series (2013 – 2020)' },
         { key: 'young', label: 'Hulu & Freeform',  title: 'Hulu & Freeform Series (2017 – 2020)' }
     ] }
@@ -65,6 +66,7 @@ window.MCU_EXTENDED = [
     { id: 'xm_tas',     universe: 'xmen', group: 'animated', title: 'X-Men: The Animated Series (Seasons 1–5)', date: '1992-10-31', type: 'animation', chrono: 10, setIn: '1990s', link: 'linked', to: ['m20_doc2', 's_msmarvel'], why: 'Multiverse of Madness gives Professor X this show\'s yellow hover-chair and theme tune, and Ms. Marvel plays the theme too.', note: 'X-Men ’97 picks up right where it ends.' },
     { id: 'xm_97_1',    universe: 'xmen', group: 'animated', title: 'X-Men ’97 (Season 1)', date: '2024-03-20', type: 'animation', chrono: 20, setIn: 'Right after the 1997 finale', why: 'Its own universe, made by Marvel Studios Animation; no MCU links so far.' },
     { id: 'xm_97_2',    universe: 'xmen', group: 'animated', title: 'X-Men ’97 (Season 2)', date: '2026-07-01', type: 'animation', chrono: 30, setIn: 'After Season 1', why: 'Its own universe; no MCU links so far.' },
+    { id: 'xm_97_3',    universe: 'xmen', group: 'animated', title: 'X-Men ’97 (Season 3)', date: '2027', type: 'animation', chrono: 40, setIn: 'After Season 2', why: 'Its own universe; no MCU links so far.' },
     { id: 'xm_legion1', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 1)', date: '2017-02-08', type: 'series', chrono: 10, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
     { id: 'xm_legion2', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 2)', date: '2018-04-03', type: 'series', chrono: 11, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
     { id: 'xm_legion3', universe: 'xmen', group: 'foxtv', title: 'Legion (Season 3)', date: '2019-06-24', type: 'series', chrono: 12, setIn: 'Its own continuity', why: 'Not needed: a separate continuity.' },
@@ -87,6 +89,15 @@ window.MCU_EXTENDED = [
     { id: 'sp_verse1',  universe: 'spider', group: 'verse', title: 'Spider-Man: Into the Spider-Verse', date: '2018-12-14', type: 'animation', chrono: 10, setIn: 'Present day', why: 'Not needed: its own multiverse.' },
     { id: 'sp_verse2',  universe: 'spider', group: 'verse', title: 'Spider-Man: Across the Spider-Verse', date: '2023-06-02', type: 'animation', chrono: 20, setIn: 'About a year later', link: 'linked', to: ['m10', 'm19_nwh'], why: 'Donald Glover makes a live-action cameo as the Prowler, a version of his Homecoming character, and Miguel brings up No Way Home\'s events.' },
     { id: 'sp_verse3',  universe: 'spider', group: 'verse', title: 'Spider-Man: Beyond the Spider-Verse', date: '2027-06-18', type: 'animation', chrono: 30, setIn: 'After Across', why: 'Not out yet; no MCU links announced.' },
+    { id: 'sp_tv67',    universe: 'spider', group: 'toons', title: 'Spider-Man (1967)', date: '1967-09-09', type: 'animation', chrono: 10, setIn: 'Its own continuity', link: 'linked', to: ['m19_nwh'], why: 'The three Spider-Men in No Way Home copy this show\'s famous pointing scene; nothing depends on it.' },
+    { id: 'sp_tv81',    universe: 'spider', group: 'toons', title: 'Spider-Man and His Amazing Friends', date: '1981-09-12', type: 'animation', chrono: 20, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Peter teams up with Iceman and Firestar.' },
+    { id: 'sp_tas',     universe: 'spider', group: 'toons', title: 'Spider-Man: The Animated Series', date: '1994-11-19', type: 'animation', chrono: 30, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Five seasons; the best-known Spider-Man cartoon.' },
+    { id: 'sp_unl',     universe: 'spider', group: 'toons', title: 'Spider-Man Unlimited', date: '1999-10-02', type: 'animation', chrono: 40, setIn: 'Counter-Earth', why: 'Not needed: its own cartoon world.' },
+    { id: 'sp_mtv',     universe: 'spider', group: 'toons', title: 'Spider-Man: The New Animated Series', date: '2003-07-11', type: 'animation', chrono: 50, setIn: 'After Raimi\'s first film', why: 'Not needed: loosely follows the 2002 film, with no MCU links.' },
+    { id: 'sp_spec',    universe: 'spider', group: 'toons', title: 'The Spectacular Spider-Man', date: '2008-03-08', type: 'animation', chrono: 60, setIn: 'Peter\'s high school years', why: 'Not needed: its own cartoon world.' },
+    { id: 'sp_usm',     universe: 'spider', group: 'toons', title: 'Ultimate Spider-Man', date: '2012-04-01', type: 'animation', chrono: 70, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Peter trains with S.H.I.E.L.D.' },
+    { id: 'sp_msm',     universe: 'spider', group: 'toons', title: 'Marvel’s Spider-Man', date: '2017-08-19', type: 'animation', chrono: 80, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.' },
+    { id: 'sp_spidey',  universe: 'spider', group: 'toons', title: 'Spidey and His Amazing Friends', date: '2021-08-06', type: 'animation', chrono: 90, setIn: 'Its own continuity', why: 'Not needed: a show for young children.' },
 
     /* ── Classic Marvel films (Fox, New Line, Sony and Lionsgate, before or beside the MCU) ── */
     { id: 'lg_ff1',    universe: 'legacy', group: 'ff', title: 'Fantastic Four', date: '2005-07-08', type: 'movie', chrono: 10, setIn: '2005', link: 'linked', to: ['m23_dw'], why: 'Chris Evans plays this film\'s Johnny Storm again in Deadpool & Wolverine; it makes the joke land, but it isn\'t needed.' },
