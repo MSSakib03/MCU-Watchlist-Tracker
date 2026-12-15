@@ -73,8 +73,6 @@
         home: { name: 'Watchlist', filter: inSources, group: 'phase', order: 'release', picker: true },
         chrono: { name: 'Story Order', filter: inSources, group: 'era', order: 'chrono', picker: true }
     };
-    // Pages from older versions of the site.
-    VIEWS.movies = VIEWS.complete = VIEWS.home;
     var universeKey = app.dataset.view === 'universe' && UNIVERSES[app.dataset.universe] && app.dataset.universe !== 'mcu'
         ? app.dataset.universe : null;
     if (universeKey) {
@@ -230,7 +228,7 @@
     (function () {
         var m = /^#share=([^&]*)/.exec(window.location.hash);
         if (!m) return;
-        shared = decodeShare(decodeURIComponent(m[1]));
+        try { shared = decodeShare(decodeURIComponent(m[1])); } catch (e) { shared = null; }
         if (!shared) shareBroken = true;
     })();
     // Opening a share link in a tab that already shows the Watchlist only changes the hash.
@@ -423,6 +421,12 @@
     });
     function chronoKey(t) { return inMcuTimeline(t) ? t.era : 'u-' + t.universe + '-' + t.group; }
     function chronoRank(t) { var k = chronoKey(t); return USECTIONS[k] ? USECTIONS[k].order : ERA_KEYS.indexOf(k); }
+
+    // Episode ticks that cover every episode (say, from a backup) count as the whole title watched.
+    if (!shared) TITLES.forEach(function (t) {
+        var str = store.get(key(t.id, 'ep')), n = epTotal(t);
+        if (str && n && !isOn(t.id, 'wt') && str.length >= n && str.slice(0, n).indexOf('0') === -1) saveEp(t, epBits(t));
+    });
 
     /* ── Build list for this view ─────────────────────────── */
     var items = TITLES.filter(view.filter).slice();
@@ -764,6 +768,7 @@
     var rowsById = {};
     var sections = [];
     var collapsed = uiGet('collapsed', {});
+    if (typeof collapsed !== 'object' || Array.isArray(collapsed)) collapsed = {};
     var lastSaga = null;
     var n = 0;
 
@@ -1051,12 +1056,12 @@
         q: '',
         main: !!uiGet('main', false),
         hide: !!uiGet('hide', false),
-        chars: (uiGet('chars', []) || []).filter(function (k) { return CH_KEYS.indexOf(k) !== -1; }),
+        chars: (function (v) { return Array.isArray(v) ? v : []; })(uiGet('chars', [])).filter(function (k) { return CH_KEYS.indexOf(k) !== -1; }),
         charAll: !!uiGet('charAll', false)
     };
     function charHits(t) { return filters.chars.filter(function (k) { return charPart(k, t); }); }
 
-    function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     items.forEach(function (t) { t._q = norm(t.title + ' ' + (TYPES[t.type] || {}).label + ' ' + t.date.slice(0, 4)); });
 
     // A title opened from the site search stays in sight until the filters change.
@@ -1313,7 +1318,9 @@
     });
     q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { q.value = ''; filters.q = ''; refresh(); q.blur(); } });
     document.addEventListener('keydown', function (e) {
-        if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
+        if (e.key === '/' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey &&
+            !document.documentElement.classList.contains('sx-lock') && !document.activeElement.isContentEditable &&
+            !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
     });
     fMain.addEventListener('click', function () {
         filters.main = !filters.main; forceId = null; fMain.setAttribute('aria-pressed', String(filters.main)); uiSet('main', filters.main); refresh();
@@ -1546,14 +1553,23 @@
             b.type = 'button';
             b.textContent = actionLabel;
             b.addEventListener('click', function () {
-                toastEl.classList.remove('show');
+                hideToast();
                 onAction();
             });
             toastEl.appendChild(b);
         }
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, actionLabel ? 6000 : 2600);
+        toastTimer = setTimeout(hideToast, actionLabel ? 6000 : 2600);
+    }
+    // A hidden toast keeps no button that Tab could still reach.
+    function hideToast() {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove('show');
+        toastTimer = setTimeout(function () {
+            var b = toastEl.querySelector('.toast-action');
+            if (b && !toastEl.classList.contains('show')) b.remove();
+        }, 300);
     }
 
     var topBtn = el('button', 'to-top', svg('up'));
@@ -1574,14 +1590,14 @@
         if (!e.key || e.key.indexOf(PREFIX) === 0) refresh();
     });
     // A mark made in the site search (site.js).
-    window.addEventListener('mcu-watched', function (e) { if (!e.detail || e.detail.from !== 'app') refresh(); });
+    window.addEventListener('mcu-watched', function () { refresh(); });
 
     /* ── #t=<id>: open the list at one title (from the site search) ── */
     var BY_ID = {};
     TITLES.forEach(function (t) { BY_ID[t.id] = t; });
     function jumpTo(id) {
+        if (!Object.prototype.hasOwnProperty.call(BY_ID, id)) return;
         var t = BY_ID[id], row = rowsById[id];
-        if (!t) return;
         if (!row) {
             // The title isn't in what this list shows: offer to add its part and come back to it.
             if (!view.picker) return;
@@ -1608,7 +1624,7 @@
         var m = /^#t=([a-z0-9_]+)$/i.exec(window.location.hash);
         if (m) jumpTo(m[1]);
         var c = /^#c=([a-z0-9-]+)$/i.exec(window.location.hash);
-        if (c && CHARS[c[1]]) showChar(c[1]);
+        if (c && Object.prototype.hasOwnProperty.call(CHARS, c[1])) showChar(c[1]);
     }
     // #c=<character>: the list filtered to one character (from the site search). If some of
     // their titles are in parts of the list that aren't shown, offer to add those parts.

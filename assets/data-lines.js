@@ -217,7 +217,7 @@ window.MCU_LINES = {
         axis: 'release', tick: 'year', essential: false,
         lines: [
             { key: 'mcu', name: 'MCU Spider-Man', short: 'MCU · Tom Holland', color: 'var(--u-mcu)', side: 0,
-              ids: ['m9', 'm10', 'm14', 'm15', 'm16', 'm19_nwh', 'o_sp4', 'm26_dd'], fork: null, origin: 'Earth-616' },
+              ids: ['m9', 'm10', 'm14', 'm15', 'm16', 'm19_nwh', 'o_sp4'], fork: null, origin: 'Earth-616' },
             { key: 'raimi', name: 'Raimi Spider-Man', short: 'Raimi', color: 'var(--hue-red)', side: -1, src: ['spider:raimi'],
               origin: 'Earth-96283', end: { merge: 'm19_nwh', label: 'Tobey’s Peter crosses over' } },
             { key: 'webb', name: 'The Amazing Spider-Man', short: 'Amazing', color: 'var(--hue-orange)', side: -1, src: ['spider:webb'],
@@ -302,7 +302,7 @@ window.MCU_LINES = {
               origin: 'Fox', end: { merge: 'm23_dw', label: 'Johnny Storm in the Void' } },
 
             { key: 'mcu', name: 'The MCU', short: 'MCU', color: 'var(--u-mcu)', side: 0,
-              ids: ['m2', 'o_hulk', 'c16', 'c28', 'm23_dw', 'm25_ff', 'm26_dd'], origin: 'Earth-616' },
+              ids: ['m2', 'o_hulk', 'c16', 'c20', 'c28', 'm23_dw', 'm25_ff', 'm26_dd'], origin: 'Earth-616' },
 
             { key: 'hulk', name: 'Hulk (2003)', short: 'Hulk', color: 'var(--hue-lime)', side: 1, ids: ['lg_hulk'],
               origin: 'Universal', end: { stop: 'Recast in the MCU' } },
@@ -315,7 +315,7 @@ window.MCU_LINES = {
         ],
         events: [
             ['lg_dd', 'c16', 'nod', 'Daredevil is rebooted on Netflix'],
-            ['lg_pun2', 'c28', 'nod', 'Jon Bernthal becomes the Punisher'],
+            ['lg_pun2', 'c20', 'nod', 'Jon Bernthal becomes the Punisher'],
             ['lg_ff3', 'm25_ff', 'nod', 'The family gets a fresh start']
         ]
     }

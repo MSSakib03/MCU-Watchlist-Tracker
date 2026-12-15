@@ -49,7 +49,7 @@ window.MCU_CHARTS = {
             { key: 'r2015', label: '2015' }, { key: 'r2016', label: '2016', sub: 'Phase 3' }, { key: 'r2017', label: '2017' },
             { key: 'r2018', label: '2018' }, { key: 'r2019', label: '2019' }, { key: 'r2021', label: '2021', sub: 'Phase 4' },
             { key: 'r2022', label: '2022' }, { key: 'r2023', label: '2023', sub: 'Phase 5' }, { key: 'r2024', label: '2024' },
-            { key: 'r2025', label: '2025' }, { key: 'r2026', label: '2026', sub: 'Phase 6' }, { key: 'r2027', label: '2027' },
+            { key: 'r2025', label: '2025', sub: 'Phase 6' }, { key: 'r2026', label: '2026' }, { key: 'r2027', label: '2027' },
             { key: 'r2028', label: '2028', sub: 'Announced', phase: 7 }
         ],
         nodes: [
@@ -156,7 +156,9 @@ window.MCU_CHARTS = {
             // New heroes
             ['m8', 'o3', 'story'], ['o3', 'm21_ant3', 'story'], ['m13', 'o_bp2', 'story'], ['o_bp2', 'c74', 'story'], ['o_bp2', 'x_bp3', 'story'],
             // Street level
-            ['c16', 'c20', 'story'], ['c20', 'c24', 'story'], ['c23', 'c24', 'story'], ['c24', 'c32', 'story'],
+            ['c16', 'c20', 'story'], ['c20', 'c24', 'story'], ['c17', 'c24', 'story'], ['c21', 'c24', 'story'], ['c23', 'c24', 'story'], ['c24', 'c32', 'story'],
+            ['c17', 'c29', 'story'], ['c29', 'c35', 'story'], ['c21', 'c30', 'story'], ['c23', 'c31', 'story'],
+            ['c20', 'c28', 'story'], ['c28', 'c34', 'story'],
             ['c32', 's_daredevil', 'story'], ['s_hawkeye', 's_echo', 'story'], ['s_echo', 's_daredevil', 'story'],
             ['s_daredevil', 's_dd2', 'story'], ['s_dd2', 'x_punisher', 'story'], ['s_dd2', 'x_dd3', 'story']
         ],
@@ -227,8 +229,8 @@ window.MCU_CHARTS = {
             { id: 'xm_dp1', lane: 'new', row: 'y2016' },
             { id: 'xm_dp2', lane: 'new', row: 'y2018', sub: 'Cameo by the newer X-Men' },
             { id: 'xm_logan', lane: 'new', row: 'y2029', sub: 'Which timeline it sits in is debated' },
-            { id: 'o_marvels', lane: 'mcu', row: 'm1', sub: "End scene: Kelsey Grammer's Beast" },
-            { id: 'm23_dw', lane: 'mcu', row: 'm2', sub: "Deadpool's world, Logan's grave, Laura, Pyro" },
+            { id: 'o_marvels', lane: 'mcu', row: 'm1', sub: 'End scene: Kelsey Grammer’s Beast' },
+            { id: 'm23_dw', lane: 'mcu', row: 'm2', sub: 'Deadpool’s world, Logan’s grave, Laura, Pyro' },
             { id: 'm26_dd', lane: 'mcu', row: 'm3', sub: 'The original X-Men cast returns' }
         ],
         edges: [
@@ -253,7 +255,7 @@ window.MCU_CHARTS = {
             { key: 'raimi', label: 'Sam Raimi', sub: 'Tobey Maguire', color: 'var(--hue-red)' },
             { key: 'webb', label: 'The Amazing', sub: 'Andrew Garfield', color: 'var(--hue-blue)' },
             { key: 'mcu', label: 'MCU', sub: 'Tom Holland', color: 'var(--u-mcu)' },
-            { key: 'sony', label: "Sony's universe", sub: 'Venom and friends', color: 'var(--hue-violet)' },
+            { key: 'sony', label: 'Sony’s universe', sub: 'Venom and friends', color: 'var(--hue-violet)' },
             { key: 'verse', label: 'Spider-Verse', sub: 'Animated', color: 'var(--hue-pink)' }
         ],
         rows: [
@@ -278,7 +280,7 @@ window.MCU_CHARTS = {
             { id: 'o_sp4', lane: 'mcu', row: 'r2026' },
             { id: 'sp_venom1', lane: 'sony', row: 'r2018' },
             { id: 'sp_venom2', lane: 'sony', row: 'r2021', sub: 'End scene: Eddie lands in the MCU' },
-            { id: 'sp_morbius', lane: 'sony', row: 'r2022', sub: "End scene: the MCU's Vulture arrives" },
+            { id: 'sp_morbius', lane: 'sony', row: 'r2022', sub: 'End scene: the MCU’s Vulture arrives' },
             { id: 'sp_mweb', lane: 'sony', row: 'r2024' },
             { id: 'sp_venom3', lane: 'sony', row: 'r2024', sub: 'Eddie is back home' },
             { id: 'sp_kraven', lane: 'sony', row: 'r2024' },
@@ -320,7 +322,7 @@ window.MCU_CHARTS = {
  */
 window.MCU_MULTIVERSE = {
     center: {
-        name: 'The MCU', earth: 'Earth-616', page: 'index.html?show=complete',
+        name: 'The MCU', earth: 'Earth-616', page: 'index.html',
         about: 'Marvel Studios’ films and series and the Defenders Saga, on what Loki calls the Sacred Timeline. Every other circle here is measured against it.',
         // [title, what the MCU visits there, short name for the map]
         visits: [
@@ -334,7 +336,7 @@ window.MCU_MULTIVERSE = {
     worlds: [
         { key: 'fox', name: 'Fox X-Men', short: 'X-Men', earth: 'Earth-10005', color: 'var(--u-xmen)', page: 'x-men.html',
           src: ['xmen:fox', 'xmen:foxtv'], kind: 'crossover',
-          about: 'Fox’s X-Men and Deadpool films, plus Legion and The Gifted. Deadpool & Wolverine names this world Earth-10005.',
+          about: 'Fox’s X-Men and Deadpool films, with Legion and The Gifted alongside them. Deadpool & Wolverine names the films’ world Earth-10005.',
           meets: [
               ['o_marvels', 'Monica Rambeau wakes up in the X-Men’s world, where Kelsey Grammer’s Beast greets her.'],
               ['m23_dw', 'The TVA brings Deadpool into the MCU, with a Wolverine from another world.'],

@@ -21,12 +21,12 @@ window.MCU_CHARACTERS = {
     'war-machine': {
         label: 'War Machine (James Rhodes)', names: ['Rhodey', 'James Rhodes', 'Iron Patriot'],
         lead: ['o_im2', 'o1', 'm9', 'm15', 's_secret'],
-        small: ['m2', 'm7', 'm14', 's_falcon']
+        small: ['m2', 'm7', 'm14', 's_falcon', 'o_capmar']
     },
     'captain-america': {
         label: 'Captain America (Steve Rogers)', names: ['Steve Rogers', 'Cap'],
         lead: ['m1', 'm4', 'm5', 'm7', 'm9', 'm14', 'm15'],
-        small: ['o_thor2', 'm8', 'm10', 'c46']
+        small: ['o_thor2', 'm8', 'm10', 'c46', 'o_capmar']
     },
     'red-skull': {
         label: 'Red Skull', names: ['Johann Schmidt', 'Hydra'],
@@ -36,7 +36,7 @@ window.MCU_CHARACTERS = {
     'sam-wilson': {
         label: 'Sam Wilson (Falcon)', names: ['Falcon', 'Captain America'],
         lead: ['m5', 'm9', 's_falcon', 'm24_cap4', 'm26_dd'],
-        small: ['m8', 'm14', 'm15']
+        small: ['m8', 'm14', 'm15', 'm7']
     },
     'bucky': {
         label: 'Bucky Barnes (Winter Soldier)', names: ['Winter Soldier', 'White Wolf', 'James Barnes'],
@@ -51,7 +51,7 @@ window.MCU_CHARACTERS = {
     'valkyrie': {
         label: 'Valkyrie', names: ['Brunnhilde', 'King Valkyrie'],
         lead: ['m12', 'o_thor4'],
-        small: ['m15']
+        small: ['m15', 'o_marvels']
     },
     'hela': {
         label: 'Hela', names: ['Goddess of Death'],
@@ -76,17 +76,17 @@ window.MCU_CHARACTERS = {
     'hulk': {
         label: 'Hulk (Bruce Banner)', names: ['Bruce Banner', 'Smart Hulk'],
         lead: ['o_hulk', 'm4', 'm7', 'm12', 'm14', 'm15'],
-        small: ['o1', 'o_shang', 's_shehulk', 'o_sp4']
+        small: ['o1', 'o_shang', 's_shehulk', 'o_sp4', 'o_capmar']
     },
     'black-widow': {
         label: 'Black Widow (Natasha Romanoff)', names: ['Natasha Romanoff', 'Natasha'],
         lead: ['o_im2', 'm4', 'm5', 'm7', 'm9', 'm14', 'm15', 'o_bw'],
-        small: []
+        small: ['o_capmar']
     },
     'yelena': {
         label: 'Yelena Belova', names: ['Black Widow', 'Thunderbolts'],
-        lead: ['o_bw', 's_hawkeye', 'o_thunder', 'm26_dd'],
-        small: ['c70']
+        lead: ['o_bw', 's_hawkeye', 'o_thunder', 'm26_dd', 'c70'],
+        small: []
     },
     'red-guardian': {
         label: 'Red Guardian', names: ['Alexei Shostakov'],
@@ -145,8 +145,8 @@ window.MCU_CHARACTERS = {
     },
     'peggy-carter': {
         label: 'Peggy Carter', names: ['Agent Carter', 'Captain Carter'],
-        lead: ['m1', 'c8', 'tv_carter1', 'tv_carter2', 'c46'],
-        small: ['m5', 'm8', 'm15']
+        lead: ['m1', 'c8', 'tv_carter1', 'tv_carter2', 'c46', 'c64', 'x_whatif3'],
+        small: ['m5', 'm8', 'm15', 'm20_doc2']
     },
     'spider-man': {
         label: 'Spider-Man', names: ['Peter Parker', 'Miles Morales', 'Spidey', 'Spider-Verse'],
@@ -202,8 +202,8 @@ window.MCU_CHARACTERS = {
     },
     'scarlet-witch': {
         label: 'Scarlet Witch (Wanda Maximoff)', names: ['Wanda Maximoff', 'Wanda'],
-        lead: ['m7', 'm9', 'm14', 's_wanda', 'm20_doc2'],
-        small: ['m5', 'm15', 'c70']
+        lead: ['m7', 'm9', 'm14', 's_wanda', 'm20_doc2', 'c70'],
+        small: ['m5', 'm15']
     },
     'vision': {
         label: 'Vision', names: ['White Vision'],
@@ -242,13 +242,13 @@ window.MCU_CHARACTERS = {
     },
     'ironheart': {
         label: 'Ironheart (Riri Williams)', names: ['Riri Williams'],
-        lead: ['o_bp2', 'c74'],
-        small: ['c70']
+        lead: ['o_bp2', 'c74', 'c70'],
+        small: []
     },
     'captain-marvel': {
         label: 'Captain Marvel (Carol Danvers)', names: ['Carol Danvers'],
         lead: ['o_capmar', 'o_marvels'],
-        small: ['m15', 's_msmarvel']
+        small: ['m15', 's_msmarvel', 'o_shang']
     },
     'monica-rambeau': {
         label: 'Monica Rambeau', names: ['Photon', 'Spectrum'],
@@ -257,8 +257,8 @@ window.MCU_CHARACTERS = {
     },
     'ms-marvel': {
         label: 'Ms. Marvel (Kamala Khan)', names: ['Kamala Khan', 'Ms Marvel'],
-        lead: ['s_msmarvel', 'o_marvels'],
-        small: ['c70']
+        lead: ['s_msmarvel', 'o_marvels', 'c70'],
+        small: []
     },
     'guardians': {
         label: 'Guardians of the Galaxy', names: ['Star-Lord', 'Peter Quill', 'Gamora', 'Drax', 'Rocket', 'Groot', 'Mantis', 'Nebula'],
@@ -338,7 +338,7 @@ window.MCU_CHARACTERS = {
     'daredevil': {
         label: 'Daredevil (Matt Murdock)', names: ['Matt Murdock'],
         lead: ['c16', 'c20', 'c32', 'c24', 's_daredevil', 's_dd2', 'lg_dd'],
-        small: ['m19_nwh', 's_shehulk', 's_echo']
+        small: ['m19_nwh', 's_shehulk', 's_echo', 'c69']
     },
     'elektra': {
         label: 'Elektra', names: ['Elektra Natchios'],
@@ -352,8 +352,8 @@ window.MCU_CHARACTERS = {
     },
     'kingpin': {
         label: 'Kingpin (Wilson Fisk)', names: ['Wilson Fisk'],
-        lead: ['c16', 'c32', 's_daredevil', 's_dd2'],
-        small: ['c20', 's_hawkeye', 's_echo', 'lg_dd']
+        lead: ['c16', 'c32', 's_daredevil', 's_dd2', 'lg_dd', 's_echo'],
+        small: ['c20', 's_hawkeye']
     },
     'punisher': {
         label: 'Punisher (Frank Castle)', names: ['Frank Castle'],
@@ -367,8 +367,8 @@ window.MCU_CHARACTERS = {
     },
     'luke-cage': {
         label: 'Luke Cage', names: ['Power Man'],
-        lead: ['c21', 'c30', 'c24'],
-        small: ['c17', 'c35']
+        lead: ['c21', 'c30', 'c24', 'c17'],
+        small: ['c35']
     },
     'iron-fist': {
         label: 'Iron Fist (Danny Rand)', names: ['Danny Rand'],
@@ -468,7 +468,7 @@ window.MCU_CHARACTERS = {
     'doctor-doom': {
         label: 'Doctor Doom', names: ['Victor von Doom', 'Doom'],
         lead: ['lg_ff1', 'lg_ff2', 'lg_ff3', 'm26_dd'],
-        small: []
+        small: ['m25_ff']
     },
     'blade': {
         label: 'Blade', names: ['Eric Brooks'],

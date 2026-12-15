@@ -20,14 +20,27 @@
 
     /* ── Storage ── */
     var memory = null;
-    function get(k) { if (!memory) { try { return window.localStorage.getItem(k); } catch (e) { memory = {}; } } return memory[k] || null; }
+    // After one failed write, keep working on a copy of what was saved so far.
+    function useMemory() {
+        memory = {};
+        try {
+            for (var i = 0; i < window.localStorage.length; i++) {
+                var k = window.localStorage.key(i);
+                memory[k] = window.localStorage.getItem(k);
+            }
+        } catch (e) { /* storage unreadable: start empty */ }
+    }
+    function get(k) { if (!memory) { try { return window.localStorage.getItem(k); } catch (e) { useMemory(); } } return memory[k] || null; }
     function set(k, on) {
-        if (!memory) { try { if (on) window.localStorage.setItem(k, 'true'); else window.localStorage.removeItem(k); return; } catch (e) { memory = {}; } }
+        if (!memory) { try { if (on) window.localStorage.setItem(k, 'true'); else window.localStorage.removeItem(k); return; } catch (e) { useMemory(); } }
         if (on) memory[k] = 'true'; else delete memory[k];
     }
     function watched(id) { return get('mcu-global-' + id + '-wt') === 'true'; }
+    // As on the Watchlist: a change clears episode ticks, and watching clears "skip".
     function setWatched(id, on) {
         set('mcu-global-' + id + '-wt', on);
+        set('mcu-global-' + id + '-ep', false);
+        if (on) set('mcu-global-' + id + '-sk', false);
         // A line map on the same page follows along.
         try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { id: id, on: on, from: 'extras' } })); } catch (e) { /* old browser */ }
     }
@@ -36,12 +49,14 @@
     var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     function parts(t) { var p = String(t.date).split('-').map(Number); return { y: p[0], m: p[1] || null, d: p[2] || null }; }
     function released(t) {
+        if (t.released === true) return true;
         var p = parts(t), now = new Date(); now = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         if (p.d) return new Date(p.y, p.m - 1, p.d) <= now;
         return (p.m ? new Date(p.y, p.m, 0) : new Date(p.y, 11, 31)) < now;
     }
     function fmt(t) { var p = parts(t); return p.d ? MONTHS[p.m - 1] + ' ' + p.d + ', ' + p.y : p.m ? MONTHS[p.m - 1] + ' ' + p.y : String(p.y); }
-    function sortTime(t) { var p = parts(t); return new Date(p.y, (p.m || 12) - 1, p.d || 28).getTime(); }
+    // Same as the Watchlist: a partial date (YYYY-MM or YYYY) sorts at the end of its month or year.
+    function sortTime(t) { var p = parts(t); return (p.d ? new Date(p.y, p.m - 1, p.d) : p.m ? new Date(p.y, p.m, 0) : new Date(p.y, 11, 31)).getTime(); }
 
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
     function text(tag, cls, s) { var e = el(tag, cls); e.textContent = s; return e; }
@@ -86,7 +101,6 @@
         var M = window.MCU_MULTIVERSE;
         if (!M) return;
         var RT = window.MCU_RUNTIME || {};
-        var SVGNS = 'http://www.w3.org/2000/svg';
         function inSrc(t, src) {
             return src.some(function (k) {
                 if (k === 'mcu:alt') return !t.universe && t.era === 'alt';
@@ -257,7 +271,6 @@
             if (parent) parent.appendChild(n);
             return n;
         }
-        function isMCU(t) { return t && !t.universe; }
 
         /* Where each world sits: by the dates it meets the MCU, pushed apart on its orbit */
         var items = worlds.map(function (o) {
