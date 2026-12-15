@@ -337,10 +337,21 @@
         zIn.addEventListener('click', function () { setZoom(zoom * 1.25); });
         var prog = el('div', 'lm-prog');
         bar.appendChild(prog);
+        if (window.MCU_EXPORT) {
+            // Saves the map as it looks now: the lines picked, the theme, Map or List.
+            bar.insertBefore(window.MCU_EXPORT.button(function () {
+                return {
+                    parts: [legend, stage, keyRow], suffix: orient === 'h' ? 'map' : 'list',
+                    prepare: function () { root.classList.add('exporting'); },
+                    restore: function () { root.classList.remove('exporting'); },
+                    bg: window.getComputedStyle(scroller).getPropertyValue('--lm-bg').trim() || null
+                };
+            }), prog);
+        }
 
         var legend = el('div', 'lm-legend');
         legend.setAttribute('role', 'group');
-        legend.setAttribute('aria-label', 'Lines on the map. Pick one to light it up.');
+        legend.setAttribute('aria-label', 'Lines on the map. Pick any number to light them up.');
         root.appendChild(legend);
 
         var scroller = el('div', 'lm-scroll');
@@ -466,7 +477,7 @@
         }
 
         /* State of the drawing */
-        var vis = null, lay = null, o = null, focusLine = null, selected = null, hoverKey = null;
+        var vis = null, lay = null, o = null, focusSet = {}, selected = null, hoverKey = null;
         var prevPts = null, anim = null;
 
         // The width the map can use: the inside of its frame, not the page around it.
@@ -504,7 +515,7 @@
             zoomBox.hidden = orient !== 'h';
             root.classList.toggle('is-v', orient === 'v');
             root.classList.toggle('is-h', orient === 'h');
-            if (focusLine && !vis.byLine[focusLine]) focusLine = null;
+            Object.keys(focusSet).forEach(function (k) { if (!vis.byLine[k]) delete focusSet[k]; });
             if (selected && !vis.keep[selected]) closePanel();
             placeLabels();
             paintLegend();
@@ -682,7 +693,7 @@
             vis.lines.forEach(function (v) {
                 var ps = v.stops.map(function (s) { return pts[s.key]; });
                 var from = out.length;
-                var cls = 'lm-line' + (v.side === 0 ? ' main' : '') + (focusLine && focusLine !== v.key ? ' dim' : '');
+                var cls = 'lm-line' + (v.side === 0 ? ' main' : '') + (dimLine(v.key) ? ' dim' : '');
                 var attr = ' data-line="' + v.key + '"';
                 // Start: a fork off another line, or a cap where the line begins on its own.
                 var first = ps[0];
@@ -694,12 +705,12 @@
                     if (bendEnd < first.a) d += ln([first.a, first.b], P);
                     out.push('<path class="' + cls + ' fork"' + attr + ' style="stroke:' + v.def.color + '" d="' + d + '"/>');
                     if (H && v.fork.label) {
-                        out.push('<text class="lm-note' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" x="' + f1(f.a + k * 0.55 + 4) + '" y="' + f1((f.b + first.b) / 2 + (first.b < f.b ? -2 : 10)) + '">' + esc(v.fork.label) + '</text>');
+                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" x="' + f1(f.a + k * 0.55 + 4) + '" y="' + f1((f.b + first.b) / 2 + (first.b < f.b ? -2 : 10)) + '">' + esc(v.fork.label) + '</text>');
                     }
                 } else {
                     var c0 = P(first.a - sp * 0.9, first.b), c1 = P(first.a, first.b);
                     out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + v.def.color + '" d="M' + f1(c0[0]) + ' ' + f1(c0[1]) + 'L' + f1(c1[0]) + ' ' + f1(c1[1]) + '"/>');
-                    out.push('<circle class="lm-cap' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" cx="' + f1(c0[0]) + '" cy="' + f1(c0[1]) + '" r="' + (v.side === 0 ? 5 : 4) + '" style="stroke:' + v.def.color + '"/>');
+                    out.push('<circle class="lm-cap' + (dimLine(v.key) ? ' dim' : '') + '" cx="' + f1(c0[0]) + '" cy="' + f1(c0[1]) + '" r="' + (v.side === 0 ? 5 : 4) + '" style="stroke:' + v.def.color + '"/>');
                 }
                 // Stretches between stops. Not-yet-out stretches are dotted; gaps are dashed.
                 for (var i = 1; i < ps.length; i++) {
@@ -712,7 +723,7 @@
                     var quiet = !gap && !soon && v.side !== 0 && ps[i].a - ps[i - 1].a > sp * 10;
                     out.push('<path class="' + cls + (soon ? ' soon' : '') + (gap ? ' gap' : '') + (quiet ? ' quiet' : '') + '"' + attr + ' style="stroke:' + col + '" d="' + dd + '"/>');
                     if (gap && H) {
-                        out.push('<text class="lm-note' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" text-anchor="middle" x="' + f1((ps[i - 1].a + ps[i].a) / 2) + '" y="' + f1(ps[i].b - 8) + '">' + esc(gap) + '</text>');
+                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" text-anchor="middle" x="' + f1((ps[i - 1].a + ps[i].a) / 2) + '" y="' + f1(ps[i].b - 8) + '">' + esc(gap) + '</text>');
                     }
                 }
                 // End: into another line, a bar where it stops, or a fading tail if it goes on.
@@ -729,15 +740,15 @@
                     dm += bez([bendStart, last.b], [bendStart + km * 0.5, last.b], [m.a - km * 0.35, m.b], [m.a, m.b], P);
                     out.push('<path class="' + cls + ' merge"' + attr + ' style="stroke:' + v.def.color + '" d="' + dm + '"/>');
                     if (H && v.merge.label) {
-                        out.push('<text class="lm-note' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" text-anchor="end" x="' + f1(bendStart - 4) + '" y="' + f1(last.b + (v.side < 0 ? -9 : 15)) + '">' + esc(v.merge.label) + '</text>');
+                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" text-anchor="end" x="' + f1(bendStart - 4) + '" y="' + f1(last.b + (v.side < 0 ? -9 : 15)) + '">' + esc(v.merge.label) + '</text>');
                     }
                 } else if (v.stop) {
                     var e0 = P(last.a + sp * 0.55, last.b);
                     var ea = P(last.a, last.b);
                     out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + v.def.color + '" d="M' + f1(ea[0]) + ' ' + f1(ea[1]) + 'L' + f1(e0[0]) + ' ' + f1(e0[1]) + '"/>');
                     var bar1 = H ? [e0[0], e0[1] - 7, e0[0], e0[1] + 7] : [e0[0] - 7, e0[1], e0[0] + 7, e0[1]];
-                    out.push('<path class="lm-end' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" style="stroke:' + v.def.color + '" d="M' + bar1[0] + ' ' + bar1[1] + 'L' + bar1[2] + ' ' + bar1[3] + '"/>');
-                    if (H) out.push('<text class="lm-note' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" x="' + f1(e0[0] + 6) + '" y="' + f1(e0[1] + 4) + '">' + esc(v.stop) + '</text>');
+                    out.push('<path class="lm-end' + (dimLine(v.key) ? ' dim' : '') + '" style="stroke:' + v.def.color + '" d="M' + bar1[0] + ' ' + bar1[1] + 'L' + bar1[2] + ' ' + bar1[3] + '"/>');
+                    if (H) out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" x="' + f1(e0[0] + 6) + '" y="' + f1(e0[1] + 4) + '">' + esc(v.stop) + '</text>');
                 } else {
                     var t0 = P(last.a, last.b), t1 = P(last.a + sp * 1.3, last.b);
                     out.push('<path class="' + cls + ' tail"' + attr + ' style="stroke:' + lineColor(v, v.last) + '" d="M' + f1(t0[0]) + ' ' + f1(t0[1]) + 'L' + f1(t1[0]) + ' ' + f1(t1[1]) + '"/>');
@@ -746,14 +757,14 @@
                 if (H) {
                     var nameAt = v.fork ? null : P(first.a - sp * 0.9 - 8, first.b);
                     if (nameAt) {
-                        out.push('<g class="lm-name' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" data-focus="' + v.key + '">' +
+                        out.push('<g class="lm-name' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '">' +
                             '<text text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] - 2) + '" style="fill:' + v.def.color + '">' + esc(v.def.short || v.def.name) + '</text>' +
                             (v.origin && v.origin !== (v.def.short || v.def.name) ? '<text class="sub" text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] + 11) + '">' + esc(v.origin) + '</text>' : '') +
                             '</g>');
                     } else {
                         var nm = P(first.a + 4, first.b);
                         {
-                            out.push('<text class="lm-name-inline' + (focusLine && focusLine !== v.key ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + v.def.color + '">' + esc(v.def.short || v.def.name) + '</text>');
+                            out.push('<text class="lm-name-inline' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + v.def.color + '">' + esc(v.def.short || v.def.name) + '</text>');
                         }
                     }
                 }
@@ -778,7 +789,7 @@
                 var A = pts[e.from.key], B = pts[e.to.key];
                 if (!A || !B) return;
                 var col = lineColor(e.from.line.key === e.to.line.key ? vis.byLine[e.from.line.key] : vis.byLine[e.from.line.key], e.from);
-                var dim = focusLine && focusLine !== e.from.line.key && focusLine !== e.to.line.key;
+                var dim = anyFocus() && !focusSet[e.from.line.key] && !focusSet[e.to.line.key];
                 var d, mid;
                 var backward = B.a <= A.a;
                 var evId = esc(e.from.key + '>' + e.to.key);
@@ -786,7 +797,7 @@
                 // each naming the other end. The whole arc shows when either end is hovered or
                 // either line is picked, so the map doesn't fill up with long crossing curves.
                 if (H && Math.abs(B.a - A.a) > sp * 14) {
-                    var show = focusLine && (focusLine === e.from.line.key || focusLine === e.to.line.key);
+                    var show = anyFocus() && (!!focusSet[e.from.line.key] || !!focusSet[e.to.line.key]);
                     var up = B.b < A.b ? -1 : B.b > A.b ? 1 : (A.b <= lay.b0 ? -1 : 1);
                     var hh = Math.min(o.laneGap * 3, 90 + Math.abs(A.a - B.a) * 0.02);
                     var bb = Math.min(A.b, B.b) - hh;
@@ -854,7 +865,7 @@
                 if (!H) r = inter[s.key] ? 6.5 : big ? 5.6 : 4.2;
                 var out1 = released(s.t), w = out1 && watched(s.id);
                 var cls = 'lm-st' + (w ? ' done' : '') + (out1 ? '' : ' soon') + (inter[s.key] ? ' inter' : '') + (big ? ' key' : '') +
-                    (focusLine && focusLine !== v.key ? ' dim' : '') + (selected === s.key ? ' sel' : '') + (p.fresh ? ' fresh' : '');
+                    (dimLine(v.key) ? ' dim' : '') + (selected === s.key ? ' sel' : '') + (p.fresh ? ' fresh' : '');
                 var label = s.label + ', ' + fmt(s.t) + ', ' + (v.def.short || v.def.name) + (out1 ? (w ? ', watched' : ', not watched') : ', not out yet');
                 out.push('<g class="' + cls + '" data-k="' + esc(s.key) + '" tabindex="0" role="button" aria-label="' + esc(label) + '" style="--c:' + col + (p.fresh ? ';opacity:' + fade : '') + '">' +
                     '<circle class="hit" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="' + (H ? 13 : 15) + '"/>' +
@@ -875,7 +886,7 @@
                     var x = p.a + 6, y = p.b + lp.dir * 9;
                     var rot = lp.dir < 0 ? -38 : 38;
                     var dy = lp.dir < 0 ? 0 : 9;
-                    out.push('<text class="lm-label' + (s.t.main && !s.t.universe ? ' key' : '') + (released(s.t) ? '' : ' soon') + (focusLine && focusLine !== v.key ? ' dim' : '') +
+                    out.push('<text class="lm-label' + (s.t.main && !s.t.universe ? ' key' : '') + (released(s.t) ? '' : ' soon') + (dimLine(v.key) ? ' dim' : '') +
                         (selected === s.key ? ' sel' : '') + '" data-k="' + esc(s.key) + '" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + rot + ')" y="' + dy + '"' +
                         (p.fresh ? ' style="opacity:' + fade + '"' : '') + '>' + esc(lp.text) + '</text>');
                 });
@@ -893,7 +904,7 @@
                     if (s === v.stops[0] && v.origin) meta.push(v.origin);
                     if (inter[s.key]) meta.push(inter[s.key] + ' lines meet');
                     var gapTxt = v.def.gaps && v.def.gaps[s.key];
-                    var dim = focusLine && focusLine !== v.key ? ' dim' : '';
+                    var dim = dimLine(v.key) ? ' dim' : '';
                     out.push('<g class="lm-row' + dim + (selected === s.key ? ' sel' : '') + (p.fresh ? ' fresh' : '') + '" data-k="' + esc(s.key) + '"' + (p.fresh ? ' style="opacity:' + fade + '"' : '') + '>' +
                         '<rect class="row-hit" x="' + f1(lx - 4) + '" y="' + f1(y - 17) + '" width="' + f1(W - lx) + '" height="34" rx="8"/>' +
                         '<path class="lead" d="M' + f1(P(p.a, p.b)[0] + 8) + ' ' + f1(y) + 'H' + f1(lx - 2) + '"/>' +
@@ -921,14 +932,21 @@
             vis.lines.forEach(function (v) {
                 var rel = v.stops.filter(function (s) { return released(s.t); });
                 var w = rel.filter(function (s) { return watched(s.id); }).length;
-                var b = el('button', 'lm-lg' + (focusLine === v.key ? ' on' : '') + (v.def.multi ? ' multi' : ''), '<i></i><span>' + esc(v.def.short || v.def.name) + '</span><small>' + w + '/' + rel.length + '</small>');
+                var b = el('button', 'lm-lg' + (focusSet[v.key] ? ' on' : '') + (v.def.multi ? ' multi' : ''), '<i></i><span>' + esc(v.def.short || v.def.name) + '</span><small>' + w + '/' + rel.length + '</small>');
                 b.type = 'button';
                 b.style.setProperty('--c', v.def.color);
-                b.setAttribute('aria-pressed', String(focusLine === v.key));
+                b.setAttribute('aria-pressed', String(!!focusSet[v.key]));
                 b.title = v.def.name + (v.def.multi ? ' (a group of separate worlds)' : '');
-                b.addEventListener('click', function () { setFocus(focusLine === v.key ? null : v.key); });
+                b.addEventListener('click', function () { setFocus(v.key); });
                 legend.appendChild(b);
             });
+            if (anyFocus()) {
+                var clr = el('button', 'lm-lg clear', '<span>Show all</span>');
+                clr.type = 'button';
+                clr.title = 'Show every line again';
+                clr.addEventListener('click', function () { setFocus(null); });
+                legend.appendChild(clr);
+            }
             var seen = {};
             lay.all.forEach(function (s) {
                 if (seen[s.id] || !released(s.t)) return;
@@ -937,11 +955,17 @@
             });
             prog.innerHTML = '<span class="cp-bar"><i style="width:' + (tot ? Math.round(done / tot * 100) : 0) + '%"></i></span><span>' + done + ' of ' + tot + ' watched</span>';
         }
+        // Picking lines: each tap adds or removes one line, so several can be picked at once.
+        function anyFocus() { for (var k in focusSet) if (focusSet[k]) return true; return false; }
+        function dimLine(k) { return anyFocus() && !focusSet[k]; }
         function setFocus(k) {
-            focusLine = k;
+            var adding = false;
+            if (k == null) focusSet = {};
+            else if (focusSet[k]) delete focusSet[k];
+            else { focusSet[k] = true; adding = true; }
             paintLegend();
             paint(lay.pts, 1);
-            if (k) {
+            if (adding) {
                 var v = vis.byLine[k];
                 if (v) flyTo(v.stops[0].key, false);
             }
@@ -1102,8 +1126,7 @@
             var g = e.target.closest('[data-k]');
             if (g) { hideTip(); openPanel(g.getAttribute('data-k')); return; }
             var nm = e.target.closest('[data-focus]');
-            if (nm) { setFocus(focusLine === nm.getAttribute('data-focus') ? null : nm.getAttribute('data-focus')); return; }
-            if (focusLine) setFocus(null);
+            if (nm) { setFocus(nm.getAttribute('data-focus')); return; }
         });
         svg.addEventListener('keydown', function (e) {
             var st0 = e.target.closest('.lm-stub[data-go]');
@@ -1128,7 +1151,7 @@
             if (e.key === 'Escape') {
                 if (pickPanel && !pickPanel.hidden) { openPicker(false); pickBtn.focus(); }
                 else if (!panel.hidden) closePanel(true);
-                else if (focusLine) setFocus(null);
+                else if (anyFocus()) setFocus(null);
             }
         });
         // Drag to pan the Map with a mouse.
