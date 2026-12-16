@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g>
+    <path d="M32 4l24.2 14L32 32Z" fill="#4b4c58"/>
+    <path d="M56.2 18v28L32 32Z" fill="#2a2b35"/>
+    <path d="M56.2 46L32 60V32Z" fill="#1a1b22"/>
+    <path d="M32 60L7.8 46 32 32Z" fill="#121318"/>
+    <path d="M7.8 46V18L32 32Z" fill="#23242d"/>
+    <path d="M7.8 18L32 4v28Z" fill="#5d5e6b"/>
+  </g>
+  <path d="M32 4l24.2 14v28L32 60 7.8 46V18Z" transform="translate(32 32) scale(.74) translate(-32 -32)" fill="none" stroke="#f5525e" stroke-width="2.2" stroke-linejoin="round"/>
+  <g transform="translate(32 32) scale(.74) translate(-32 -32)">
+    <path d="M32 4l24.2 14L32 32Z" fill="#fb7185"/>
+    <path d="M56.2 18v28L32 32Z" fill="#e11d48"/>
+    <path d="M56.2 46L32 60V32Z" fill="#9f1239"/>
+    <path d="M32 60L7.8 46 32 32Z" fill="#881337"/>
+    <path d="M7.8 46V18L32 32Z" fill="#be123c"/>
+    <path d="M7.8 18L32 4v28Z" fill="#fda4af"/>
+  </g>
+  <path d="M20 42V23l12 12 12-12v19" fill="none" stroke="#1a0006" stroke-opacity=".35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 42V23l12 12 12-12v19" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

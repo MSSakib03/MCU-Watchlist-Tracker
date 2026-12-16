@@ -231,6 +231,8 @@ body:has(.wrap.xwide) .site-header-inner { max-width: 1560px; }
     display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; color: var(--heading);
 }
 .brand-mark { width: 32px; height: 32px; flex-shrink: 0; filter: drop-shadow(0 4px 12px rgba(var(--red-rgb),0.35)); }
+/* One mark per theme: Onyx + Red in dark, Ruby Core in light. */
+html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand-mark-light { display: none; }
 .brand-text b {
     font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 21px; letter-spacing: 0.05em; white-space: nowrap;
 }
