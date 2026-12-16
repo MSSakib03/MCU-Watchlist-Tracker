@@ -13,6 +13,15 @@
         root.setAttribute('data-theme', t);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', t === 'light' ? '#ffffff' : '#0a0b10');
+        // The tab icon follows the site's theme, not the system's: Onyx + Red in dark, Ruby Core in light.
+        // A fresh <link> makes browsers that cache the first icon pick up the change.
+        var icon = document.querySelector('link[rel="icon"]');
+        var href = t === 'light' ? 'assets/logo-light.svg' : 'assets/logo.svg';
+        if (icon && icon.getAttribute('href') !== href) {
+            var next = icon.cloneNode();
+            next.setAttribute('href', href);
+            icon.parentNode.replaceChild(next, icon);
+        }
     }
     applyTheme(savedTheme());
     // <head> adds .preload to hold back transitions until the page has painted in its theme.
@@ -92,13 +101,21 @@
     }).join('');
     var SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
     var MOON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
-    var LOGO = '<svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><defs>' +
-        '<linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0544f"/><stop offset="1" stop-color="#8a1820"/></linearGradient>' +
-        '<linearGradient id="lg-au" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3a0"/><stop offset="1" stop-color="#c99a3e"/></linearGradient></defs>' +
-        '<rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lg-bg)"/>' +
-        '<rect x="3.5" y="3.5" width="57" height="57" rx="14.5" fill="none" stroke="#fff" stroke-opacity=".2"/>' +
-        '<path d="M18 46V19M46 19v27" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>' +
-        '<path d="M18 19l14 18 14-18" fill="none" stroke="url(#lg-au)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    // Two marks: Onyx + Red shows in the dark theme, Ruby Core in the light one (CSS picks by data-theme).
+    var LOGO = '<svg class="brand-mark brand-mark-dark" viewBox="0 0 64 64" aria-hidden="true"><defs>' +
+        '<linearGradient id="lgd-rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a8f"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs><g>' +
+        '<path d="M32 4l24.2 14L32 32Z" fill="#4b4c58"/><path d="M56.2 18v28L32 32Z" fill="#2a2b35"/><path d="M56.2 46L32 60V32Z" fill="#1a1b22"/>' +
+        '<path d="M32 60L7.8 46 32 32Z" fill="#121318"/><path d="M7.8 46V18L32 32Z" fill="#23242d"/><path d="M7.8 18L32 4v28Z" fill="#5d5e6b"/></g>' +
+        '<path d="M32 4l24.2 14v28L32 60 7.8 46V18Z" fill="none" stroke="#f5525e" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M20 42V23l12 12 12-12v19" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M20 42V23l12 12 12-12v19" fill="none" stroke="url(#lgd-rg)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '<svg class="brand-mark brand-mark-light" viewBox="0 0 64 64" aria-hidden="true"><g><path d="M32 4l24.2 14L32 32Z" fill="#4b4c58"/><path d="M56.2 18v28L32 32Z" fill="#2a2b35"/>' +
+        '<path d="M56.2 46L32 60V32Z" fill="#1a1b22"/><path d="M32 60L7.8 46 32 32Z" fill="#121318"/><path d="M7.8 46V18L32 32Z" fill="#23242d"/><path d="M7.8 18L32 4v28Z" fill="#5d5e6b"/>' +
+        '</g><path d="M32 4l24.2 14v28L32 60 7.8 46V18Z" transform="translate(32 32) scale(.74) translate(-32 -32)" fill="none" stroke="#f5525e" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<g transform="translate(32 32) scale(.74) translate(-32 -32)"><path d="M32 4l24.2 14L32 32Z" fill="#fb7185"/><path d="M56.2 18v28L32 32Z" fill="#e11d48"/>' +
+        '<path d="M56.2 46L32 60V32Z" fill="#9f1239"/><path d="M32 60L7.8 46 32 32Z" fill="#881337"/><path d="M7.8 46V18L32 32Z" fill="#be123c"/><path d="M7.8 18L32 4v28Z" fill="#fda4af"/>' +
+        '</g><path d="M20 42V23l12 12 12-12v19" fill="none" stroke="#1a0006" stroke-opacity=".35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M20 42V23l12 12 12-12v19" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
     mount.outerHTML =
         '<header class="site-header">' +

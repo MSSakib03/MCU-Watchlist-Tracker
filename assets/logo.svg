@@ -1,16 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f0544f"/>
-      <stop offset="1" stop-color="#8a1820"/>
-    </linearGradient>
-    <linearGradient id="au" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fbe3a0"/>
-      <stop offset="1" stop-color="#c99a3e"/>
+    <linearGradient id="rg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8a8f"/>
+      <stop offset="1" stop-color="#e11d48"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
-  <rect x="3.5" y="3.5" width="57" height="57" rx="14.5" fill="none" stroke="#fff" stroke-opacity=".2"/>
-  <path d="M18 46V19M46 19v27" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-  <path d="M18 19l14 18 14-18" fill="none" stroke="url(#au)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <g>
+    <path d="M32 4l24.2 14L32 32Z" fill="#4b4c58"/>
+    <path d="M56.2 18v28L32 32Z" fill="#2a2b35"/>
+    <path d="M56.2 46L32 60V32Z" fill="#1a1b22"/>
+    <path d="M32 60L7.8 46 32 32Z" fill="#121318"/>
+    <path d="M7.8 46V18L32 32Z" fill="#23242d"/>
+    <path d="M7.8 18L32 4v28Z" fill="#5d5e6b"/>
+  </g>
+  <path d="M32 4l24.2 14v28L32 60 7.8 46V18Z" fill="none" stroke="#f5525e" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M20 42V23l12 12 12-12v19" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 42V23l12 12 12-12v19" fill="none" stroke="url(#rg)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

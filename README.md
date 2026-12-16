@@ -183,7 +183,8 @@ assets/app.js         tracker logic (rendering, progress, episodes, filters, Cha
 assets/extras.js      Connections page, the charts and the multiverse map
 assets/nav.js         shared site header and light/dark theme
 assets/site.js        search, Settings, spoiler-free mode, backup and restore (every page)
-assets/logo.svg       site logo and favicon
+assets/logo.svg       site logo and tab icon in dark mode (Onyx + Red gem)
+assets/logo-light.svg site logo and tab icon in light mode (Ruby Core gem)
 assets/base.css       shared design tokens (both themes), header, footer
 assets/tracker.css    tracker page styles
 assets/extras.css     Connections page, chart and multiverse map styles
