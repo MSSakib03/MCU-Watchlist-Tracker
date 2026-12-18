@@ -147,7 +147,7 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 @keyframes lm-pulse { 0% { filter: drop-shadow(0 0 0 var(--c)); } 40% { filter: drop-shadow(0 0 10px var(--c)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
 
 .lm-label { font-size: 11.5px; font-weight: 600; fill: var(--text-2); paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 3.5px; stroke-linejoin: round; cursor: pointer; transition: opacity .25s; }
-.lm-label.key { fill: var(--text); font-weight: 700; }
+/* Every name on a map looks the same; only titles not out yet are set apart. */
 .lm-label.soon { fill: var(--muted); font-style: italic; }
 .lm-label.sel { fill: var(--gold); }
 
@@ -157,7 +157,6 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-row:hover .row-hit, .lm-row.sel .row-hit { fill: rgba(var(--ink), 0.045); }
 .lm-row .lead { stroke: rgba(var(--ink), 0.10); stroke-width: 1; stroke-dasharray: 1 3; }
 .lm-vt { font-size: 13px; font-weight: 600; fill: var(--text); }
-.lm-vt.key { font-weight: 700; fill: var(--heading); }
 .lm-vt.soon { fill: var(--text-2); font-style: italic; }
 .lm-vm { font-size: 11px; fill: var(--muted); }
 .lm-vgap { font-size: 10px; font-style: italic; fill: var(--muted); }
