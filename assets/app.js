@@ -598,7 +598,7 @@
                 '<div class="sp-k">Multiverse <a href="connections.html">What does the MCU need? →</a></div><div class="sp-uni"></div>' +
                 '<label class="sp-switch"><input type="checkbox" id="sp-linked"><span class="sw" aria-hidden="true"></span><span>Only titles from other universes that link to the MCU</span></label>' +
             '</div>' +
-            '<div class="sp-foot"><button class="mini-btn" type="button" data-sp="cancel">Cancel</button><button class="mini-btn primary" type="button" data-sp="apply"></button></div>';
+            '<div class="sp-foot"><button class="mini-btn" type="button" data-sp="cancel">Cancel</button><button class="mini-btn primary" type="button" data-sp="apply">Show</button></div>';
 
         var pre = box.querySelector('.sp-presets');
         PRESETS.forEach(function (p) {
@@ -683,6 +683,18 @@
         apply.disabled = !src.length;
     }
     var showBtn = null;
+    // A panel that drops below the toolbar can run past the bottom of the window when the page
+    // is at the top; the page then moves up until the toolbar sits under the header, which gives
+    // the panel its full height. Phones show these panels as sheets, so nothing moves there.
+    function makeRoom(panel) {
+        var r = panel.getBoundingClientRect();
+        if (getComputedStyle(panel).position === 'fixed' || r.bottom <= window.innerHeight - 8) return;
+        var tb = panel.closest('.toolbar');
+        if (!tb) return;
+        var head = parseFloat(getComputedStyle(tb).top) || 0;
+        var by = Math.min(tb.getBoundingClientRect().top - head, r.bottom - window.innerHeight + 16);
+        if (by > 0) window.scrollBy({ top: by, behavior: 'smooth' });
+    }
     function openShow() {
         draft = selected.slice();
         draftLinked = linkedOnly;
@@ -690,6 +702,7 @@
         showPanel.hidden = false;
         showBtn.setAttribute('aria-expanded', 'true');
         document.body.classList.add('show-open');
+        makeRoom(showPanel);
     }
     function closeShow() {
         if (!showPanel || showPanel.hidden) return;
@@ -1137,9 +1150,13 @@
         var note = 'Running time of the released titles here' + (tm.approx ? '. Series are added up from their episodes, so they are approximate' : '') +
             (tm.unknown ? '. ' + tm.unknown + ' title' + (tm.unknown === 1 ? ' has' : 's have') + ' no running time yet and ' + (tm.unknown === 1 ? 'is' : 'are') + ' not counted' : '') + '.';
         var pm = document.getElementById('pt-main'), pa = document.getElementById('pt-all');
-        setHtml(pm, CLOCK + '<span>' + (tm.mainL ? a + fmtMin(tm.mainL) + ' left' : tm.mainW ? 'All ' + a + fmtMin(tm.mainW) + ' watched' : '—') +
-            (tm.mainL && tm.mainW ? ' <i>of ' + a + fmtMin(tm.mainW + tm.mainL) + '</i>' : '') + '</span>');
-        setHtml(pa, CLOCK + '<span>' + a + fmtMin(tm.allW) + '<em> watched</em> · <b>' + a + fmtMin(tm.allL) + ' left</b></span>');
+        // Both cards read the same way: time left, and the whole when some of it is watched.
+        function line(w, l) {
+            return CLOCK + '<span>' + (l ? a + fmtMin(l) + ' left' : w ? 'All ' + a + fmtMin(w) + ' watched' : '—') +
+                (l && w ? ' <i>of ' + a + fmtMin(w + l) + '</i>' : '') + '</span>';
+        }
+        setHtml(pm, line(tm.mainW, tm.mainL));
+        setHtml(pa, line(tm.allW, tm.allL));
         setProp(pm, 'title', note); setProp(pa, 'title', note);
     }
 
@@ -1439,6 +1456,7 @@
         chPanel.hidden = false;
         chBtn.setAttribute('aria-expanded', 'true');
         document.body.classList.add('chars-open');
+        makeRoom(chPanel);
         // The find box takes focus, except after a tap on a touch screen, where it would pop the keyboard up.
         var first = chTouch
             ? (chPanel.querySelector('.cp-ch[aria-pressed="true"]') || chPanel.querySelector('.cp-ch'))

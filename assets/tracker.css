@@ -85,7 +85,7 @@
     display: block; max-width: 100%; font: inherit; font-size: 13.5px; color: var(--heading); text-align: left;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; border: 0; padding: 0;
 }
-button.v { cursor: pointer; }
+button.v { cursor: pointer; min-height: 24px; }
 button.v:hover { color: var(--gold-2); }
 .dash-cell.next .mini-btn { flex-shrink: 0; padding: 6px 9px; }
 .next-acts { display: flex; gap: 6px; flex-shrink: 0; }
@@ -168,12 +168,16 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 .chip:hover, .mini-btn:hover { color: var(--text); border-color: var(--border-2); }
 .chip[aria-pressed="true"] { color: var(--gold-2); background: var(--gold-dim); border-color: rgba(var(--gold-rgb),0.35); }
 .chip svg, .mini-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.mini-btn.primary { color: var(--on-gold); background: linear-gradient(180deg, var(--gold-2), var(--gold)); border-color: transparent; font-weight: 600; }
+.mini-btn.primary { color: var(--on-gold); background: var(--fill); border-color: transparent; font-weight: 600; }
 .mini-btn.primary:hover { filter: brightness(1.08); color: var(--on-gold); }
 .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
 
 /* "Showing ▾": what the Watchlist and Timeline list */
-.show-wrap { position: relative; flex: 0 1 auto; min-width: 0; }
+.show-wrap { position: relative; flex: 0 0 auto; min-width: 0; }
+/* Tablets: the filter buttons keep their icons only, so the search box keeps its room. */
+@media (max-width: 880px) {
+    .toolbar .chip .lbl { display: none; }
+}
 .show-btn { max-width: 300px; padding: 5px 10px; color: var(--text); border-color: rgba(var(--gold-rgb),0.35); }
 .show-btn > svg:first-child { color: var(--gold); }
 .show-btn[aria-expanded="true"] { background: var(--gold-dim); }
@@ -183,7 +187,7 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 
 .show-panel {
     position: absolute; top: calc(100% + 8px); left: 0; z-index: 120; width: min(440px, calc(100vw - 24px));
-    display: flex; flex-direction: column; max-height: min(620px, calc(100vh - 140px));
+    display: flex; flex-direction: column; max-height: min(620px, calc(100vh - 156px));
     background: var(--panel); border: 1px solid var(--border-2); border-radius: 12px; box-shadow: var(--shadow);
 }
 .show-panel[hidden] { display: none; }
@@ -390,11 +394,11 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 #f-chars .lbl { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .ch-n {
     display: none; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center;
-    background: var(--gold); color: var(--on-gold);
+    background: var(--fill); color: var(--on-gold);
 }
 .char-panel {
     position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 120; width: min(420px, calc(100vw - 24px));
-    display: flex; flex-direction: column; max-height: min(560px, calc(100vh - 140px));
+    display: flex; flex-direction: column; max-height: min(560px, calc(100vh - 156px));
     background: var(--panel); border: 1px solid var(--border-2); border-radius: 12px; box-shadow: var(--shadow);
 }
 .char-panel[hidden], .ch-n[hidden] { display: none !important; }
@@ -458,7 +462,7 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
     --ep: 0%;
     display: inline-flex; align-items: center; gap: 5px; position: relative; overflow: hidden; cursor: pointer;
     font: inherit; font-size: 11.5px; font-weight: 600; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums;
-    background: rgba(var(--ink),0.04); border: 1px solid var(--border-2); border-radius: 99px; padding: 2px 8px 2px 7px; line-height: 1.5;
+    background: rgba(var(--ink),0.04); border: 1px solid var(--border-2); border-radius: 99px; padding: 4px 9px 4px 8px; line-height: 1.5; min-height: 26px;
 }
 .ep-btn::before {
     content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--ep);
