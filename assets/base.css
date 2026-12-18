@@ -35,6 +35,7 @@
     --gold-dim:  rgba(245,82,94,0.13);
     --gold-glo:  rgba(245,82,94,0.30);
     --on-gold:   #ffffff;
+    --fill:      #dc2f45;
     --a2:        #f0b454;
     --a2-rgb:    240,180,84;
     --a2-deep:   #a8711a;
@@ -97,6 +98,7 @@
     --gold-dim:  rgba(200,16,46,0.07);
     --gold-glo:  rgba(200,16,46,0.15);
     --on-gold:   #ffffff;
+    --fill:      #c8102e;
     --a2:        #985600;
     --a2-rgb:    152,86,0;
     --a2-deep:   #723f00;
@@ -278,7 +280,7 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
 .theme-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .menu-toggle { display: none; }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .site-header-inner { padding: 0 12px; height: 52px; justify-content: space-between; }
     .brand-mark { width: 30px; height: 30px; }
     .brand-text b { font-size: 19px; }
@@ -420,7 +422,7 @@ html.sx-lock { overflow: hidden; }
 .st-btn svg { width: 16px; height: 16px; }
 .st-btn:hover { border-color: var(--gold); color: var(--heading); }
 .st-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.st-btn.primary { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.st-btn.primary { background: var(--fill); border-color: var(--fill); color: var(--on-gold); }
 .st-btn.danger { color: var(--danger); }
 .st-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
 .st-btn.quiet { background: none; border-color: transparent; color: var(--muted); }
