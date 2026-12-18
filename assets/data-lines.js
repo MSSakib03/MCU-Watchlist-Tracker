@@ -201,7 +201,7 @@ window.MCU_LINES = {
                 { key: 'dofp23', id: 'xm_dofp', at: 2023, label: 'Days of Future Past (2023)' }
               ], fork: { from: 'dofp73', label: 'Before Logan changes 1973' }, end: { stop: 'Erased' } },
             { key: 'mcu', name: 'The MCU', short: 'MCU', color: 'var(--u-mcu)', side: 1, ids: [
-                { id: 'o_marvels', at: 2023.8 }, { id: 'm23_dw', at: 2024.5 }, { id: 'm26_dd', at: 2026.9, tick: '2026 and on' }
+                { id: 'o_marvels', at: 2023.8 }, { id: 'm23_dw', at: 2024.5 }, { id: 'm26_dd', at: 2028.95, tick: 'c. 2029?' }
               ], origin: 'Earth-616' }
         ],
         events: [
