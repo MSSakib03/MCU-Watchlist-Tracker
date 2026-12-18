@@ -39,7 +39,7 @@
 .lm-chip:disabled { cursor: default; opacity: 1; }
 .lm-chip.preset { border-style: dashed; }
 .lm-chip.preset:hover { color: var(--text); border-color: var(--border-2); }
-.lm-done { justify-self: end; background: var(--gold); color: var(--on-gold); border-color: transparent; }
+.lm-done { justify-self: end; background: var(--fill); color: var(--on-gold); border-color: transparent; }
 .lm-done:hover { color: var(--on-gold); filter: brightness(1.06); }
 .lm-zoom { display: inline-flex; gap: 6px; }
 .lm-prog { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
@@ -162,6 +162,8 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-vm { font-size: 11px; fill: var(--muted); }
 .lm-vgap { font-size: 10px; font-style: italic; fill: var(--muted); }
 .vtog { cursor: pointer; outline: none; }
+.vtog .vt-hit { fill: transparent; stroke: none; }
+.lm-dothits .dhit { fill: transparent; cursor: pointer; }
 .vtog circle { fill: transparent; stroke: var(--border-2); stroke-width: 1.5; transition: fill .2s, stroke .2s; }
 .vtog path { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
 .vtog:hover circle, .vtog:focus-visible circle { stroke: var(--gold); }
@@ -231,7 +233,7 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-p-foot { margin-top: 14px; display: flex; justify-content: flex-end; }
 .lm-p-watch {
     height: 38px; padding: 0 16px; border-radius: 11px; cursor: pointer; font-weight: 700; font-size: 13.5px;
-    background: var(--gold); color: var(--on-gold); border: 0;
+    background: var(--fill); color: var(--on-gold); border: 0;
 }
 .lm-p-watch.on { background: var(--green-dim); color: var(--green); box-shadow: inset 0 0 0 1px rgba(var(--green-rgb),0.4); }
 .lm-p-soon { font-size: 12.5px; font-weight: 600; color: var(--soon); }
