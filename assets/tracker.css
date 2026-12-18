@@ -54,13 +54,13 @@
 .dash-cell { padding: 11px 14px; min-width: 0; border-left: 1px solid var(--border); }
 .dash-cell:first-child { border-left: 0; }
 .dash-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
-.dash-k { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-k { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted); line-height: 1.35; }
 .dash-k.gold { color: var(--gold); }
 .dash-k .k-short { display: none; }
 .dash-k.a2 { color: var(--a2); }
 .dash-v { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dash-v strong { color: var(--heading); font-size: 16px; font-weight: 600; margin-right: 1px; }
-.dash-s { margin-top: 5px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-s { margin-top: 5px; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .dash-t { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; cursor: default; }
 .dash-t svg { width: 12px; height: 12px; flex-shrink: 0; stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dash-t span { overflow: hidden; text-overflow: ellipsis; }
@@ -83,7 +83,7 @@
 .dash-cell.next .dash-s { margin-top: 2px; }
 .dash-cell .v {
     display: block; max-width: 100%; font: inherit; font-size: 13.5px; color: var(--heading); text-align: left;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; border: 0; padding: 0;
+    line-height: 1.3; background: none; border: 0; padding: 0;
 }
 button.v { cursor: pointer; min-height: 24px; }
 button.v:hover { color: var(--gold-2); }
@@ -294,7 +294,7 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
     text-transform: uppercase; color: var(--pc); white-space: nowrap;
 }
 .section-label::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 10px color-mix(in srgb, var(--pc) 55%, transparent); }
-.section-title { font-size: 14px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.section-title { min-width: 0; font-size: 14px; line-height: 1.3; color: var(--text-2); }
 .multi-pill {
     flex-shrink: 0; font-size: 10.5px; font-weight: 600; letter-spacing: 0.03em; padding: 1px 8px; border-radius: 99px; white-space: nowrap;
     color: var(--pc); border: 1px dashed color-mix(in srgb, var(--pc) 60%, transparent); cursor: help;

@@ -104,17 +104,24 @@
         return lo ? s.slice(0, lo).replace(/[\s,:·–-]+$/, '') + '…' : '';
     }
 
-    // A title on one line, or on two when allowed and it doesn't fit; the second line is cut if need be.
-    function wrap2(s, max, font, two) {
-        if (!two || textW(s, font) <= max) return [fit(s, max, font)];
-        var words = s.split(' '), first = '';
-        for (var i = 0; i < words.length; i++) {
-            var next = first ? first + ' ' + words[i] : words[i];
-            if (textW(next, font) > max) break;
-            first = next;
+    // Text on up to n lines, broken between words; only the last line is ever cut.
+    function wrapN(s, max, font, n, ls) {
+        ls = ls || 0;
+        function w(x) { return textW(x, font) + ls * x.length; }
+        var lines = [], rest = s;
+        while (rest && lines.length < n - 1 && w(rest) > max) {
+            var words = rest.split(' '), line = '';
+            for (var i = 0; i < words.length; i++) {
+                var next = line ? line + ' ' + words[i] : words[i];
+                if (w(next) > max) break;
+                line = next;
+            }
+            if (!line) break;
+            lines.push(line);
+            rest = rest.slice(line.length).replace(/^\s+/, '');
         }
-        if (!first) return [fit(s, max, font)];
-        return [first, fit(s.slice(first.length).replace(/^\s+/, ''), max, font)];
+        if (rest) lines.push(fit(rest, max, font, ls));
+        return lines;
     }
 
     /* ── Reading a spec ─────────────────────────────────────── */
@@ -227,6 +234,10 @@
         var rank = {}, a = {}, ticks = [], cur = null, pos = o.padA, need = 0;
         all.forEach(function (s, i) {
             var tk = tickOf(spec, s);
+            // Extra room around a stop whose name had nowhere to go on the last try.
+            var gr = (o.grow && o.grow[s.key]) || 0;
+            var pre = o.h ? gr * o.sp * 0.5 : (gr.pre || 0), post = o.h ? gr * o.sp * 0.5 : (gr.post || 0);
+            if (i) pos += pre;
             if (tk !== cur) {
                 // A worded label ("Near future") gets a column wide enough to be read whole.
                 if (i && need > 0) {
@@ -240,7 +251,7 @@
             }
             rank[s.key] = i;
             a[s.key] = pos;
-            pos += o.sp;
+            pos += o.sp + post;
         });
         var endA = pos - o.sp * 0.5;
         ticks.forEach(function (t, i) { t.end = i + 1 < ticks.length ? ticks[i + 1].a - o.tickGap : endA; });
@@ -549,14 +560,30 @@
             var before = lay ? lay.pts : null;
             vis = visible(model, on, essential);
             o = options();
-            lay = layout(spec, vis, o);
+            // Every stop on the Map gets its name: where one had no room, the map opens
+            // a little around that stop and tries again.
+            var grow = {};
+            for (var tries = 0; ; tries++) {
+                o.grow = grow;
+                lay = layout(spec, vis, o);
+                placeLabels();
+                if (orient !== 'h') {
+                    // The List: a row whose title needs more lines gets the height for them.
+                    if (tries) break;
+                    var more = listRoom();
+                    if (!more) break;
+                    grow = more;
+                    continue;
+                }
+                if (!labelMiss.length || tries >= 24) break;
+                labelMiss.forEach(function (k) { grow[k] = (grow[k] || 0) + 1; });
+            }
             if (essSeg) essSeg.mark(essential ? 'ess' : 'all');
             orSeg.mark(orient);
             zoomBox.hidden = orient !== 'h';
             root.classList.toggle('is-v', orient === 'v');
             Object.keys(focusSet).forEach(function (k) { if (!vis.byLine[k]) delete focusSet[k]; });
             if (selected && !vis.keep[selected]) closePanel();
-            placeLabels();
             paintLegend();
             if (animate && before && !reduceMotion) tween(before);
             else paint(lay.pts, 1);
@@ -582,11 +609,37 @@
             anim = requestAnimationFrame(step);
         }
 
+        // The List's text column, and how many lines each title and era heading needs there.
+        var LIST_FONT = '600 13px "DM Sans", system-ui', ERA_FONT = '700 10.5px "DM Sans", system-ui';
+        function listCols() {
+            var W = Math.min(o.width || innerW(), 46 + lay.lenB + 6 + LIST_TEXT_W), lx = 46 + lay.lenB + 6;
+            return { W: W, lx: lx, room: W - lx - 40, head: W - lx - 8 };
+        }
+        function baseLines() { return o.sp >= 50 ? 2 : 1; }
+        function listRoom() {
+            var c = listCols(), g = {}, any = false;
+            lay.all.forEach(function (s) {
+                var n = wrapN(s.label, c.room, LIST_FONT, 9).length, extra = n - baseLines();
+                if (extra > 0) { g[s.key] = { pre: extra * 7.5, post: extra * 7.5, lines: n }; any = true; }
+            });
+            lay.ticks.forEach(function (t) {
+                var n = wrapN(t.label.toUpperCase(), c.head, ERA_FONT, 3, 1.47).length;
+                if (n < 2) return;
+                var k = lay.all[t.i].key;
+                g[k] = g[k] || { pre: 0, post: 0 };
+                g[k].pre += (n - 1) * 13;
+                g[k].head = n;
+                any = true;
+            });
+            return any ? g : null;
+        }
+
         /* Name placement on the Map layout: slanted names above or below each stop, the
-         * important ones first; a name that would cover another is left for the hover card. */
-        var labelPlace = {}, placedRects = [];
+         * important ones first. A name with no room is listed in labelMiss, and the map
+         * makes room for it (see rebuild). */
+        var labelPlace = {}, placedRects = [], labelMiss = [];
         function placeLabels() {
-            labelPlace = {}; placedRects = [];
+            labelPlace = {}; placedRects = []; labelMiss = [];
             if (orient !== 'h') return;
             var TH = 38 * Math.PI / 180, cs = Math.cos(TH), sn = Math.sin(TH), H = 13;
             var font = '600 11.5px "DM Sans", system-ui, sans-serif';
@@ -638,7 +691,7 @@
             }).filter(Boolean);
             order.forEach(function (s) {
                 var pt = lay.pts[s.key];
-                var text = fit(s.label, 176, font);
+                var text = fit(s.label, 320, font);
                 var w = textW(text, font) + 4;
                 var tries = s.line.side > 0 ? [1, -1] : [-1, 1];
                 for (var pass = 0; pass < 2; pass++) {
@@ -654,7 +707,13 @@
                         }
                     }
                 }
+                labelMiss.push(s.key);
             });
+            placeStubs(placed, dots);
+            // The map is as wide as its last name reaches, so no name runs off its edge.
+            var far = 0;
+            placed.concat(stubRectsAll).forEach(function (r) { r.forEach(function (c) { far = Math.max(far, c[0]); }); });
+            if (far + 14 > lay.lenA) lay.lenA = Math.ceil(far + 14);
             // The corners of a slanted name, from its local box x 0..w, y y0..y1.
             function rect(x, y, sgn, w, y0, y1) {
                 var c = cs, sn2 = sgn * sn;
@@ -662,6 +721,73 @@
                 return [m(0, y0), m(w, y0), m(w, y1), m(0, y1)];
             }
             function inBounds(q) { return q.every(function (p) { return p[1] > 26 && p[1] < lay.lenB - 6; }); }
+        }
+        // Where a long link's stub at one end goes, and the words it carries.
+        function stubGeom(e, q, stubN, sp) {
+            var S = q[0], T = q[1], end = q[3];
+            var dirA = T.a > S.a ? 1 : -1, dirB = T.b < S.b ? -1 : T.b > S.b ? 1 : 0;
+            // Along the same lane, the stub leaves on the side away from the stop's name.
+            var other = end === e.to ? e.from.key : e.to.key;
+            if (!dirB) dirB = labelPlace[other] ? -labelPlace[other].dir : (S.b <= lay.b0 ? 1 : -1);
+            var nth = stubN[S.a + ',' + S.b + ',' + dirB] = (stubN[S.a + ',' + S.b + ',' + dirB] || 0) + 1;
+            var backward = q[2] > 0 ? T.a <= S.a : S.a <= T.a;
+            return {
+                dirA: dirA, dirB: dirB,
+                ea: S.a + dirA * sp * 1.25, eb: S.b + dirB * (Math.min(24, lay.laneGap * 0.5) + (nth - 1) * 13),
+                text: (q[2] > 0 ? (backward ? '↶ ' : '→ ') : (backward ? '↷ ' : '← ')) + end.label
+            };
+        }
+        // The stubs' words go where they cover no name: beside the stub's end, or a line
+        // above or below it. A stub with no room counts as a name with no room.
+        // Places to try for a stub's words, nearest first: beside its end, then a line
+        // further out at a time, then on the other side of the end.
+        function stubSpots(g) {
+            var c = [];
+            for (var n = 0; n <= 6; n++) {
+                c.push([g.dirA, g.dirB * 13 * n]);
+                if (n) c.push([g.dirA, -g.dirB * 13 * n]);
+            }
+            for (n = 0; n <= 3; n++) c.push([-g.dirA, g.dirB * 13 * n]);
+            return c;
+        }
+        var stubPlace = {}, stubRectsAll = [];
+        function placeStubs(placed, dots) {
+            stubPlace = {}; stubRectsAll = [];
+            var stubN = {}, rects = [], font = '600 10.5px "DM Sans", system-ui';
+            // The lines themselves, their stops and the notes on their gaps are kept clear too.
+            var keep = placed.concat(dots);
+            vis.lines.forEach(function (v) {
+                if (!v.stops.length) return;
+                var p0 = lay.pts[v.stops[0].key], pl = lay.pts[v.last.key];
+                var end = v.merge && lay.pts[v.merge.to.key] ? lay.pts[v.merge.to.key].a - o.sp * 0.8 : pl.a + o.sp * (v.open ? 2 : 0.6);
+                var x0 = p0.a - (v.fork ? o.sp * 1.6 : o.sp * 0.9);
+                keep.push([[x0, p0.b - 3.5], [end, p0.b - 3.5], [end, p0.b + 3.5], [x0, p0.b + 3.5]]);
+                Object.keys(v.def.gaps || {}).forEach(function (k) {
+                    var i = v.stops.map(function (x) { return x.key; }).indexOf(k);
+                    if (i < 1) return;
+                    var a0 = lay.pts[v.stops[i - 1].key].a, a1 = lay.pts[k].a, gw = textW(v.def.gaps[k], 'italic 500 10.5px "DM Sans", system-ui');
+                    var mx = (a0 + a1) / 2, gy = lay.pts[k].b - 8;
+                    keep.push([[mx - gw / 2, gy - 10], [mx + gw / 2, gy - 10], [mx + gw / 2, gy + 3], [mx - gw / 2, gy + 3]]);
+                });
+            });
+            vis.events.forEach(function (e) {
+                var A = lay.pts[e.from.key], B = lay.pts[e.to.key];
+                if (!A || !B || Math.abs(B.a - A.a) <= o.sp * 14) return;
+                [[A, B, 1, e.to, e.from], [B, A, -1, e.from, e.to]].forEach(function (q) {
+                    var g = stubGeom(e, q, stubN, o.sp), w = textW(g.text, font), got = null;
+                    stubSpots(g).some(function (c) {
+                        var x0 = c[0] > 0 ? g.ea + 6 : g.ea - 6 - w, y0 = g.eb + c[1];
+                        var tr = [[x0, y0 - 7], [x0 + w, y0 - 7], [x0 + w, y0 + 5], [x0, y0 + 5]];
+                        if (y0 < 30 || y0 > lay.lenB - 8) return false;
+                        if (keep.some(function (r) { return hit(r, tr); }) || rects.some(function (r) { return hit(r, tr); })) return false;
+                        rects.push(tr); stubRectsAll.push(tr);
+                        got = { side: c[0], dy: c[1] };
+                        return true;
+                    });
+                    if (got) stubPlace[esc(e.from.key + '>' + e.to.key) + '|' + q[2]] = got;
+                    else if (labelMiss.indexOf(q[4].key) === -1) labelMiss.push(q[4].key);
+                });
+            });
         }
         // Do two convex four-sided shapes overlap? (separating axis test)
         function hit(A, B) {
@@ -724,7 +850,10 @@
                     // on the left run on without a word across them.
                     var tx = 46 + lay.lenB + 6;
                     out.push('<path class="lm-grid" d="M' + f1(tx - 4) + ' ' + f1(t.a - 4) + 'H' + f1(W - 4) + '"/>');
-                    out.push('<text class="lm-tick v" x="' + f1(tx) + '" y="' + f1(t.a - 10) + '">' + esc(fit(t.label.toUpperCase(), W - tx - 8, '700 10.5px "DM Sans", system-ui', 1.47)) + '</text>');
+                    var hl = wrapN(t.label.toUpperCase(), W - tx - 8, ERA_FONT, 3, 1.47), hy = t.a - 10 - (hl.length - 1) * 13;
+                    out.push('<text class="lm-tick v" x="' + f1(tx) + '" y="' + f1(hy) + '">' + hl.map(function (h, j) {
+                        return '<tspan x="' + f1(tx) + '"' + (j ? ' dy="13"' : '') + '>' + esc(h) + '</tspan>';
+                    }).join('') + '</text>');
                 }
             });
             if (lay.today != null) {
@@ -834,7 +963,7 @@
 
             // Crossovers, nods and jumps.
             out.push('<g class="lm-events">');
-            var jumpsFrom = {}, stubN = {}, stubRects = [];
+            var jumpsFrom = {}, stubN = {};
             vis.events.forEach(function (e) {
                 var A = pts[e.from.key], B = pts[e.to.key];
                 if (!A || !B) return;
@@ -857,26 +986,17 @@
                         : mv([A.a, A.b], P) + bez([A.a, A.b], [A.a, bb], [B.a, bb], [B.a, B.b], P);
                     out.push('<path class="lm-ev long ' + e.kind + (show ? ' show' : '') + (dim ? ' dim' : '') + '" data-ev="' + evId + '" style="stroke:' + col + '" d="' + full + '"/>');
                     [[A, B, 1, e.to], [B, A, -1, e.from]].forEach(function (q) {
-                        var S = q[0], T = q[1], end = q[3];
-                        var dirA = T.a > S.a ? 1 : -1, dirB = T.b < S.b ? -1 : T.b > S.b ? 1 : 0;
-                        // Along the same lane, the stub leaves on the side away from the stop's name.
-                        if (!dirB) dirB = labelPlace[end === e.to ? e.from.key : e.to.key] ? -labelPlace[end === e.to ? e.from.key : e.to.key].dir : (S.b <= lay.b0 ? 1 : -1);
-                        var nth = stubN[S.a + ',' + S.b + ',' + dirB] = (stubN[S.a + ',' + S.b + ',' + dirB] || 0) + 1;
-                        var ea = S.a + dirA * sp * 1.25, eb = S.b + dirB * (Math.min(24, lay.laneGap * 0.5) + (nth - 1) * 13);
+                        var S = q[0], end = q[3];
+                        var g = stubGeom(e, q, stubN, sp), dirA = g.dirA, ea = g.ea, eb = g.eb;
                         var sd = mv([S.a, S.b], P) + bez([S.a, S.b], [S.a + dirA * sp * 0.5, S.b], [ea - dirA * sp * 0.4, eb], [ea, eb], P);
                         var ep = P(ea, eb);
                         out.push('<path class="lm-ev stub ' + e.kind + (dim ? ' dim' : '') + '" data-ev="' + evId + '" style="stroke:' + col + '" d="' + sd + '"/>');
                         out.push('<path class="lm-ev-hit" data-ev="' + evId + '" d="' + sd + '"/>');
-                        var tl = (q[2] > 0 ? (backward ? '↶ ' : '→ ') : (backward ? '↷ ' : '← ')) + end.label;
-                        tl = fit(tl, 150, '600 10.5px "DM Sans", system-ui');
-                        // The stub's words go only where they cover no other name.
-                        var tw2 = textW(tl, '600 10.5px "DM Sans", system-ui'), tx0 = dirA > 0 ? ea + 6 : ea - 6 - tw2;
-                        var tr = [[tx0, eb - 7], [tx0 + tw2, eb - 7], [tx0 + tw2, eb + 5], [tx0, eb + 5]];
-                        var free = !placedRects.some(function (r) { return hit(r, tr); }) && !stubRects.some(function (r) { return hit(r, tr); });
-                        if (free) stubRects.push(tr);
+                        var tl = g.text, tpos = stubPlace[evId + '|' + q[2]];
+                        var tp = tpos ? P(ea + tpos.side * 6, eb + tpos.dy) : null;
                         out.push('<g class="lm-stub' + (dim ? ' dim' : '') + '" data-ev="' + evId + '" data-go="' + esc(end.key) + '">' +
                             '<circle cx="' + f1(ep[0]) + '" cy="' + f1(ep[1]) + '" r="3" style="fill:' + col + '"/>' +
-                            (free ? '<text x="' + f1(ep[0] + (dirA > 0 ? 6 : -6)) + '" y="' + f1(ep[1] + 3.5) + '" text-anchor="' + (dirA > 0 ? 'start' : 'end') + '">' + esc(tl) + '</text>' : '') + '</g>');
+                            (tpos ? '<text x="' + f1(tp[0]) + '" y="' + f1(tp[1] + 3.5) + '" text-anchor="' + (tpos.side > 0 ? 'start' : 'end') + '">' + esc(tl) + '</text>' : '') + '</g>');
                     });
                     return;
                 }
@@ -958,14 +1078,16 @@
                     var gapTxt = v.def.gaps && v.def.gaps[s.key];
                     var dim = dimLine(v.key) ? ' dim' : '';
                     // Rows are taller on a narrow screen, so a long title can take two lines.
-                    var tl = wrap2(s.label, room, '600 13px "DM Sans", system-ui', o.sp >= 50);
-                    var rowH = o.sp >= 50 ? 46 : 34;
+                    var gl = o.grow && o.grow[s.key] && o.grow[s.key].lines;
+                    var tl = wrapN(s.label, room, LIST_FONT, gl || baseLines());
+                    var rowH = (o.sp >= 50 ? 46 : 34) + Math.max(0, tl.length - baseLines()) * 15;
+                    var ty = y - 2 - (tl.length - 1) * 7.5;
                     out.push('<g class="lm-row' + dim + (selected === s.key ? ' sel' : '') + (p.fresh ? ' fresh' : '') + '" data-k="' + esc(s.key) + '"' + (p.fresh ? ' style="opacity:' + fade + '"' : '') + '>' +
                         '<rect class="row-hit" x="' + f1(lx - 4) + '" y="' + f1(y - rowH / 2) + '" width="' + f1(W - lx) + '" height="' + rowH + '" rx="8"/>' +
                         '<path class="lead" d="M' + f1(P(p.a, p.b)[0] + 8) + ' ' + f1(y) + 'H' + f1(lx - 2) + '"/>' +
-                        '<text class="lm-vt' + (s.t.main && !s.t.universe ? ' key' : '') + (out1 ? '' : ' soon') + '" x="' + f1(lx) + '" y="' + f1(y - (tl.length > 1 ? 9 : 2)) + '">' +
-                            (tl.length > 1 ? '<tspan x="' + f1(lx) + '">' + esc(tl[0]) + '</tspan><tspan x="' + f1(lx) + '" dy="15">' + esc(tl[1]) + '</tspan>' : esc(tl[0])) + '</text>' +
-                        '<text class="lm-vm" x="' + f1(lx) + '" y="' + f1(y + (tl.length > 1 ? 20 : 12)) + '"><tspan style="fill:' + v.def.color + '">●</tspan> ' + esc(fit(meta.join(' · '), room - 14, '500 11px "DM Sans", system-ui')) + '</text>' +
+                        '<text class="lm-vt' + (s.t.main && !s.t.universe ? ' key' : '') + (out1 ? '' : ' soon') + '" x="' + f1(lx) + '" y="' + f1(ty) + '">' +
+                            (tl.length > 1 ? tl.map(function (l, j) { return '<tspan x="' + f1(lx) + '"' + (j ? ' dy="15"' : '') + '>' + esc(l) + '</tspan>'; }).join('') : esc(tl[0])) + '</text>' +
+                        '<text class="lm-vm" x="' + f1(lx) + '" y="' + f1(ty + (tl.length - 1) * 15 + 14) + '"><tspan style="fill:' + v.def.color + '">●</tspan> ' + esc(fit(meta.join(' · '), room - 14, '500 11px "DM Sans", system-ui')) + '</text>' +
                         (gapTxt ? '<text class="lm-vgap" x="' + f1(lx) + '" y="' + f1(y - rowH / 2 - 4) + '">' + esc(fit(gapTxt, W - lx - 8, 'italic 400 10px "DM Sans", system-ui')) + '</text>' : '') +
                         (out1 ? '<g class="vtog' + (w ? ' on' : '') + '" data-toggle="' + esc(s.key) + '" role="button" tabindex="0" aria-label="' + esc((w ? 'Watched: ' : 'Mark as watched: ') + s.label) + '" aria-pressed="' + w + '">' +
                             '<rect class="vt-hit" x="' + f1(W - 36) + '" y="' + f1(y - 17) + '" width="36" height="34" rx="8"/>' +
