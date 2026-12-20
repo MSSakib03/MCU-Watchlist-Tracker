@@ -42,6 +42,7 @@
         set('mcu-global-' + id + '-wt', on);
         set('mcu-global-' + id + '-ep', false);
         if (on) set('mcu-global-' + id + '-sk', false);
+        if (window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(id, on);
         // A line map on the same page follows along.
         try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { id: id, on: on, from: 'extras' } })); } catch (e) { /* old browser */ }
     }

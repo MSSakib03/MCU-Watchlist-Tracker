@@ -431,6 +431,7 @@
         if (on) put(PREFIX + id + '-sk', null);
         // A whole-title mark replaces any episode ticks (see data-episodes.js).
         put(PREFIX + id + '-ep', null);
+        journal.onWatch(id, on);
         paintChecks();
         try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { id: id, on: on, from: 'search' } })); } catch (e) { /* old browser */ }
     }
@@ -450,12 +451,46 @@
         sx.open(from, sxInput);
     }
 
+    /* ── Watch journal: when, how often, rating and note ─────────── */
+    // Kept beside the marks, so backups carry them: <id>-dt (the day it was watched, YYYY-MM-DD),
+    // <id>-n (times watched, kept only from 2 up), <id>-rt (a rating from 1 to 10) and <id>-rv
+    // (a short note). Ticking a title fills in today's date; unticking it clears date and count.
+    var DT_RE = /^\d{4}-\d{2}-\d{2}$/, NOTE_MAX = 500;
+    function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function int(v, lo, hi) { var n = parseInt(v, 10); return isFinite(n) && n >= lo && n <= hi ? n : 0; }
+    var journal = {
+        today: function () { return ymd(new Date()); },
+        date: function (id) { var v = get(PREFIX + id + '-dt'); return v && DT_RE.test(v) ? v : null; },
+        setDate: function (id, v) { put(PREFIX + id + '-dt', v && DT_RE.test(v) ? v : null); },
+        times: function (id) { return watched(id) ? Math.max(1, int(get(PREFIX + id + '-n'), 2, 99)) : 0; },
+        setTimes: function (id, n) { n = Math.min(99, Math.max(1, n | 0)); put(PREFIX + id + '-n', n > 1 ? String(n) : null); },
+        rating: function (id) { return int(get(PREFIX + id + '-rt'), 1, 10); },
+        setRating: function (id, r) { r = int(r, 1, 10); put(PREFIX + id + '-rt', r ? String(r) : null); },
+        note: function (id) { return (get(PREFIX + id + '-rv') || '').slice(0, NOTE_MAX); },
+        setNote: function (id, v) { v = String(v || '').trim().slice(0, NOTE_MAX); put(PREFIX + id + '-rv', v || null); },
+        // Every place that ticks or unticks a title calls this right after.
+        onWatch: function (id, on) {
+            if (on) { if (!journal.date(id)) journal.setDate(id, ymd(new Date())); }
+            else { put(PREFIX + id + '-dt', null); put(PREFIX + id + '-n', null); }
+            if (window.MCU_BADGES) setTimeout(function () { window.MCU_BADGES.check(toast); }, 0);
+        }
+    };
+
     /* ── Settings: spoilers, backup and restore ───────────────── */
     var st = null;
     function counts(marks) {
-        var c = { wt: 0, dl: 0, sk: 0, ep: 0 };
-        Object.keys(marks).forEach(function (k) { var m = /-(wt|dl|sk|ep)$/.exec(k); if (m) c[m[1]]++; });
+        var c = { wt: 0, dl: 0, sk: 0, ep: 0, rt: 0, rv: 0 };
+        Object.keys(marks).forEach(function (k) { var m = /-(wt|dl|sk|ep|rt|rv)$/.exec(k); if (m) c[m[1]]++; });
         return c;
+    }
+    // The journal's values, checked the same way when saved and when read from a backup.
+    function goodJournal(type, v) {
+        if (typeof v !== 'string') v = v == null ? '' : String(v);
+        if (type === 'dt') return DT_RE.test(v) ? v : null;
+        if (type === 'n') return int(v, 2, 99) ? String(int(v, 2, 99)) : null;
+        if (type === 'rt') return int(v, 1, 10) ? String(int(v, 1, 10)) : null;
+        if (type === 'rv') { v = v.trim().slice(0, NOTE_MAX); return v || null; }
+        return null;
     }
     // A mark is "true"; an episode mark (-ep) is a string of 0s and 1s, one per episode.
     var EP_RE = /^[01]{1,400}$/;
@@ -464,7 +499,9 @@
         allKeys().forEach(function (k) {
             if (k.indexOf(PREFIX) !== 0) return;
             var v = get(k);
-            if (v === 'true') out[k.slice(PREFIX.length)] = true;
+            var jm = /-(dt|n|rt|rv)$/.exec(k);
+            if (jm) { var jv = goodJournal(jm[1], v); if (jv) out[k.slice(PREFIX.length)] = jv; }
+            else if (v === 'true') out[k.slice(PREFIX.length)] = true;
             else if (/-ep$/.test(k) && EP_RE.test(v || '') && v.indexOf('1') !== -1) out[k.slice(PREFIX.length)] = v;
         });
         return out;
@@ -486,6 +523,8 @@
         if (c.dl) bits.push(c.dl + ' downloaded');
         if (c.sk) bits.push(c.sk + ' skipped');
         if (c.ep) bits.push(c.ep + ' series part-watched');
+        if (c.rt) bits.push(c.rt + ' rated');
+        if (c.rv) bits.push(plural(c.rv, 'note'));
         return bits.join(', ');
     }
     function backup() {
@@ -509,6 +548,11 @@
         if (k === 'mcu-sources') {
             try { var o = JSON.parse(v); return !!o && Array.isArray(o.src); } catch (e) { return false; }
         }
+        if (k === 'mcu-orders') {
+            try { var od = JSON.parse(v); return !!od && Array.isArray(od.lists); } catch (e) { return false; }
+        }
+        if (k === 'mcu-path') return /^[a-z0-9-]{1,40}$/.test(v);
+        if (k === 'mcu-badges-seen') return /^[a-z0-9-]+(,[a-z0-9-]+)*$/.test(v);
         return k.indexOf('mcu-ui-') === 0;
     }
     function parseBackup(text) {
@@ -521,9 +565,16 @@
         function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
         function known(id) { return own(byId, id); }
         Object.keys(prog).forEach(function (k) {
-            var m = /^(?:mcu-global-)?(.+)-(dl|wt|sk|ep)$/.exec(k);
+            var m = /^(?:mcu-global-)?(.+)-(dl|wt|sk|ep|dt|n|rt|rv)$/.exec(k);
             if (!m) return;
             entries++;
+            if (/^(dt|n|rt|rv)$/.test(m[2])) {
+                // The journal (date, times, rating, note): kept for a title this site still lists.
+                var jv = goodJournal(m[2], prog[k]);
+                if (!jv) return;
+                if (known(m[1])) marks[m[1] + '-' + m[2]] = jv; else unknown++;
+                return;
+            }
             if (m[2] === 'ep') {
                 // Episode ticks: kept as they are, for a title this site still lists.
                 var v = prog[k];
@@ -547,7 +598,7 @@
         return { marks: marks, settings: settings, date: json.exported ? new Date(json.exported) : null, unknown: unknown };
     }
     function applyBackup(b, replace) {
-        var before = myMarks(), added = 0, ok = true;
+        var before = myMarks(), added = 0, addedOrders = 0, ok = true;
         if (replace) {
             Object.keys(before).forEach(function (k) { put(PREFIX + k, null); });
             Object.keys(b.settings).forEach(function (k) { ok = put(k, b.settings[k]) && ok; });
@@ -557,9 +608,21 @@
             ok = put(PREFIX + k, b.marks[k] === true ? 'true' : b.marks[k]) && ok;
             added++;
         });
+        // Adding keeps your own watch orders and adds the backup's that have a name you don't use.
+        if (!replace && b.settings['mcu-orders']) {
+            try {
+                var mine = JSON.parse(get('mcu-orders') || 'null') || { v: 1, lists: [] }, theirs = JSON.parse(b.settings['mcu-orders']);
+                var names = mine.lists.map(function (l) { return String(l.name).toLowerCase(); });
+                theirs.lists.forEach(function (l) {
+                    if (!l || typeof l.name !== 'string' || !Array.isArray(l.ids) || names.indexOf(l.name.toLowerCase()) !== -1) return;
+                    mine.lists.push(l); names.push(l.name.toLowerCase()); addedOrders++;
+                });
+                ok = put('mcu-orders', JSON.stringify(mine)) && ok;
+            } catch (e) { /* a bad list is left out */ }
+        }
         if (!ok) { toast('This browser would not save the backup.'); return; }
         var msg = replace ? 'Restored the backup: ' + summary(counts(b.marks)) + '.' :
-            added ? 'Added ' + plural(added, 'mark') + ' from the backup.' : 'Nothing new in that backup: every mark is already here.';
+            added || addedOrders ? 'Added ' + [added ? plural(added, 'mark') : '', addedOrders ? plural(addedOrders, 'watch order') : ''].filter(Boolean).join(' and ') + ' from the backup.' : 'Nothing new in that backup: every mark is already here.';
         try { window.sessionStorage.setItem('mcu-site-toast', msg); } catch (e) { /* ignore */ }
         window.location.reload();
     }
@@ -693,6 +756,8 @@
         spoilers: function () { return spoilOn; },
         paint: queuePaint,
         backup: backup,
+        journal: journal,
+        toast: toast,
         restore: function (from) { openSettings(from, true); },
         search: function (from) { openSearch(from); }
     };

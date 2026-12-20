@@ -45,17 +45,19 @@ Your progress is saved in your browser's local storage and **shared across every
 | **MCU Timeline** | The Timeline Nerd, visually | The MCU in story order as one line, with Loki's branch, the other worlds and every time jump | [🧭 Open MCU Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/mcu-timeline.html) |
 | **MCU Flowchart** | The Visual Learner | One route in release order, the essential path in steps, or every live-action title in eight columns with the lines that show where each story leads | [🗺️ Open Flowchart](https://mssakib03.github.io/MCU-Watchlist-Tracker/flowchart.html) |
 | **X-Men** | Getting ready for *Doomsday* | Fox's X-Men films, Legion, The Gifted, X-Men: The Animated Series and X-Men '97 | [🌐 Open X-Men](https://mssakib03.github.io/MCU-Watchlist-Tracker/x-men.html) |
-| **Spider-Man** | The Web-Head Fan | Raimi and Amazing Spider-Man films, Sony's Venom films, Spider-Noir, Spider-Verse, and nine animated series from 1967 to 2021 | [🌐 Open Spider-Man](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man.html) |
+| **Spider-Man** | The Web-Head Fan | Tobey Maguire's and Andrew Garfield's Spider-Man films, Sony's Venom films, Spider-Noir, Spider-Verse, and nine animated series from 1967 to 2021 | [🌐 Open Spider-Man](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man.html) |
 | **Classic Marvel** | Catching every *Deadpool & Wolverine* cameo | Fantastic Four (2005–2015), the Blade trilogy, Daredevil & Elektra, Hulk (2003), Punisher and Ghost Rider | [🌐 Open Classic Marvel](https://mssakib03.github.io/MCU-Watchlist-Tracker/classic-marvel.html) |
 | **Marvel TV** | The TV Archivist | Agents of S.H.I.E.L.D., Agent Carter, Inhumans, Runaways, Cloak & Dagger, Helstrom | [🌐 Open Marvel TV](https://mssakib03.github.io/MCU-Watchlist-Tracker/marvel-tv.html) |
 | **Multiverse Map** | Seeing the big picture | Every Marvel world circling the MCU on a map that holds still until you drag it round, with a ring of years that shows when each one meets it, and how much of each you've watched | [🪐 Open Multiverse Map](https://mssakib03.github.io/MCU-Watchlist-Tracker/multiverse.html) |
 | **MCU Connections** | Deciding what to skip | Which related titles the MCU needs, which it only nods to, and which are safe to skip | [🔗 Open Connections](https://mssakib03.github.io/MCU-Watchlist-Tracker/connections.html) |
 | **X-Men Timeline** | Untangling the timelines | Every Fox X-Men film by in-universe year, split by *Days of Future Past*, and where they cross into the MCU | [📈 Open X-Men Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/x-men-timeline.html) |
-| **Spider-Man Flowchart** | The Multiverse fan | Raimi, Amazing, MCU, Sony and Spider-Verse films side by side, with each crossover | [🕸️ Open Spider-Man Flowchart](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man-flowchart.html) |
+| **Spider-Man Flowchart** | The Multiverse fan | Tobey Maguire's, Andrew Garfield's and Tom Holland's Spider-Man, Venom and Miles Morales' Spider-Verse side by side, with each crossover | [🕸️ Open Spider-Man Flowchart](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man-flowchart.html) |
 | **Marvel TV Timeline** | The TV Archivist, visually | The Netflix Defenders shows, ABC's S.H.I.E.L.D., Agent Carter and Inhumans, and the Hulu and Freeform shows as lines beside the MCU, by release, with every crossover and where Daredevil and the Punisher come back | [📺 Open Marvel TV Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/marvel-tv-timeline.html) |
+| **My Profile** | Keeping score | Your top 10 by your own ratings, your badges, and the day you watched each title | [🏅 Open My Profile](https://mssakib03.github.io/MCU-Watchlist-Tracker/profile.html) |
+| **My Orders** | Making your own marathon | Watch orders of your own: add titles, drag them into place, share an order as a link | [🧩 Open My Orders](https://mssakib03.github.io/MCU-Watchlist-Tracker/my-orders.html) |
 | **Classic Marvel Timeline** | Catching every comeback | The Marvel films before the MCU (Blade, Daredevil, Fantastic Four, Hulk, Punisher, Ghost Rider) as lines that run into the MCU's later comebacks | [🎞️ Open Classic Marvel Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/classic-marvel-timeline.html) |
 
-The universe pages and Connections are under **Universes** in the site menu, and every map (the Multiverse Map and Multiverse Timeline, the MCU Timeline and Flowchart, and under *Other worlds* the X-Men Timeline, the Spider-Man Flowchart, the Marvel TV Timeline and the Classic Marvel Timeline) under **Maps**. Each universe page also links to its own chart. The old *Movies Only* and *Completionist* links still work: they open the Watchlist with that choice already made.
+The universe pages and Connections are under **Universes** in the site menu, and every map (the Multiverse Map and Multiverse Timeline, the MCU Timeline and Flowchart, and under *Other worlds* the X-Men Timeline, the Spider-Man Flowchart, the Marvel TV Timeline and the Classic Marvel Timeline) under **Maps**. My Profile and My Orders are under **Mine**. Each universe page also links to its own chart. The old *Movies Only* and *Completionist* links still work: they open the Watchlist with that choice already made.
 
 ### What the Watchlist and Story Order show
 
@@ -70,7 +72,9 @@ Both lists share one choice, made under **Showing** in the toolbar. The first ti
 | **Every Spider-Man** | The MCU films plus every Spider-Man world |
 | **Everything** | All 168 titles, leaving out the 19 rarer ones |
 
-Under the quick picks, **Whole MCU** ticks or clears every part of the MCU at once, and you can still tick each part on its own (films, Disney+ series, Defenders Saga, animation, *What If* & other worlds, One-Shots & specials) and any section of another universe (only the Raimi films, say). The rarer sections have a quieter tick of their own and are never turned on by a quick pick or a whole-universe tick. A switch drops the titles from other universes that have no MCU link. You can also link straight to a choice: `index.html?show=movies`, `?show=main`, `?show=complete`, `?show=doomsday`, `?show=spider` or `?show=all`.
+Under the quick picks, **Whole MCU** ticks or clears every part of the MCU at once, and you can still tick each part on its own (films, Disney+ series, Defenders Saga, animation, *What If* & other worlds, One-Shots & specials) and any section of another universe (only Tobey Maguire's films, say). The rarer sections have a quieter tick of their own and are never turned on by a quick pick or a whole-universe tick. A switch drops the titles from other universes that have no MCU link. You can also link straight to a choice: `index.html?show=movies`, `?show=main`, `?show=complete`, `?show=doomsday`, `?show=spider` or `?show=all`.
+
+**Ready-made paths** sit under the quick picks: *Infinity Saga shortcut* (14 films up to *Endgame*), *Multiverse Saga essentials*, *Before Avengers: Doomsday* (where the announced cast was last seen, plus the first three X-Men films), *The three Spider-Men* and *Wolverine & Deadpool*. One tap lists only that path's titles, in the page's own order, with a line above the list to go back to everything. These are picks, not Marvel's lists; link straight to one with `index.html?path=infinity` (or `multiverse`, `doomsday`, `peters`, `wolverine`).
 
 *(Want the MCU flowchart offline? [View the flowchart image](./flowchart.png).)*
 
@@ -93,13 +97,13 @@ The list follows Marvel's official Disney+ timeline of the MCU:
 
 **The Defenders Saga** counts as MCU here, as on Marvel's Disney+ timeline. It is part of *Complete MCU*, it sits in its story years in Story Order, and it leads into *Daredevil: Born Again* on the flowchart.
 
-**Related universes:** Marvel's official timeline leaves out Fox's *X-Men* films, Sony's *Spider-Man* and *Venom* films, the pre-MCU Marvel films (*Fantastic Four*, *Blade*, *Elektra* and more) and the older Marvel Television shows, even where a later MCU film brings their characters in. They have their own pages instead, and titles that tie straight into the MCU are marked, such as the Raimi and Webb films before *No Way Home* or the original X-Men films before *Avengers: Doomsday*, or *Fantastic Four* (2005), *Blade* and *Elektra* before the cameos in *Deadpool & Wolverine*.
+**Related universes:** Marvel's official timeline leaves out Fox's *X-Men* films, Sony's *Spider-Man* and *Venom* films, the pre-MCU Marvel films (*Fantastic Four*, *Blade*, *Elektra* and more) and the older Marvel Television shows, even where a later MCU film brings their characters in. They have their own pages instead, and titles that tie straight into the MCU are marked, such as Tobey Maguire's and Andrew Garfield's Spider-Man films before *No Way Home* or the original X-Men films before *Avengers: Doomsday*, or *Fantastic Four* (2005), *Blade* and *Elektra* before the cameos in *Deadpool & Wolverine*.
 
 Every related title has one of three connection levels:
 
 | Level | Meaning | Examples |
 | :--- | :--- | :--- |
-| **Needed for the MCU** | You will miss who someone is without it | *X-Men*, *X2* and *The Last Stand* before *Avengers: Doomsday*; the Raimi and Amazing films before *No Way Home*; *Logan* and the *Deadpool* films before *Deadpool & Wolverine* |
+| **Needed for the MCU** | You will miss who someone is without it | *X-Men*, *X2* and *The Last Stand* before *Avengers: Doomsday*; Tobey Maguire's and Andrew Garfield's Spider-Man films before *No Way Home*; *Logan* and the *Deadpool* films before *Deadpool & Wolverine* |
 | **MCU link** | A nod, a cameo or a shared setting, but not required | *Agents of S.H.I.E.L.D.* S1–S5, *Agent Carter*, the *Venom* films, *Fantastic Four* (2005), *Blade*, *Elektra* |
 | **Safe to skip** | Nothing in the MCU depends on it | *The New Mutants*, *Madame Web*, *Kraven the Hunter*, *Agents of S.H.I.E.L.D.* S6–S7 |
 
@@ -113,16 +117,19 @@ Add any of them to the Watchlist or Story Order under **Showing**. On the Watchl
 * **📊 Smart progress:** Separate bars for the essential storyline and the whole list. Unreleased titles are not counted until they come out.
 * **⏱️ Time watched and left:** Every title shows its running time, and the progress panel adds up how many hours you've watched and how many are left, for the essential titles and for everything you're tracking. Seasons are added up from their episodes, so their totals carry a "~".
 * **🔗 Share link:** *Copy share link* (in the ⋯ menu) makes a short link to your watched marks. Whoever opens it sees your progress in their own Watchlist, without losing their marks, and can add yours to theirs with one tap.
-* **🌌 Multiverse Timeline:** One map of lines for every Marvel universe, like a metro map. The MCU's Sacred Timeline runs through the middle; the Netflix street-level shows, the What If branches, Marvel TV, the Spider-Man worlds, the Fox X-Men timelines and the classic films run beside it as lines of their own. Lines **branch** off (Loki, Days of Future Past), **join** (the Raimi and Webb Spider-Men in *No Way Home*, Deadpool and Logan in *Deadpool & Wolverine*), **cross over**, and **jump** back in time (the time heist in *Endgame*). Pick which universes to show, or a quick choice such as *Only the MCU* or *Crossovers*, and the map rearranges itself. Tap any stop for its details and links to where it leads, mark it watched, show only the essential titles, or switch from the sideways map to a compact list that reads top to bottom, centred on wide screens, with each era named above its titles.
+* **🌌 Multiverse Timeline:** One map of lines for every Marvel universe, like a metro map. The MCU's Sacred Timeline runs through the middle; the Netflix street-level shows, the What If branches, Marvel TV, the Spider-Man worlds, the Fox X-Men timelines and the classic films run beside it as lines of their own. Lines **branch** off (Loki, Days of Future Past), **join** (Tobey Maguire's and Andrew Garfield's Spider-Men in *No Way Home*, Deadpool and Logan in *Deadpool & Wolverine*), **cross over**, and **jump** back in time (the time heist in *Endgame*). Pick which universes to show, or a quick choice such as *Only the MCU* or *Crossovers*, and the map rearranges itself. Tap any stop for its details and links to where it leads, mark it watched, show only the essential titles, or switch from the sideways map to a compact list that reads top to bottom, centred on wide screens, with each era named above its titles.
 * **🧭 MCU Timeline:** The same kind of map for the MCU in story order, from the distant past to now, coloured by era, with Loki's branch, the street-level shows, Earth-828 and every time jump.
 * **📺 Marvel TV and Classic Marvel Timelines:** Two more line maps by release. The TV one runs the four Netflix heroes into *The Defenders*, branches *Agents of S.H.I.E.L.D.* off *The Avengers* where Coulson survives, joins *Cloak & Dagger* into *Runaways*, and brings Daredevil, Kingpin and the Punisher back into the MCU. The classic one runs Blade, Elektra and Johnny Storm from their old films into the Void in *Deadpool & Wolverine*.
 * **🪐 Multiverse map:** The MCU in the middle with a ring of years (2008 to 2028) and a dot for every MCU title, and every other Marvel world on orbits round it: crossovers nearest, then cameos, nods and branches, then worlds with no link. A thread runs from each world to the dates where it meets the MCU. The worlds sit on round orbits, gently flattened on wide screens. The map holds still in its home position: drag to turn it and it stops when you let go, *Spin* makes it turn slowly, and *Reset* puts it back. The threads keep flowing either way. Filter by kind of link, and tap a world to see what it covers, how much you've watched and each film where it meets the MCU, with watched buttons.
 * **▶️ Up Next:** Shows the next unwatched title in the current order that matches your search and filters, with a one-tap "Watched" button. For a series you're part-way through, it names the next episode and the button ticks just that one.
 * **📺 Episode by episode:** Every released series has an episode button in its row (*4 of 9 episodes*). It opens numbered chips, one line per season for rows that hold several seasons (like *X-Men: The Animated Series*). Tick episodes as you go; a season label ticks or clears the whole season, and Shift-click ticks a run. Ticking the last episode marks the title watched, the time left counts only the episodes still to go, and the row's colour bar turns half green while you're in the middle of it. The row's Watched button still marks the whole title at once.
 * **🦸 Characters:** The *Characters* button on every list picks one or more of 94 characters and teams (Iron Man, Thor, Loki, Wanda, Star-Lord, Rocket, Gamora, Shuri, Spider-Man, Miles Morales, Daredevil, Wolverine, Storm, the Thunderbolts…) and shows only the titles they're in: titles with *any* of them, or *all of them together* (Thor and Loki side by side, say). A box at the top of the panel finds a character by name. Each row then names who's in it, and a dashed tag marks a small part such as a cameo or a credits scene. The site search finds characters too: type *thor* or *tony stark* to see their titles, or open the list already filtered to them.
+* **📅 When, how often, rating and note:** A watched title gets one quiet chip under its name with the day you watched it (filled in when you tick it), your rating and how many times you've seen it. Tap it to change the date, count a rewatch, rate it from 1 to 10 or keep a short note. Unticking a title clears its date and count; ratings and notes stay.
+* **🏅 My Profile:** Your numbers, your top 10 by your own ratings, 24 badges that unlock by themselves from your marks (*Phase 3 done*, *Every X-Men film*, *100 hours*, *Ready for Doomsday*, *Critic* and more, each with how far along you are), and your watch history by date. A short message says when you earn a new badge.
+* **🧩 My Orders:** Make watch orders of your own, say a *Spider-Man arc*. Start empty or from a ready-made path, add titles from a search box, drag them into place by the handle (or use the arrow keys on it), and tick them as you go. *Copy share link* puts the whole order in a link; whoever opens it sees it and can save a copy.
 * **⏭️ Skip:** Decided not to watch something? Press Skip on its row (or next to Up next) and it stops coming up as next, drops out of the counts and the time left, and is hidden with *Hide watched*. Undo is right there, *Clear skipped* in the ⋯ menu brings them all back, and watching a skipped title later simply counts it as watched.
 * **📝 Notes on demand:** The one-line notes under the titles are hidden by default to keep the list clean. The **Notes** button shows them, and with them hidden, hovering a title still shows its note.
-* **🎬 Pre-MCU, one group per series:** Before *Iron Man*, each series gets its own section in release order (the Spider-Man cartoons, *X-Men: The Animated Series*, the Blade trilogy, Fox's X-Men films, the Raimi films, *Daredevil* & *Elektra*, the other 2000s films and *Fantastic Four*), instead of one long block.
+* **🎬 Pre-MCU, one group per series:** Before *Iron Man*, each series gets its own section in release order (the Spider-Man cartoons, *X-Men: The Animated Series*, the Blade trilogy, Fox's X-Men films, Tobey Maguire's Spider-Man films, *Daredevil* & *Elektra*, the other 2000s films and *Fantastic Four*), instead of one long block.
 * **⏳ Release countdown:** Upcoming titles show a countdown and can't be marked watched before release. The page refreshes itself after midnight, so a new release unlocks on its day.
 * **🌐 One "Showing" menu:** A compact dropdown (a bottom sheet on phones) picks what the Watchlist and Story Order list: quick picks, each part of the MCU, and any section of another universe, with the number of titles before you apply it. Marks are shared with each universe's own page.
 * **📐 Compact layout:** A one-line header with **Universes** and **Maps** menus (a single menu button on phones), a short page title with a small ⓘ button for the page's note, and one panel for progress and Up next, so the list starts near the top of the screen. The Watchlist, Story Order and universe pages are centred, with each title on its own card.
@@ -141,7 +148,7 @@ Add any of them to the Watchlist or Story Order under **Showing**. On the Watchl
 * **✅ Per-phase controls:** Each phase or era shows its own progress, can be collapsed, and can be marked watched in one click (only the titles your filters show, with Undo).
 * **♻️ Old progress kept:** Marks saved by the older version of the site are carried over to the new titles automatically, once.
 * **⚠️ Storage warning:** If your browser blocks saving (for example in some private modes), the site tells you instead of losing marks silently.
-* **💾 Backup & restore:** The ⚙️ *Settings* button in the header, on every page, saves everything this browser keeps (watched, downloaded and skipped marks, episode ticks, plus your theme and what each list shows) to a JSON file. *Restore* reads a backup from any version of the site and asks first: *Add to mine* keeps your marks and adds the backup's, *Replace mine* puts the backup's marks and settings in their place. The list's ⋯ menu has the same two, and can copy a progress summary to share.
+* **💾 Backup & restore:** The ⚙️ *Settings* button in the header, on every page, saves everything this browser keeps (watched, downloaded and skipped marks, episode ticks, watch dates, ratings and notes, your own watch orders, plus your theme and what each list shows) to a JSON file. *Restore* reads a backup from any version of the site and asks first: *Add to mine* keeps your marks and adds the backup's, *Replace mine* puts the backup's marks and settings in their place. The list's ⋯ menu has the same two, and can copy a progress summary to share.
 * **🙈 Spoiler-free mode:** Turn it on in *Settings*. Notes under titles, chart notes, Connections reasons and the labels on the line maps (crossovers, branches, where lines join) stay blurred until you have watched the titles they talk about; tap one to read it anyway. Searching notes skips the ones that are still hidden, and a character's small parts (cameos, credits scenes) don't show in the search or the Characters filter until you've watched that title.
 * **🔎 Search the whole site:** The magnifier in the header (or Ctrl/Cmd + K, or <kbd>/</kbd> on pages without a list search) finds any title from any universe, any major character, and any page. Short forms work too, like *nwh* or *gotg*. Tick a title as watched right there, or open it: its list scrolls to it and lights it up, and if your *Showing* choice leaves it out, the list offers to add it.
 * **🔄 Live sync between tabs:** Changes in one open tab show up in the others right away.
@@ -163,32 +170,39 @@ multiverse-timeline.html  every universe as one line map
 marvel-tv-timeline.html   Marvel TV as a line map
 classic-marvel-timeline.html  the pre-MCU films as a line map
 x-men.html            X-Men page
-spider-man.html       Spider-Man page (Raimi, Webb, Sony, Spider-Verse, cartoons)
+spider-man.html       Spider-Man page (Tobey Maguire, Andrew Garfield, Venom, Miles Morales, cartoons)
 classic-marvel.html   Classic Marvel page (Fantastic Four, Blade, Daredevil & more)
 marvel-tv.html        Marvel Television page
 connections.html      which related titles the MCU needs
 multiverse.html       multiverse map
 x-men-timeline.html   X-Men timeline chart
 spider-man-flowchart.html  Spider-Man flowchart
+profile.html          My Profile: top 10, badges, watch history
+my-orders.html        My Orders: your own watch orders
 assets/data.js        ← every MCU title lives here (one source of truth)
 assets/data-extended.js  related universes: X-Men, Spider-Man, Classic Marvel, Marvel TV
 assets/data-runtime.js  running time of every title, in minutes
 assets/data-episodes.js  episode counts per season, for ticking series episode by episode
 assets/data-characters.js  major characters and the titles they're in (search and Characters filter)
 assets/data-charts.js lanes, rows and links for the three charts, and the multiverse map
+assets/data-paths.js  the ready-made paths (Infinity Saga shortcut, Before Doomsday...)
+assets/badges.js      the badges and when each one unlocks
+assets/profile.js     My Profile page
+assets/orders.js      My Orders page
 assets/data-lines.js  the line maps: lines, branches, joins, crossovers and time jumps
 assets/lines.js       draws the line maps (Multiverse, MCU, Marvel TV and Classic Marvel Timelines, the charts' Line view)
 assets/export.js      saves a map or chart as an SVG or PNG file
 assets/app.js         tracker logic (rendering, progress, episodes, filters, Characters, Showing menu)
 assets/extras.js      Connections page, the charts and the multiverse map
 assets/nav.js         shared site header and light/dark theme
-assets/site.js        search, Settings, spoiler-free mode, backup and restore (every page)
+assets/site.js        search, Settings, spoiler-free mode, backup and restore, and the watch journal (dates, rewatches, ratings, notes) on every page
 assets/logo.svg       site logo and tab icon in dark mode (Onyx + Red gem)
 assets/logo-light.svg site logo and tab icon in light mode (Ruby Core gem)
 assets/base.css       shared design tokens (both themes), header, footer
 assets/tracker.css    tracker page styles
 assets/extras.css     Connections page, chart and multiverse map styles
 assets/lines.css      line map styles
+assets/me.css         My Profile and My Orders styles
 ```
 
 **Adding or updating a title** means editing `assets/data.js` (or `assets/data-extended.js` for the related universes); every tracker view updates automatically. Each title has:
