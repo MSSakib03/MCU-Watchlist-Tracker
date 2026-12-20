@@ -48,6 +48,7 @@
         orbit: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(60 12 12)"/>',
         chart: '<path d="M6 3v6M6 15v6M18 3v6M18 15v6"/><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="9" width="6" height="6" rx="1.5"/><path d="M9 12h6"/>',
         chev: '<path d="m6 9 6 6 6-6"/>',
+        person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
         menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
         close: '<path d="M6 6l12 12M18 6 6 18"/>'
     };
@@ -60,7 +61,7 @@
     var groups = [
         { key: 'universes', label: 'Universes', icon: 'orbit', items: [
             { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: 'var(--u-xmen)' },
-            { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Raimi, Amazing, Sony, Spider-Verse & cartoons', color: 'var(--u-spider)' },
+            { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Tobey, Andrew, Tom, Miles, Venom & cartoons', color: 'var(--u-spider)' },
             { key: 'legacy', href: 'classic-marvel.html', label: 'Classic Marvel', sub: 'Fantastic Four, Blade, Daredevil & more', color: 'var(--u-legacy)', multi: true },
             { key: 'tv', href: 'marvel-tv.html', label: 'Marvel TV', sub: 'Agents of S.H.I.E.L.D., Agent Carter & more', color: 'var(--u-tv)', multi: true },
             { sec: 'How they meet' },
@@ -78,6 +79,10 @@
             { key: 'sflow', href: 'spider-man-flowchart.html', label: 'Spider-Man Flowchart', sub: 'Five Spider-Man worlds and their crossovers', color: 'var(--u-spider)' },
             { key: 'tvtimeline', href: 'marvel-tv-timeline.html', label: 'Marvel TV Timeline', sub: 'The Defenders, ABC, Hulu and Freeform shows', color: 'var(--u-tv)' },
             { key: 'ctimeline', href: 'classic-marvel-timeline.html', label: 'Classic Marvel Timeline', sub: 'The films before the MCU and their comebacks', color: 'var(--u-legacy)' }
+        ] },
+        { key: 'me', label: 'Mine', icon: 'person', items: [
+            { key: 'profile', href: 'profile.html', label: 'My Profile', sub: 'Your top 10, badges and watch history', color: 'var(--gold)' },
+            { key: 'orders', href: 'my-orders.html', label: 'My Orders', sub: 'Watch orders you make and share', color: 'var(--hue-amber)' }
         ] }
     ];
     // site.js lists these pages in its search.

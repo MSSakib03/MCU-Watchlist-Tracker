@@ -39,10 +39,10 @@ window.MCU_UNIVERSES = {
         { key: 'deep',     label: 'More X-Men', title: 'More X-Men TV & Cartoons (1989 – 2009)', multi: 'Each one is a world of its own', deep: true }
     ] },
     spider: { label: 'Spider-Man', page: 'spider-man.html', color: 'var(--u-spider)', groups: [
-        { key: 'raimi',  label: 'Raimi',  title: 'Sam Raimi Trilogy (2002 – 2007)' },
-        { key: 'webb',   label: 'Amazing',   title: 'The Amazing Spider-Man (2012 – 2014)' },
-        { key: 'sony',   label: 'Sony',   title: 'Sony’s Live-Action Spider-Man Universe (2018 – 2026)' },
-        { key: 'verse',  label: 'Spider-Verse',  title: 'Spider-Verse Animated Films (2018 – 2027)', multi: 'Miles on Earth-1610, Gwen on Earth-65 and many more Earths' },
+        { key: 'raimi',  label: 'Tobey Maguire',  title: 'Tobey Maguire’s Spider-Man: the Sam Raimi films (2002 – 2007)' },
+        { key: 'webb',   label: 'Andrew Garfield',   title: 'Andrew Garfield’s Spider-Man: The Amazing films (2012 – 2014)' },
+        { key: 'sony',   label: 'Venom & villains',   title: 'Venom & Sony’s Spider-Man villains (2018 – 2026)' },
+        { key: 'verse',  label: 'Miles Morales',  title: 'Miles Morales’ Spider-Man: the Spider-Verse films (2018 – 2027)', multi: 'Miles on Earth-1610, Gwen on Earth-65 and many more Earths' },
         { key: 'toons',  label: 'Animated series', title: 'Spider-Man Animated Series (1967 – 2021)', multi: 'Every cartoon is its own world' },
         { key: 'deep',   label: 'Older TV', title: 'Older Spider-Man TV (1977 – 1981)', multi: 'Two shows, each in a world of its own', deep: true }
     ] },

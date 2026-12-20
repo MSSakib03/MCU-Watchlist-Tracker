@@ -85,7 +85,7 @@
     display: block; max-width: 100%; font: inherit; font-size: 13.5px; color: var(--heading); text-align: left;
     line-height: 1.3; background: none; border: 0; padding: 0;
 }
-button.v { cursor: pointer; min-height: 24px; }
+button.v { cursor: pointer; min-height: 24px; min-width: 24px; }
 button.v:hover { color: var(--gold-2); }
 .dash-cell.next .mini-btn { flex-shrink: 0; padding: 6px 9px; }
 .next-acts { display: flex; gap: 6px; flex-shrink: 0; }
@@ -507,6 +507,46 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
     .ep-panel { margin-right: -118px; padding: 8px 8px 6px; }
     .ep, .ep-s { min-width: 32px; height: 30px; }
     .ep-season { flex-direction: column; gap: 5px; }
+}
+
+/* ── Watch notes: date, times, rating and note ─────────────── */
+/* A watched row shows one quiet chip (date · rating · times); it opens a small panel. */
+.jr-btn {
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer; min-height: 26px;
+    font: inherit; font-size: 11.5px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums;
+    background: none; border: 1px dashed var(--border-2); border-radius: 99px; padding: 3px 9px 3px 8px; line-height: 1.4;
+}
+.jr-btn[hidden] { display: none; }
+.jr-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.jr-btn:hover, .jr-btn[aria-expanded="true"] { color: var(--text); border-style: solid; }
+.movie-row.jr-open { opacity: 1; align-items: flex-start; }
+.movie-row.jr-open .row-title { text-decoration: none; }
+.jr-panel { margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(var(--ink),0.03); border: 1px solid var(--border); display: grid; gap: 10px; }
+.jr-panel[hidden] { display: none; }
+.jr-line { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.jr-f { display: grid; gap: 5px; min-width: 0; }
+.jr-k { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+.jr-date, .jr-note {
+    font: inherit; font-size: 13px; color: var(--text); background: var(--card);
+    border: 1px solid var(--border-2); border-radius: 8px; padding: 5px 8px; min-height: 32px;
+}
+.jr-date { color-scheme: light dark; }
+.jr-note { width: 100%; resize: vertical; line-height: 1.45; }
+.jr-date:focus, .jr-note:focus { outline: none; border-color: var(--accent); }
+.jr-times { display: inline-flex; align-items: center; gap: 6px; }
+.jr-n { min-width: 20px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.jr-step, .jr-r {
+    min-width: 32px; height: 32px; padding: 0 6px; border-radius: 8px; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--text-2); background: var(--card); border: 1px solid var(--border-2);
+}
+.jr-step:disabled { opacity: 0.45; cursor: default; }
+.jr-step:not(:disabled):hover, .jr-r:hover { color: var(--text); border-color: color-mix(in srgb, var(--gold) 55%, var(--border-2)); }
+.jr-rate { display: flex; flex-wrap: wrap; gap: 5px; }
+.jr-r[aria-pressed="true"] { background: var(--gold-dim); border-color: rgba(var(--gold-rgb),0.6); color: var(--heading); }
+@media (max-width: 520px) {
+    /* Like the episode panel, it runs under the row's buttons for room. */
+    .jr-panel { margin-right: -118px; }
 }
 
 /* Legend badges outside rows */

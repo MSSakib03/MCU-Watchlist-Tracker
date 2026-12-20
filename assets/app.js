@@ -177,9 +177,12 @@
         return out;
     }
     function epCount(bits) { return bits.filter(Boolean).length; }
+    // The journal (site.js) dates a title when it is ticked, and clears the date when it isn't.
+    var JR = window.MCU_SITE && MCU_SITE.journal;
+    function logWatch(id, on) { if (!shared && window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(id, on); }
     function saveEp(t, bits) {
         if (shared) { toast('These are someone else’s marks. Go back to yours to make changes.'); return; }
-        var done = epCount(bits);
+        var was = isOn(t.id, 'wt'), done = epCount(bits);
         if (done && done === bits.length) { storeOn(t.id, 'wt', true); store.remove(key(t.id, 'ep')); }
         else {
             storeOn(t.id, 'wt', false);
@@ -188,6 +191,7 @@
         }
         // Watching any of it takes it off the skipped list.
         if (done) storeOn(t.id, 'sk', false);
+        if (was !== isOn(t.id, 'wt')) logWatch(t.id, !was);
     }
     // "Season 2, episode 3" for index 15 of a multi-season row; "Episode 3" otherwise.
     function epName(t, i, short) {
@@ -198,10 +202,12 @@
     }
     // A whole-title mark: also clears any episode ticks, and watching takes it off the skipped list.
     function setWatched(id, on) {
+        var was = isOn(id, 'wt');
         setOn(id, 'wt', on);
         if (shared) return;
         store.remove(key(id, 'ep'));
         if (on) storeOn(id, 'sk', false);
+        if (was !== on) logWatch(id, on);
     }
 
     /* ── Share links ───────────────────────────────────────── */
@@ -381,6 +387,30 @@
             try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { /* ignore */ }
         }
     }
+    // A ready-made path (data-paths.js) lists only its titles, in this page's order, until
+    // something else is picked under "Showing". index.html?path=<key> opens one.
+    var PATHS = window.MCU_PATHS || [], PATH_BY = {}, path = null;
+    PATHS.forEach(function (p) { PATH_BY[p.key] = p; });
+    if (view.picker) {
+        var pk = store.get('mcu-path'), pm = /[?&]path=([a-z0-9-]+)/.exec(window.location.search);
+        if (pm && PATH_BY[pm[1]]) {
+            pk = pm[1];
+            store.set('mcu-path', pk);
+            try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { /* ignore */ }
+        }
+        if (pk && Object.prototype.hasOwnProperty.call(PATH_BY, pk)) {
+            path = PATH_BY[pk];
+            var IN_PATH = {};
+            path.ids.forEach(function (id) { IN_PATH[id] = true; });
+            view.filter = function (t) { return !!IN_PATH[t.id]; };
+            firstRun = false;
+        } else if (pk) store.remove('mcu-path');
+    }
+    function pickPath(key) {
+        if (key) store.set('mcu-path', key); else store.remove('mcu-path');
+        try { window.sessionStorage.setItem('mcu-scroll', '0'); } catch (e) { /* ignore */ }
+        window.location.reload();
+    }
     function presetOf(src, linked) {
         for (var i = 0; i < PRESETS.length; i++) {
             var p = PRESETS[i];
@@ -496,7 +526,9 @@
         note: '<path d="M4 6h16M4 12h16M4 18h10"/>',
         link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
         tv: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/>',
-        person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+        person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+        pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+        route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/>'
     };
     function svg(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>'; }
     function el(tag, cls, html) {
@@ -576,8 +608,9 @@
     function applySources(next, linked) {
         next = cleanSources(next);
         if (!next.length) { toast('Pick at least one thing to show.'); return; }
-        if (sameSet(next, selected) && !!linked === linkedOnly && !firstRun) { closeShow(); return; }
+        if (sameSet(next, selected) && !!linked === linkedOnly && !firstRun && !path) { closeShow(); return; }
         saveSources(next, linked);
+        store.remove('mcu-path');
         try { window.sessionStorage.setItem('mcu-scroll', String(Math.min(window.scrollY, listTop()))); } catch (e) { /* ignore */ }
         window.location.reload();
     }
@@ -594,6 +627,7 @@
             '<div class="sp-top"><b>What to show</b><button class="sp-x" type="button" aria-label="Close">' + svg('x') + '</button></div>' +
             '<div class="sp-scroll">' +
                 '<div class="sp-k">Quick picks</div><div class="sp-presets"></div>' +
+                (PATHS.length ? '<div class="sp-k">Ready-made paths</div><div class="sp-presets sp-paths"></div>' : '') +
                 '<div class="sp-k">MCU</div><div class="sp-urow sp-mcu-row"><label class="sp-check sp-master"><input type="checkbox" data-uni="mcu"><span class="sp-name">Whole MCU</span><span class="sp-n">' + countFor(MCU_ALL, false) + '</span></label><div class="sp-mcu"></div></div>' +
                 '<div class="sp-k">Multiverse <a href="connections.html">What does the MCU need? →</a></div><div class="sp-uni"></div>' +
                 '<label class="sp-switch"><input type="checkbox" id="sp-linked"><span class="sw" aria-hidden="true"></span><span>Only titles from other universes that link to the MCU</span></label>' +
@@ -608,6 +642,16 @@
             b.dataset.preset = p.key;
             b.addEventListener('click', function () { applySources(p.src, p.linked); });
             pre.appendChild(b);
+        });
+
+        var pathBox = box.querySelector('.sp-paths');
+        PATHS.forEach(function (p) {
+            var b = text('button', 'chip', p.label);
+            b.type = 'button';
+            b.title = p.tip + ' (' + p.ids.length + ' titles)';
+            b.setAttribute('aria-pressed', String(!!path && path.key === p.key));
+            b.addEventListener('click', function () { if (path && path.key === p.key) closeShow(); else pickPath(p.key); });
+            pathBox.appendChild(b);
         });
 
         function check(src, label, sub, tip) {
@@ -676,7 +720,7 @@
             i.indeterminate = on > 0 && on < keys.length;
         });
         showPanel.querySelector('#sp-linked').checked = draftLinked;
-        var p = presetOf(src, draftLinked);
+        var p = path ? null : presetOf(src, draftLinked);
         showPanel.querySelectorAll('[data-preset]').forEach(function (b) { b.setAttribute('aria-pressed', String(!!p && p.key === b.dataset.preset)); });
         var n = countFor(src, draftLinked), apply = showPanel.querySelector('[data-sp="apply"]');
         apply.textContent = src.length ? 'Show ' + n + ' titles' : 'Pick something to show';
@@ -763,7 +807,7 @@
                 if (!b) return;
                 if (b.dataset.sb === 'add') {
                     var n = 0;
-                    sIds.forEach(function (t) { if (store.get(key(t.id, 'wt')) !== 'true') { storeOn(t.id, 'wt', true); n++; } });
+                    sIds.forEach(function (t) { if (store.get(key(t.id, 'wt')) !== 'true') { storeOn(t.id, 'wt', true); if (window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(t.id, true); n++; } });
                     try { window.sessionStorage.setItem('mcu-toast', n ? 'Added ' + n + ' watched mark' + (n === 1 ? '' : 's') + ' to yours' : 'You had already watched all of these.'); } catch (err) { /* ignore */ }
                 }
                 leaveShared();
@@ -771,14 +815,26 @@
         }
     }
 
+    // While a path is shown, a line says so, with the way back to everything.
+    var pathBar = null;
+    if (path) {
+        pathBar = el('section', 'share-bar path-bar');
+        pathBar.setAttribute('aria-label', 'Ready-made path');
+        pathBar.innerHTML = '<div class="sb-ic">' + svg('route') + '</div>' +
+            '<div class="sb-txt"><b></b><span></span></div>' +
+            '<div class="sb-acts"><button class="mini-btn" type="button">Show everything again</button></div>';
+        pathBar.querySelector('b').textContent = 'Path: ' + path.label;
+        pathBar.querySelector('.sb-txt span').textContent = path.tip + '. ' + path.ids.length + ' titles.';
+        pathBar.querySelector('button').addEventListener('click', function () { pickPath(null); });
+    }
     var frag = document.createDocumentFragment();
-    [shareBar, setup, dash, toolbar, list, empty].forEach(function (n) { if (n) frag.appendChild(n); });
+    [shareBar, pathBar, setup, dash, toolbar, list, empty].forEach(function (n) { if (n) frag.appendChild(n); });
     if (heroEnd && heroEnd.nextSibling) app.insertBefore(frag, heroEnd.nextSibling); else app.appendChild(frag);
     if (view.picker) {
         showBtn = document.getElementById('show-btn');
         showPanel = buildShowPanel();
         showBtn.parentNode.appendChild(showPanel);
-        document.getElementById('show-name').textContent = showName(selected, linkedOnly);
+        document.getElementById('show-name').textContent = path ? (path.short || path.label) : showName(selected, linkedOnly);
         showBtn.title = items.length + ' titles · click to change what is shown';
         showBtn.addEventListener('click', function (e) { e.stopPropagation(); if (showPanel.hidden) openShow(); else closeShow(); });
         document.addEventListener('click', function (e) { if (!showPanel.hidden && !showPanel.contains(e.target) && !showBtn.contains(e.target)) closeShow(); });
@@ -930,6 +986,26 @@
                 if (!epPanel.hidden) paintEp(t, row);
             });
         }
+        // A watched title keeps when it was watched, how often, a rating and a note (site.js).
+        var jrPanel = null;
+        if (t._released && !shared && JR) {
+            var jb = el('button', 'jr-btn', svg('pen') + '<span class="jr-t"></span>');
+            jb.type = 'button';
+            jb.hidden = true;
+            jb.setAttribute('aria-expanded', 'false');
+            jb.setAttribute('aria-controls', 'jr-' + t.id);
+            jb.title = 'When you watched it, how often, your rating and a note';
+            meta.appendChild(jb);
+            jrPanel = el('div', 'jr-panel');
+            jrPanel.id = 'jr-' + t.id;
+            jrPanel.hidden = true;
+            jb.addEventListener('click', function () {
+                if (jrPanel.hidden) buildJr(t, jrPanel, row);
+                jrPanel.hidden = !jrPanel.hidden;
+                jb.setAttribute('aria-expanded', String(!jrPanel.hidden));
+                row.classList.toggle('jr-open', !jrPanel.hidden);
+            });
+        }
         if (viewKey === 'chrono') {
             if (t.setIn) { meta.appendChild(el('span', 'sep')); meta.appendChild(text('span', 'set', 'Set: ' + t.setIn)); }
             if (isMcu(t)) {
@@ -950,6 +1026,7 @@
         // With the notes hidden, they still show on hover over the title.
         title.dataset.note = [t.note, t.why].filter(Boolean).join('\n');
         if (epPanel) body.appendChild(epPanel);
+        if (jrPanel) body.appendChild(jrPanel);
         row.appendChild(body);
 
         var actions = el('div', 'row-actions');
@@ -981,6 +1058,69 @@
         });
         row.appendChild(actions);
         return row;
+    }
+
+    /* ── Journal: date, times, rating and note ───────────────── */
+    // "2026-12-20" -> "Dec 20, 2026"
+    function fmtYmd(v) { var p = v.split('-').map(Number); return MONTHS[p[1] - 1] + ' ' + p[2] + ', ' + p[0]; }
+    function jrSummary(id) {
+        var d = JR.date(id), r = JR.rating(id), n = JR.times(id), bits = [d ? fmtYmd(d) : 'Add date & rating'];
+        if (r) bits.push('★ ' + r);
+        if (n > 1) bits.push(n + '×');
+        return bits.join(' · ');
+    }
+    function paintJr(t, row) {
+        var jb = row.querySelector('.jr-btn');
+        if (!jb) return;
+        var on = isOn(t.id, 'wt');
+        setHidden(jb, !on);
+        if (on) {
+            var sum = jrSummary(t.id);
+            setText(jb.querySelector('.jr-t'), sum);
+            setAttr(jb, 'aria-label', 'Your watch notes for ' + t.title + ': ' + sum);
+        }
+        var p = row.querySelector('.jr-panel');
+        if (!on && p && !p.hidden) { p.hidden = true; jb.setAttribute('aria-expanded', 'false'); row.classList.remove('jr-open'); }
+    }
+    function badgeCheck() { if (window.MCU_BADGES && window.MCU_SITE) MCU_BADGES.check(MCU_SITE.toast); }
+    function buildJr(t, panel, row) {
+        var id = t.id, today = JR.today();
+        panel.innerHTML =
+            '<div class="jr-line">' +
+                '<label class="jr-f"><span class="jr-k">Watched on</span><input type="date" class="jr-date" max="' + today + '"></label>' +
+                '<div class="jr-f"><span class="jr-k" id="jr-tk-' + id + '">Times watched</span><div class="jr-times" role="group" aria-labelledby="jr-tk-' + id + '">' +
+                    '<button type="button" class="jr-step" data-n="-1" aria-label="One time fewer">−</button><output class="jr-n" aria-live="polite"></output>' +
+                    '<button type="button" class="jr-step" data-n="1" aria-label="One more time">+</button></div></div>' +
+            '</div>' +
+            '<div class="jr-f"><span class="jr-k" id="jr-rk-' + id + '">Your rating</span><div class="jr-rate" role="group" aria-labelledby="jr-rk-' + id + '">' +
+                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" class="jr-r" data-r="' + n + '" aria-label="' + n + ' out of 10">' + n + '</button>'; }).join('') +
+            '</div></div>' +
+            '<label class="jr-f"><span class="jr-k">Note</span><textarea class="jr-note" rows="2" maxlength="500" placeholder="A few words for yourself"></textarea></label>';
+        var date = panel.querySelector('.jr-date'), note = panel.querySelector('.jr-note');
+        function paint() {
+            date.value = JR.date(id) || '';
+            panel.querySelector('.jr-n').textContent = String(JR.times(id));
+            panel.querySelector('[data-n="-1"]').disabled = JR.times(id) <= 1;
+            var r = JR.rating(id);
+            panel.querySelectorAll('.jr-r').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.r) === r)); });
+            paintJr(t, row);
+        }
+        note.value = JR.note(id);
+        date.addEventListener('change', function () { JR.setDate(id, date.value); paint(); });
+        panel.addEventListener('click', function (e) {
+            var b = e.target.closest('button');
+            if (!b) return;
+            if (b.dataset.n) { JR.setTimes(id, JR.times(id) + Number(b.dataset.n)); paint(); badgeCheck(); }
+            else if (b.dataset.r) {
+                // A second tap on your rating takes it away.
+                var r = Number(b.dataset.r);
+                JR.setRating(id, JR.rating(id) === r ? 0 : r);
+                paint(); badgeCheck();
+            }
+        });
+        note.addEventListener('input', function () { JR.setNote(id, note.value); });
+        note.addEventListener('change', badgeCheck);
+        paint();
     }
 
     /* ── Episode panel ───────────────────────────────────────── */
@@ -1193,6 +1333,7 @@
             setHidden(row.querySelector('.badge.skip'), !sk);
             if (row.classList.contains('is-next')) row.classList.remove('is-next');
             paintEp(t, row);
+            paintJr(t, row);
             paintCharTags(t, row);
             // On a universe page the rarer titles only count in their own section.
             if (universeKey && t.deep) return;
@@ -1304,12 +1445,18 @@
         var allDone = target.every(function (t) { return isOn(t.id, 'wt'); });
         var gName = view.group === 'set' || g.pre ? g.title.replace(/ \(.*\)$/, '') : USECTIONS[g.key] ? g.title.replace(/ · story order$/, '') : g.key === 0 ? 'Before the MCU' : g.label;
         if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + gName + ' as unwatched?')) return;
-        var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt'), store.get(key(t.id, 'ep'))]; });
+        var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt'), store.get(key(t.id, 'ep')), store.get(key(t.id, 'dt')), store.get(key(t.id, 'n'))]; });
         target.forEach(function (t) { setWatched(t.id, !allDone); });
         refresh();
         var what = target.length + ' title' + (target.length === 1 ? '' : 's') + (filtered ? ' shown' : '') + ' in ' + gName;
         toast((allDone ? 'Unmarked ' : 'Marked ') + what, 'Undo', function () {
-            before.forEach(function (b) { setOn(b[0], 'wt', b[1]); if (b[2] && !shared) store.set(key(b[0], 'ep'), b[2]); });
+            before.forEach(function (b) {
+                setOn(b[0], 'wt', b[1]);
+                if (shared) return;
+                if (b[2]) store.set(key(b[0], 'ep'), b[2]);
+                // The dates and counts come back as they were.
+                ['dt', 'n'].forEach(function (ty, i) { if (b[3 + i]) store.set(key(b[0], ty), b[3 + i]); else store.remove(key(b[0], ty)); });
+            });
             refresh();
             toast('Undone');
         });
@@ -1547,8 +1694,8 @@
             copy(msg).then(function () { toast('Copied: ' + msg); }, function () { window.prompt('Copy your summary:', msg); });
         },
         'reset-wt': function () {
-            if (!window.confirm('Clear every “watched” mark and episode tick? Downloads are kept. This affects all views.')) return;
-            progressKeys().forEach(function (k) { if (/-(wt|ep)$/.test(k)) store.remove(k); });
+            if (!window.confirm('Clear every “watched” mark, episode tick and watch date? Downloads, ratings and notes are kept. This affects all views.')) return;
+            progressKeys().forEach(function (k) { if (/-(wt|ep|dt|n)$/.test(k)) store.remove(k); });
             refresh(); toast('Watched marks cleared');
         },
         'reset-sk': function () {
@@ -1559,7 +1706,7 @@
             refresh(); toast('Skipped titles are back');
         },
         'reset-all': function () {
-            if (!window.confirm('Reset ALL progress (watched, downloaded and skipped) in every view? Consider exporting a backup first.')) return;
+            if (!window.confirm('Reset ALL progress (watched, downloaded, skipped, dates, ratings and notes) in every view? Consider exporting a backup first.')) return;
             progressKeys().forEach(function (k) { store.remove(k); });
             refresh(); toast('All progress reset');
         }
