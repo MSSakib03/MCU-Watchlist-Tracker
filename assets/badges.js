@@ -1,0 +1,124 @@
+/*
+ * Achievement badges, worked out from the marks saved in this browser (nothing to tick by hand).
+ * MCU_BADGES.state() lists every badge with whether it is earned and how far along it is.
+ * MCU_BADGES.check(toast) is called after a change (site.js does it when a title is ticked):
+ * it says "Badge unlocked" once for each badge earned since the last check. The badges already
+ * announced are kept under `mcu-badges-seen`; the first check only notes them, so marks from
+ * before badges existed don't set off a burst of messages.
+ * Needs data.js and data-extended.js; the hours badges also need data-runtime.js, and the
+ * Doomsday badge data-paths.js. A badge whose data isn't on the page is left as it was.
+ */
+(function () {
+    'use strict';
+    var PREFIX = 'mcu-global-', SEEN = 'mcu-badges-seen';
+    function get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+    function put(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* blocked */ } }
+    function watched(id) { return get(PREFIX + id + '-wt') === 'true'; }
+    function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function released(t) {
+        if (t.released === true) return true;
+        var p = String(t.date).split('-').map(Number);
+        if (p[2]) return new Date(p[0], p[1] - 1, p[2]) <= today();
+        return (p[1] ? new Date(p[0], p[1], 0) : new Date(p[0], 11, 31)) < today();
+    }
+    function titles() { return (window.MCU_TITLES || []).concat(window.MCU_EXTENDED || []); }
+    function uni(t) { return t.universe || 'mcu'; }
+    function minutes(t) {
+        var R = window.MCU_RUNTIME, v = R && R[t.id];
+        if (v == null) return 0;
+        return parseInt(String(v).replace('~', ''), 10) || 0;
+    }
+
+    // A badge for "every title in this set": done when each released one is watched.
+    function setBadge(key, label, how, pick) {
+        return { key: key, label: label, how: how, set: pick };
+    }
+    function countBadge(key, label, how, n) { return { key: key, label: label, how: how, count: n }; }
+    function hourBadge(key, label, how, h) { return { key: key, label: label, how: how, hours: h }; }
+    function phaseOnly(n) {
+        return function (t) { return uni(t) === 'mcu' && t.phase === n && t.era !== 'alt' && (t.type === 'movie' || t.type === 'series'); };
+    }
+    var SPIDER_MCU = { m10: 1, m16: 1, m19_nwh: 1, o_sp4: 1 };
+    var LIST = [
+        countBadge('first', 'First title', 'Watch any title', 1),
+        countBadge('t10', '10 titles', 'Watch 10 titles', 10),
+        countBadge('t25', '25 titles', 'Watch 25 titles', 25),
+        countBadge('t50', '50 titles', 'Watch 50 titles', 50),
+        countBadge('t100', '100 titles', 'Watch 100 titles', 100),
+        countBadge('t200', '200 titles', 'Watch 200 titles', 200),
+        hourBadge('h24', 'A day of Marvel', 'Watch 24 hours in all', 24),
+        hourBadge('h100', '100 hours', 'Watch 100 hours in all', 100),
+        hourBadge('h250', '250 hours', 'Watch 250 hours in all', 250),
+        setBadge('p1', 'Phase 1 done', 'Every Phase 1 film', phaseOnly(1)),
+        setBadge('p2', 'Phase 2 done', 'Every Phase 2 film', phaseOnly(2)),
+        setBadge('p3', 'Phase 3 done', 'Every Phase 3 film', phaseOnly(3)),
+        setBadge('p4', 'Phase 4 done', 'Every Phase 4 film and Disney+ series', phaseOnly(4)),
+        setBadge('p5', 'Phase 5 done', 'Every Phase 5 film and Disney+ series', phaseOnly(5)),
+        setBadge('p6', 'Phase 6 caught up', 'Every Phase 6 film and series that is out', phaseOnly(6)),
+        setBadge('infinity', 'Infinity Saga done', 'Every film from Phase 1 to Phase 3', function (t) {
+            return uni(t) === 'mcu' && t.phase >= 1 && t.phase <= 3 && t.type === 'movie';
+        }),
+        setBadge('defenders', 'Defenders Saga done', 'Every Netflix Defenders season', function (t) { return t.type === 'defenders'; }),
+        setBadge('xmen', 'Every X-Men film', 'All of Fox’s X-Men films', function (t) { return uni(t) === 'xmen' && t.group === 'fox'; }),
+        setBadge('spider', 'Every live-action Spider-Man', 'Tobey Maguire’s, Andrew Garfield’s and Tom Holland’s Spider-Man films', function (t) {
+            return (uni(t) === 'spider' && (t.group === 'raimi' || t.group === 'webb')) || !!SPIDER_MCU[t.id];
+        }),
+        { key: 'doomsday', label: 'Ready for Doomsday', how: 'Every title in the “Before Avengers: Doomsday” path', path: 'doomsday' },
+        setBadge('complete', 'Completionist', 'Every MCU title that is out, with the Defenders Saga, animation and specials', function (t) { return uni(t) === 'mcu'; }),
+        { key: 'rate1', label: 'First rating', how: 'Rate a title', rated: 1 },
+        { key: 'rate10', label: 'Critic', how: 'Rate 10 titles', rated: 10 },
+        { key: 'rewatch', label: 'Rewatcher', how: 'Watch a title a second time', rewatch: 1 }
+    ];
+
+    // Every badge, with whether it is earned and how far along it is (done / total).
+    // A badge whose data isn't on this page comes back with known: false.
+    function state() {
+        var all = titles(), watchedList = all.filter(function (t) { return released(t) && watched(t.id); });
+        var count = watchedList.length;
+        var hasRuntime = !!window.MCU_RUNTIME;
+        var mins = watchedList.reduce(function (n, t) { return n + minutes(t); }, 0);
+        var rated = 0, rewatched = 0;
+        all.forEach(function (t) {
+            var r = parseInt(get(PREFIX + t.id + '-rt'), 10);
+            if (r >= 1 && r <= 10) rated++;
+            if (watched(t.id) && parseInt(get(PREFIX + t.id + '-n'), 10) >= 2) rewatched++;
+        });
+        var paths = {};
+        (window.MCU_PATHS || []).forEach(function (p) { paths[p.key] = p; });
+        var byId = {};
+        all.forEach(function (t) { byId[t.id] = t; });
+        return LIST.map(function (b) {
+            var done = 0, total = 0, known = all.length > 0;
+            if (b.count) { done = Math.min(count, b.count); total = b.count; }
+            else if (b.hours) { known = known && hasRuntime; done = Math.min(Math.floor(mins / 60), b.hours); total = b.hours; }
+            else if (b.rated) { done = Math.min(rated, b.rated); total = b.rated; }
+            else if (b.rewatch) { done = Math.min(rewatched, b.rewatch); total = b.rewatch; }
+            else {
+                var list = b.path ? ((paths[b.path] || {}).ids || []).map(function (id) { return byId[id]; }).filter(Boolean) : all.filter(b.set);
+                if (b.path && !paths[b.path]) known = false;
+                list = list.filter(released);
+                total = list.length;
+                done = list.filter(function (t) { return watched(t.id); }).length;
+                if (!total) known = false;
+            }
+            return { key: b.key, label: b.label, how: b.how, done: done, total: total, earned: known && total > 0 && done >= total, known: known };
+        });
+    }
+
+    function check(toast) {
+        var st = state(), raw = get(SEEN), seen = raw ? raw.split(',') : [];
+        var earned = st.filter(function (b) { return b.earned; });
+        var fresh = earned.filter(function (b) { return seen.indexOf(b.key) === -1; });
+        if (raw == null) { put(SEEN, earned.map(function (b) { return b.key; }).join(',') || 'none'); return; }
+        if (!fresh.length) return;
+        put(SEEN, seen.filter(function (k) { return k !== 'none'; }).concat(fresh.map(function (b) { return b.key; })).join(','));
+        if (toast) toast((fresh.length === 1 ? 'Badge unlocked: ' : 'Badges unlocked: ') + fresh.map(function (b) { return b.label; }).join(', ') + '. See them on My Profile.');
+    }
+
+    window.MCU_BADGES = { state: state, check: check, list: LIST };
+    // The first visit after badges arrive notes what is already earned, without a message.
+    if (get(SEEN) == null) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { check(null); });
+        else check(null);
+    }
+})();

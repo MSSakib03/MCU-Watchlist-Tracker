@@ -252,11 +252,11 @@ window.MCU_CHARTS = {
     spider: {
         title: 'Spider-Man Flowchart',
         lanes: [
-            { key: 'raimi', label: 'Sam Raimi', sub: 'Tobey Maguire', color: 'var(--hue-red)' },
-            { key: 'webb', label: 'The Amazing', sub: 'Andrew Garfield', color: 'var(--hue-blue)' },
-            { key: 'mcu', label: 'MCU', sub: 'Tom Holland', color: 'var(--u-mcu)' },
-            { key: 'sony', label: 'Sony’s universe', sub: 'Venom and friends', color: 'var(--hue-violet)' },
-            { key: 'verse', label: 'Spider-Verse', sub: 'Animated', color: 'var(--hue-pink)' }
+            { key: 'raimi', label: 'Tobey Maguire', sub: 'Sam Raimi’s films', color: 'var(--hue-red)' },
+            { key: 'webb', label: 'Andrew Garfield', sub: 'The Amazing films', color: 'var(--hue-blue)' },
+            { key: 'mcu', label: 'Tom Holland', sub: 'The MCU films', color: 'var(--u-mcu)' },
+            { key: 'sony', label: 'Venom & villains', sub: 'Sony’s films', color: 'var(--hue-violet)' },
+            { key: 'verse', label: 'Miles Morales', sub: 'The Spider-Verse films', color: 'var(--hue-pink)' }
         ],
         rows: [
             { key: 'r2002', label: '2002' }, { key: 'r2004', label: '2004' }, { key: 'r2007', label: '2007' },
@@ -300,7 +300,7 @@ window.MCU_CHARTS = {
             ['m19_nwh', 'sp_venom3', 'cross'], ['m10', 'sp_morbius', 'cameo'], ['m10', 'sp_verse2', 'cameo']
         ],
         notes: [
-            'No Way Home is where the three live-action Spider-Man worlds meet, so the Raimi and Amazing films are the ones worth watching first.',
+            'No Way Home is where the three live-action Spider-Man worlds meet, so Tobey Maguire’s and Andrew Garfield’s films are the ones worth watching first.',
             'Madame Web, Kraven the Hunter and Spider-Noir have no MCU links.'
         ]
     }
@@ -342,15 +342,15 @@ window.MCU_MULTIVERSE = {
               ['m23_dw', 'The TVA brings Deadpool into the MCU, with a Wolverine from another world.'],
               ['m26_dd', 'Professor X, Magneto, Cyclops, Mystique, Nightcrawler and Beast return from the original films.']
           ] },
-        { key: 'raimi', name: 'Raimi Spider-Man', short: 'Raimi', earth: 'Earth-96283', color: 'var(--hue-red)', page: 'spider-man.html',
+        { key: 'raimi', name: 'Tobey Maguire’s Spider-Man', short: 'Tobey Maguire', earth: 'Earth-96283', color: 'var(--hue-red)', page: 'spider-man.html',
           src: ['spider:raimi'], kind: 'crossover',
           about: 'Sam Raimi’s three films with Tobey Maguire.',
           meets: [['m19_nwh', 'Tobey Maguire’s Peter Parker crosses over, with Doc Ock, the Green Goblin and Sandman.']] },
-        { key: 'webb', name: 'The Amazing Spider-Man', short: 'Amazing', earth: 'Earth-120703', color: 'var(--hue-orange)', page: 'spider-man.html',
+        { key: 'webb', name: 'Andrew Garfield’s Spider-Man', short: 'Andrew Garfield', earth: 'Earth-120703', color: 'var(--hue-orange)', page: 'spider-man.html',
           src: ['spider:webb'], kind: 'crossover',
           about: 'Marc Webb’s two films with Andrew Garfield.',
           meets: [['m19_nwh', 'Andrew Garfield’s Peter Parker crosses over, with Electro and the Lizard.']] },
-        { key: 'sony', name: 'Sony’s Spider-Man Universe', short: 'Venom', earth: 'Its own Earth', mini: 'Own Earth',  color: 'var(--hue-violet)', page: 'spider-man.html',
+        { key: 'sony', name: 'Venom & Sony’s Spider-Man villains', short: 'Venom', earth: 'Its own Earth', mini: 'Own Earth',  color: 'var(--hue-violet)', page: 'spider-man.html',
           src: ['spider:sony'], kind: 'crossover',
           about: 'The Venom films, Morbius, Madame Web, Kraven and Spider-Noir.',
           meets: [
@@ -358,7 +358,7 @@ window.MCU_MULTIVERSE = {
               ['m19_nwh', 'Eddie is sent home and leaves a bit of the symbiote behind.'],
               ['sp_morbius', 'The end scene drops the MCU’s Vulture into Morbius’s world.']
           ] },
-        { key: 'verse', multi: true, name: 'The Spider-Verse', short: 'Spider-Verse', earth: 'Earth-1610 & more', color: 'var(--hue-pink)', page: 'spider-man.html',
+        { key: 'verse', multi: true, name: 'Miles Morales’ Spider-Man', short: 'Miles Morales', earth: 'Earth-1610 & more', color: 'var(--hue-pink)', page: 'spider-man.html',
           src: ['spider:verse'], kind: 'nod',
           about: 'The animated Spider-Verse films with Miles Morales and Gwen Stacy.',
           meets: [['sp_verse2', 'A live-action Prowler turns up: Donald Glover, Aaron Davis in Homecoming.']] },

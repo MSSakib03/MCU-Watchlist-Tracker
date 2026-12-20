@@ -56,6 +56,7 @@
         put('mcu-global-' + id + '-wt', on ? 'true' : null);
         put('mcu-global-' + id + '-ep', null);
         if (on) put('mcu-global-' + id + '-sk', null);
+        if (window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(id, on);
         try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { id: id, on: on } })); } catch (e) { /* old browser */ }
     }
 
