@@ -22,7 +22,9 @@
  *            A line with no group is always shown. family groups the chips in rows.
  *   presets  Optional one-tap choices for the chooser: { label, groups: [group keys] }.
  *   lines    One per line, drawn from the middle outwards in the order given on each side.
- *     key, name, short (name on the line itself), color
+ *     key, name, short (name on the line itself), color. Each line on a map has a colour of
+ *               its own, kept the same on every map and chart it appears on, and none close to
+ *               the MCU's (--gold, a red): a theme hue, or a mix of two where the hues run out.
  *     multi     true: the line collects several worlds, not one; it is drawn as a double line
  *     side      0 = the main line, -1 = above it (or left of it), 1 = below it (or right)
  *     src       Which titles it holds: 'mcu' (MCU titles on the main timeline that are not
@@ -55,7 +57,7 @@ window.MCU_LINES = {
             { key: 'tv', label: 'Marvel TV', family: 'MCU', lines: ['tv'] },
             { key: 'raimi', label: 'Tobey Maguire', family: 'Spider-Man', lines: ['raimi'], on: true },
             { key: 'webb', label: 'Andrew Garfield', family: 'Spider-Man', lines: ['webb'], on: true },
-            { key: 'sony', label: 'Venom & villains', family: 'Spider-Man', lines: ['sony'], on: true },
+            { key: 'sony', label: 'Venom, villains & Noir', family: 'Spider-Man', lines: ['sony'], on: true },
             { key: 'verse', label: 'Miles Morales', family: 'Spider-Man', lines: ['verse'] },
             { key: 'sptoons', label: 'Cartoons', family: 'Spider-Man', lines: ['sptoons'] },
             { key: 'xfox', label: 'Fox films', family: 'X-Men', lines: ['xorig', 'xnew', 'xdp'], on: true },
@@ -75,16 +77,16 @@ window.MCU_LINES = {
               not: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3', 'm25_ff'], filter: true, origin: 'Earth-616' },
 
             /* Above the main line */
-            { key: 'street', name: 'Defenders & street level', short: 'Street level', color: 'var(--hue-slate)', side: -1,
+            { key: 'street', name: 'Defenders & street level', short: 'Street level', color: 'var(--hue-lime)', side: -1,
               src: ['mcu:defenders'], ids: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3'],
               fork: { from: 'auto', label: 'Netflix' }, gaps: { s_daredevil: 'Back in the MCU' } },
             { key: 'alt', multi: true, name: 'What If & other worlds', short: 'Branches', color: 'var(--hue-cyan)', side: -1, src: ['mcu:alt'],
               fork: { from: 's_loki1', label: 'The timeline branches' } },
-            { key: 'sony', name: 'Venom & Sony’s Spider-Man villains', short: 'Venom & Sony’s villains', color: 'var(--hue-violet)', side: -1, src: ['spider:sony'],
-              origin: 'Sony’s Earth' },
+            { key: 'sony', multi: true, name: 'Venom, Sony’s villains & Spider-Noir', short: 'Venom, villains & Noir', color: 'var(--hue-violet)', side: -1, src: ['spider:sony'],
+              origin: 'Sony’s Earths' },
             { key: 'webb', name: 'Andrew Garfield’s Spider-Man', short: 'Andrew Garfield’s Spider-Man', color: 'var(--hue-orange)', side: -1, src: ['spider:webb'],
               origin: 'Earth-120703', end: { merge: 'm19_nwh', label: 'Andrew’s Peter crosses over' } },
-            { key: 'raimi', name: 'Tobey Maguire’s Spider-Man', short: 'Tobey Maguire’s Spider-Man', color: 'var(--hue-red)', side: -1, src: ['spider:raimi'],
+            { key: 'raimi', name: 'Tobey Maguire’s Spider-Man', short: 'Tobey Maguire’s Spider-Man', color: 'color-mix(in srgb, var(--hue-red) 55%, var(--hue-slate))', side: -1, src: ['spider:raimi'],
               origin: 'Earth-96283', end: { merge: 'm19_nwh', label: 'Tobey’s Peter crosses over' } },
             { key: 'verse', multi: true, name: 'Miles Morales’ Spider-Man', short: 'Miles Morales’ Spider-Man', color: 'var(--hue-pink)', side: -1, src: ['spider:verse'],
               origin: 'Earth-1610 & more' },
@@ -98,21 +100,21 @@ window.MCU_LINES = {
               fork: { from: 'm4', label: 'Coulson survives' }, end: { stop: 'No longer counted' } },
             { key: 'xdp', name: 'Wade & Logan', short: 'Deadpool & Logan', color: 'var(--hue-magenta)', side: 1, ids: ['xm_dp1', 'xm_logan', 'xm_dp2'],
               fork: { from: 'xm_dofp', label: 'The new timeline' }, end: { merge: 'm23_dw', label: 'The TVA takes Wade' } },
-            { key: 'xnew', name: 'X-Men: the new timeline', short: 'X-Men · First Class cast', color: 'var(--hue-indigo)', side: 1,
+            { key: 'xnew', name: 'X-Men: the new timeline', short: 'X-Men · First Class cast', color: 'var(--hue-blue)', side: 1,
               ids: ['xm_fc', 'xm_dofp', 'xm_apoc', 'xm_dp', 'xm_nm'],
               fork: { from: 'xm_wolv1', label: 'Back to 1962' }, end: { stop: 'Fox era ends' } },
             { key: 'xorig', name: 'X-Men: the original timeline', short: 'X-Men · original cast', color: 'var(--hue-yellow)', side: 1,
               ids: ['xm_x1', 'xm_x2', 'xm_x3', 'xm_wolv1', 'xm_wolv2'],
               origin: 'Earth-10005', end: { merge: 'xm_dofp', label: 'Rewritten by Days of Future Past' } },
-            { key: 'xanim', multi: true, name: 'X-Men: The Animated Series & ’97', short: 'X-Men animated', color: 'var(--hue-blue)', side: 1,
+            { key: 'xanim', multi: true, name: 'X-Men: The Animated Series & ’97', short: 'X-Men animated', color: 'var(--text)', side: 1,
               src: ['xmen:animated'], origin: 'Earth-92131', gaps: { xm_97_1: 'Picks up right after 1997' } },
-            { key: 'xtv', multi: true, name: 'Legion & The Gifted', short: 'Legion & Gifted', color: 'var(--hue-lime)', side: 1, src: ['xmen:foxtv'],
+            { key: 'xtv', multi: true, name: 'Legion & The Gifted', short: 'Legion & Gifted', color: 'color-mix(in srgb, var(--hue-violet) 50%, var(--hue-slate))', side: 1, src: ['xmen:foxtv'],
               origin: 'Their own Earths', end: { stop: 'Ended' } },
-            { key: 'ff', multi: true, name: 'Fantastic Four films', short: 'Fantastic Four', color: 'var(--hue-sky)', side: 1, src: ['legacy:ff'],
+            { key: 'ff', multi: true, name: 'Fantastic Four films', short: 'Fantastic Four', color: 'color-mix(in srgb, var(--hue-yellow) 45%, var(--hue-slate))', side: 1, src: ['legacy:ff'],
               origin: 'Fox' },
             { key: 'blade', name: 'Blade films', short: 'Blade', color: 'var(--hue-green)', side: 1, src: ['legacy:blade'],
               origin: 'New Line', end: { merge: 'm23_dw', label: 'Blade in the Void' } },
-            { key: 'dd', name: 'Daredevil & Elektra', short: 'Daredevil & Elektra', color: 'var(--hue-red)', side: 1, src: ['legacy:dd'],
+            { key: 'dd', name: 'Daredevil & Elektra', short: 'Daredevil & Elektra', color: 'color-mix(in srgb, var(--hue-orange) 50%, var(--hue-slate))', side: 1, src: ['legacy:dd'],
               origin: 'Fox', end: { merge: 'm23_dw', label: 'Elektra in the Void' } },
             { key: 'classic', multi: true, name: 'More classic films', short: 'Hulk, Punisher & Ghost Rider', color: 'var(--hue-slate)', side: 1,
               src: ['legacy:more'], origin: 'Each its own', end: { stop: 'No links' } }
@@ -138,7 +140,7 @@ window.MCU_LINES = {
             ['xm_x3', 'm26_dd', 'cross', 'The original cast returns'],
             ['xm_logan', 'm23_dw', 'nod', 'Logan’s grave, and Laura'],
             ['xm_tas', 'm20_doc2', 'nod', 'Professor X’s theme'],
-            ['lg_ff2', 'm23_dw', 'cross', 'Johnny Storm in the Void']
+            ['lg_ff1', 'm23_dw', 'cross', 'Johnny Storm in the Void']
         ]
     },
 
@@ -148,10 +150,10 @@ window.MCU_LINES = {
             { key: 'main', name: 'The Sacred Timeline', short: 'Sacred Timeline', color: 'var(--u-mcu)', side: 0, src: ['mcu'],
               not: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3', 'm25_ff', 's_loki1', 's_loki2'], filter: true, colorBy: 'era',
               gaps: { m15: 'The Blip: five years pass' } },
-            { key: 'street', name: 'Street level', short: 'Street level', color: 'var(--hue-slate)', side: -1,
+            { key: 'street', name: 'Street level', short: 'Street level', color: 'var(--hue-lime)', side: -1,
               src: ['mcu:defenders'], ids: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3'], filter: true,
               fork: { from: 'auto', label: 'Hell’s Kitchen' } },
-            { key: 'loki', name: 'Loki’s branch', short: 'Loki', color: 'var(--hue-green)', side: 1, ids: ['s_loki1', 's_loki2'],
+            { key: 'loki', name: 'Loki’s branch', short: 'Loki', color: 'var(--hue-magenta)', side: 1, ids: ['s_loki1', 's_loki2'],
               fork: { from: 'm4', label: '2012: Loki escapes with the Tesseract' }, end: { stop: 'Loki holds the timelines together' } },
             { key: 'alt', multi: true, name: 'Other branches', short: 'What If & more', color: 'var(--hue-cyan)', side: 1, src: ['mcu:alt'],
               fork: { from: 's_loki1', label: 'The timeline branches' } },
@@ -172,7 +174,7 @@ window.MCU_LINES = {
             { key: 'main', name: 'The essential path', short: 'Essential path', color: 'var(--u-mcu)', side: 0, src: ['mcu:main'], colorBy: 'phase' },
             { key: 'alt', multi: true, name: 'What If & other worlds', short: 'Branches', color: 'var(--hue-cyan)', side: -1, src: ['mcu:alt'],
               fork: { from: 's_loki1', label: 'The timeline branches' } },
-            { key: 'street', name: 'Defenders & street level', short: 'Street level', color: 'var(--hue-slate)', side: 1,
+            { key: 'street', name: 'Defenders & street level', short: 'Street level', color: 'var(--hue-lime)', side: 1,
               src: ['mcu:defenders'], ids: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3'],
               fork: { from: 'auto', label: 'Netflix' }, gaps: { s_daredevil: 'Back in the MCU' } }
         ],
@@ -187,7 +189,7 @@ window.MCU_LINES = {
     xmen: {
         axis: 'story', tick: 'year', essential: false,
         lines: [
-            { key: 'new', name: 'The changed timeline', short: 'Changed timeline', color: 'var(--hue-indigo)', side: 0, ids: [
+            { key: 'new', name: 'The changed timeline', short: 'Changed timeline', color: 'var(--hue-blue)', side: 0, ids: [
                 { id: 'xm_fc', at: 1962 },
                 { key: 'dofp73', id: 'xm_dofp', at: 1973, label: 'Days of Future Past (1973)' },
                 { id: 'xm_apoc', at: 1983 }, { id: 'xm_dp', at: 1992 },
@@ -201,7 +203,7 @@ window.MCU_LINES = {
                 { key: 'dofp23', id: 'xm_dofp', at: 2023, label: 'Days of Future Past (2023)' }
               ], fork: { from: 'dofp73', label: 'Before Logan changes 1973' }, end: { stop: 'Erased' } },
             { key: 'mcu', name: 'The MCU', short: 'MCU', color: 'var(--u-mcu)', side: 1, ids: [
-                { id: 'o_marvels', at: 2023.8 }, { id: 'm23_dw', at: 2024.5 }, { id: 'm26_dd', at: 2028.95, tick: 'c. 2029?' }
+                { id: 'm23_dw', at: 2024.5 }, { id: 'o_marvels', at: 2026.5 }, { id: 'm26_dd', at: 2028.5 }
               ], origin: 'Earth-616' }
         ],
         events: [
@@ -218,12 +220,12 @@ window.MCU_LINES = {
         lines: [
             { key: 'mcu', name: 'Tom Holland’s Spider-Man', short: 'Tom Holland’s Spider-Man', color: 'var(--u-mcu)', side: 0,
               ids: ['m9', 'm10', 'm14', 'm15', 'm16', 'm19_nwh', 'o_sp4'], fork: null, origin: 'Earth-616' },
-            { key: 'raimi', name: 'Tobey Maguire’s Spider-Man', short: 'Tobey Maguire’s Spider-Man', color: 'var(--hue-red)', side: -1, src: ['spider:raimi'],
+            { key: 'raimi', name: 'Tobey Maguire’s Spider-Man', short: 'Tobey Maguire’s Spider-Man', color: 'color-mix(in srgb, var(--hue-red) 55%, var(--hue-slate))', side: -1, src: ['spider:raimi'],
               origin: 'Earth-96283', end: { merge: 'm19_nwh', label: 'Tobey’s Peter crosses over' } },
             { key: 'webb', name: 'Andrew Garfield’s Spider-Man', short: 'Andrew Garfield’s Spider-Man', color: 'var(--hue-orange)', side: -1, src: ['spider:webb'],
               origin: 'Earth-120703', end: { merge: 'm19_nwh', label: 'Andrew’s Peter crosses over' } },
-            { key: 'sony', name: 'Venom & Sony’s Spider-Man villains', short: 'Venom & Sony’s villains', color: 'var(--hue-violet)', side: 1, src: ['spider:sony'],
-              origin: 'Sony’s Earth' },
+            { key: 'sony', multi: true, name: 'Venom, Sony’s villains & Spider-Noir', short: 'Venom, villains & Noir', color: 'var(--hue-violet)', side: 1, src: ['spider:sony'],
+              origin: 'Sony’s Earths' },
             { key: 'verse', multi: true, name: 'Miles Morales’ Spider-Man', short: 'Miles Morales’ Spider-Man', color: 'var(--hue-pink)', side: 1, src: ['spider:verse'],
               origin: 'Earth-1610 & more' }
         ],
@@ -249,7 +251,7 @@ window.MCU_LINES = {
               origin: 'All four together', end: { stop: 'One season' } },
             { key: 'pun', name: 'The Punisher', short: 'The Punisher', color: 'var(--hue-cyan)', side: -1, ids: ['c28', 'c34', 'x_punisher'],
               origin: 'Netflix', gaps: { x_punisher: 'Back in the MCU' } },
-            { key: 'dd', name: 'Daredevil', short: 'Daredevil', color: 'var(--hue-red)', side: -1, ids: ['c16', 'c20', 'c32', 's_daredevil', 's_dd2', 'x_dd3'],
+            { key: 'dd', name: 'Daredevil', short: 'Daredevil', color: 'color-mix(in srgb, var(--hue-red) 55%, var(--hue-slate))', side: -1, ids: ['c16', 'c20', 'c32', 's_daredevil', 's_dd2', 'x_dd3'],
               origin: 'Netflix', gaps: { s_daredevil: 'Back on Disney+' } },
 
             /* The MCU itself: the films and shows the TV series touch */
@@ -261,7 +263,7 @@ window.MCU_LINES = {
               origin: 'ABC', end: { stop: 'Cancelled, 2016' } },
             { key: 'aos', name: 'Agents of S.H.I.E.L.D.', short: 'Agents of S.H.I.E.L.D.', color: 'var(--hue-teal)', side: 1, src: ['tv:abc'], not: ['tv_carter1', 'tv_carter2', 'tv_inhumans'],
               fork: { from: 'm4', label: 'Coulson survives' }, end: { stop: 'Drifts from the films' } },
-            { key: 'inh', name: 'Inhumans', short: 'Inhumans', color: 'var(--hue-indigo)', side: 1, ids: ['tv_inhumans'],
+            { key: 'inh', name: 'Inhumans', short: 'Inhumans', color: 'var(--hue-sky)', side: 1, ids: ['tv_inhumans'],
               origin: 'ABC', end: { stop: 'One season' } },
             { key: 'run', name: 'Runaways', short: 'Runaways', color: 'var(--hue-pink)', side: 1, ids: ['tv_run1', 'tv_run2', 'tv_run3'],
               origin: 'Hulu', end: { stop: 'Ended, 2019' } },
@@ -296,9 +298,9 @@ window.MCU_LINES = {
         lines: [
             { key: 'blade', name: 'Blade trilogy', short: 'Blade', color: 'var(--hue-green)', side: -1, src: ['legacy:blade'],
               origin: 'New Line', end: { merge: 'm23_dw', label: 'Blade in the Void' } },
-            { key: 'dd', name: 'Daredevil & Elektra', short: 'Daredevil & Elektra', color: 'var(--hue-red)', side: -1, src: ['legacy:dd'],
+            { key: 'dd', name: 'Daredevil & Elektra', short: 'Daredevil & Elektra', color: 'color-mix(in srgb, var(--hue-orange) 50%, var(--hue-slate))', side: -1, src: ['legacy:dd'],
               origin: 'Fox', end: { merge: 'm23_dw', label: 'Elektra in the Void' } },
-            { key: 'ff', name: 'Fantastic Four (2005 – 2007)', short: 'Fantastic Four', color: 'var(--hue-sky)', side: -1, ids: ['lg_ff1', 'lg_ff2'],
+            { key: 'ff', name: 'Fantastic Four (2005 – 2007)', short: 'Fantastic Four', color: 'color-mix(in srgb, var(--hue-yellow) 45%, var(--hue-slate))', side: -1, ids: ['lg_ff1', 'lg_ff2'],
               origin: 'Fox', end: { merge: 'm23_dw', label: 'Johnny Storm in the Void' } },
 
             { key: 'mcu', name: 'The MCU', short: 'MCU', color: 'var(--u-mcu)', side: 0,

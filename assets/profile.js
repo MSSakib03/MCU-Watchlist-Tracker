@@ -1,7 +1,7 @@
 /* My Profile (profile.html): what you have watched, your badges, your top 10 and when you
  * watched what. Everything here is read from the marks and the watch journal (site.js) saved in
- * this browser. Ratings can be given here for watched titles that have none; dates, rewatches
- * and notes are set from a watched title's chip in any list. */
+ * this browser. Ratings can be given or changed here; dates, rewatches and notes are set from a
+ * watched title's chip in any list. */
 (function () {
     'use strict';
     var app = document.getElementById('app');
@@ -16,8 +16,15 @@
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function uni(t) { return t.universe || 'mcu'; }
     function href(t) { return ((U[uni(t)] || {}).page || 'index.html').split('?')[0] + '#t=' + t.id; }
-    function short(v) { var p = v.split('-').map(Number); return MONTHS[p[1] - 1].slice(0, 3) + ' ' + p[2]; }
-    function full(v) { var p = v.split('-').map(Number); return MONTHS[p[1] - 1].slice(0, 3) + ' ' + p[2] + ', ' + p[0]; }
+    // Dates come from the journal, which only hands out real days; still, a bad one shows as
+    // it is rather than breaking the page.
+    function parts(v) {
+        var p = String(v || '').split('-').map(Number);
+        return p.length === 3 && p[1] >= 1 && p[1] <= 12 && p[2] >= 1 && p[2] <= 31 ? p : null;
+    }
+    function short(v) { var p = parts(v); return p ? MONTHS[p[1] - 1].slice(0, 3) + ' ' + p[2] : String(v || ''); }
+    function full(v) { var p = parts(v); return p ? MONTHS[p[1] - 1].slice(0, 3) + ' ' + p[2] + ', ' + p[0] : String(v || ''); }
+    function monthName(v) { var p = parts(v); return p ? MONTHS[p[1] - 1] + ' ' + p[0] : 'Other dates'; }
     function minutes(t) { var v = (window.MCU_RUNTIME || {})[t.id]; return v == null ? 0 : parseInt(String(v).replace('~', ''), 10) || 0; }
     function year(t) { return String(t.date).slice(0, 4); }
     var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
@@ -59,9 +66,22 @@
     root.className = 'me';
     app.appendChild(root);
 
+    // A rating picker: "Rate…" (or "No rating" once rated) and 10 down to 1.
+    function ratePick(t, r) {
+        return '<label class="me-pick"><span class="sr-only">' + (r ? 'Change your rating for ' : 'Rate ') + esc(t.title) + '</span><select data-rate="' + t.id + '">' +
+            '<option value="">' + (r ? 'No rating' : 'Rate…') + '</option>' +
+            [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '"' + (n === r ? ' selected' : '') + '>' + n + ' / 10</option>'; }).join('') + '</select></label>';
+    }
+    // Same rule as the badges (badges.js): titles that are out; hours count rewatches.
+    function numbers() {
+        if (window.MCU_BADGES && MCU_BADGES.totals) return MCU_BADGES.totals();
+        var list = TITLES.filter(function (t) { return watched(t.id); });
+        var m = list.reduce(function (n, t) { return n + minutes(t) * Math.max(1, J ? J.times(t.id) : 1); }, 0);
+        return { list: list, count: list.length, minutes: m, hours: Math.floor(m / 60) };
+    }
+    var allRated = false;
     function paint() {
-        var mine = TITLES.filter(function (t) { return watched(t.id); });
-        var mins = mine.reduce(function (n, t) { return n + minutes(t); }, 0);
+        var tot = numbers(), mine = tot.list;
         var rated = TITLES.filter(function (t) { return J && J.rating(t.id); });
         var badges = window.MCU_BADGES ? MCU_BADGES.state() : [];
         var got = badges.filter(function (b) { return b.earned; });
@@ -69,7 +89,7 @@
         // The numbers at the top.
         var html = '<section class="me-stats" aria-label="Your numbers">' +
             '<div><b>' + mine.length + '</b><span>titles watched</span></div>' +
-            '<div><b>' + (mins ? Math.round(mins / 60) : 0) + '</b><span>hours of watching</span></div>' +
+            '<div><b>' + tot.hours + '</b><span>hours of watching</span></div>' +
             '<div><b>' + rated.length + '</b><span>titles rated</span></div>' +
             '<div><b>' + got.length + '<small> / ' + badges.length + '</small></b><span>badges</span></div>' +
         '</section>';
@@ -85,9 +105,15 @@
                 var note = J.note(t.id), d = J.date(t.id);
                 return '<li><span class="me-rank">' + (i + 1) + '</span><span class="me-tt"><a href="' + esc(href(t)) + '">' + esc(t.title) + '</a>' +
                     '<small>' + year(t) + (d ? ' · watched ' + full(d) : '') + '</small>' + (note ? '<q>' + esc(note) + '</q>' : '') + '</span>' +
-                    '<span class="me-score" aria-label="Your rating: ' + J.rating(t.id) + ' out of 10">' + STAR + J.rating(t.id) + '</span></li>';
+                    // The star and your rating, which is also where you change it.
+                    '<span class="me-score">' + STAR + ratePick(t, J.rating(t.id)) + '</span></li>';
             }).join('') + '</ol>';
-            if (rated.length > 10) html += '<p class="me-more">' + (rated.length - 10) + ' more rated titles are not in your top 10.</p>';
+            if (rated.length > 10) {
+                // The rest of your ratings, to change them here too.
+                var rest = rated.slice().sort(function (a, b) { return a.title.localeCompare(b.title); }).filter(function (t) { return top.indexOf(t) === -1; });
+                html += '<details class="me-rest"' + (allRated ? ' open' : '') + '><summary>' + rest.length + ' more rated title' + (rest.length === 1 ? '' : 's') + ' not in your top 10</summary><ul>' +
+                    rest.map(function (t) { return '<li><span class="me-tt"><b>' + esc(t.title) + '</b><small>' + year(t) + '</small></span>' + ratePick(t, J.rating(t.id)) + '</li>'; }).join('') + '</ul></details>';
+            }
         }
         // Watched but not rated: rate them right here, newest first.
         var unrated = mine.filter(function (t) { return J && !J.rating(t.id); }).sort(function (a, b) {
@@ -96,9 +122,7 @@
         if (J && unrated.length) {
             html += '<div class="me-rate"><h3>Rate what you’ve watched <small>' + unrated.length + ' not rated</small></h3><ul>' +
                 unrated.slice(0, 5).map(function (t) {
-                    return '<li><span class="me-tt"><b>' + esc(t.title) + '</b><small>' + year(t) + '</small></span>' +
-                        '<label><span class="sr-only">Rate ' + esc(t.title) + '</span><select data-rate="' + t.id + '"><option value="">Rate…</option>' +
-                        [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + n + ' / 10</option>'; }).join('') + '</select></label></li>';
+                    return '<li><span class="me-tt"><b>' + esc(t.title) + '</b><small>' + year(t) + '</small></span>' + ratePick(t, 0) + '</li>';
                 }).join('') + '</ul></div>';
         }
         html += '</section>';
@@ -131,8 +155,7 @@
                 var d = J.date(t.id), m = d.slice(0, 7), hide = shown >= 20 ? ' hidden' : '';
                 if (m !== month) {
                     if (month) html += '</ul>';
-                    var p = d.split('-').map(Number);
-                    html += '<h3 class="me-month"' + hide + '>' + MONTHS[p[1] - 1] + ' ' + p[0] + '</h3><ul' + hide + '>';
+                    html += '<h3 class="me-month"' + hide + '>' + monthName(d) + '</h3><ul' + hide + '>';
                     month = m;
                 }
                 var n = J.times(t.id);
@@ -153,19 +176,35 @@
             all.remove();
         });
     }
+    root.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('me-rest')) allRated = e.target.open; }, true);
     root.addEventListener('change', function (e) {
         var id = e.target.dataset && e.target.dataset.rate;
-        if (!id || !e.target.value) return;
-        J.setRating(id, Number(e.target.value));
-        var t = TITLES.filter(function (x) { return x.id === id; })[0];
-        if (window.MCU_SITE) MCU_SITE.toast('Rated ' + (t ? t.title : 'it') + ' ' + e.target.value + ' out of 10');
+        if (!id || !J) return;
+        var was = J.rating(id), v = e.target.value ? Number(e.target.value) : 0;
+        if (v === was) return;
+        var inRateBox = !!e.target.closest('.me-rate');
+        J.setRating(id, v);
+        var t = TITLES.filter(function (x) { return x.id === id; })[0], name = t ? t.title : 'it';
+        if (window.MCU_SITE) MCU_SITE.toast(v ? (was ? 'Changed your rating for ' + name + ' to ' + v + ' out of 10' : 'Rated ' + name + ' ' + v + ' out of 10') : 'Took the rating off ' + name);
         if (window.MCU_BADGES && window.MCU_SITE) MCU_BADGES.check(MCU_SITE.toast);
         paint();
-        var next = root.querySelector('.me-rate select');
+        // Keep your place: the next title to rate, or the same title's picker wherever it went.
+        var next = inRateBox ? root.querySelector('.me-rate select') : root.querySelector('select[data-rate="' + id + '"]');
         if (next) next.focus();
     });
     paint();
     if (window.MCU_BADGES && window.MCU_SITE) MCU_BADGES.check(MCU_SITE.toast);
-    // Marks changed in another tab show up when you come back.
-    window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf(PREFIX) === 0) paint(); });
+    // Marks changed in another tab show up when you come back; not while a rating is being
+    // picked here, which would close the picker. That waits until it's done.
+    var later = false;
+    function repaint() {
+        var a = document.activeElement;
+        if (a && root.contains(a) && a.tagName === 'SELECT') { later = true; return; }
+        later = false;
+        var id = a && root.contains(a) && a.dataset ? a.dataset.rate : null;
+        paint();
+        if (id) { var f = root.querySelector('select[data-rate="' + id + '"]'); if (f) f.focus(); }
+    }
+    root.addEventListener('focusout', function () { if (later) setTimeout(repaint, 0); });
+    window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf(PREFIX) === 0) repaint(); });
 })();

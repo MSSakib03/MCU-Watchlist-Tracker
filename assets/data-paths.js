@@ -6,8 +6,9 @@
  *   label  the path's name (short: the same in a few words, for the Showing button)
  *   tip    what it is for, in a line
  *   ids    title ids from data.js and data-extended.js, in watching order
- * These are picks, not Marvel's lists. The Doomsday path follows the cast Marvel announced
- * (March 2025), so it may leave out someone the film itself brings back.
+ * These are picks, not Marvel's lists. The Doomsday path was built from the cast Marvel
+ * announced in March 2025 and ends with the film itself (out 18 December 2026); the "Ready for
+ * Doomsday" badge (badges.js) counts every title in it before the film.
  */
 window.MCU_PATHS = [
     { key: 'infinity', short: 'Infinity shortcut', label: 'Infinity Saga shortcut',
@@ -17,7 +18,7 @@ window.MCU_PATHS = [
       tip: 'The films and series the Multiverse Saga is built on, up to Doomsday',
       ids: ['s_wanda', 's_loki1', 'm19_nwh', 'm20_doc2', 'm21_ant3', 's_loki2', 'm23_dw', 'm24_cap4', 'o_thunder', 'm25_ff', 'm26_dd'] },
     { key: 'doomsday', short: 'Before Doomsday', label: 'Before Avengers: Doomsday',
-      tip: 'Where the announced Doomsday cast was last seen, plus the X-Men films that bring Fox’s team in',
+      tip: 'Where the Doomsday cast was last seen, plus the X-Men films that bring Fox’s team in, then the film itself',
       ids: ['m15', 's_falcon', 's_loki1', 'o_shang', 'o_bp2', 'o_thor4', 'm21_ant3', 's_loki2', 'o_marvels', 'xm_x1', 'xm_x2', 'xm_x3', 'm23_dw', 'm24_cap4', 'o_thunder', 'm25_ff', 'm26_dd'] },
     { key: 'peters', short: 'Three Spider-Men', label: 'The three Spider-Men',
       tip: 'Tobey Maguire’s and Andrew Garfield’s films, then Tom Holland’s up to No Way Home and Brand New Day',

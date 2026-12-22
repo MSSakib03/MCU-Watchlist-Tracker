@@ -70,6 +70,8 @@
         var(--map-bg);
     box-shadow: var(--shadow-card);
     cursor: grab;
+    /* Pinch zoom is the map's own (lines.js), so the page doesn't zoom instead. */
+    touch-action: pan-x pan-y;
     --lm-bg: var(--map-bg);
 }
 /* Light: a bright paper with soft colour in its corners, like the multiverse sky, so the map
@@ -160,12 +162,16 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-vt.soon { fill: var(--text-2); font-style: italic; }
 .lm-vm { font-size: 11px; fill: var(--muted); }
 .lm-vgap { font-size: 10px; font-style: italic; fill: var(--muted); }
+.lm-vn { font-size: 10.5px; font-style: italic; font-weight: 500; fill: var(--text-2); }
 .vtog { cursor: pointer; outline: none; }
 .vtog .vt-hit { fill: transparent; stroke: none; }
 .lm-dothits .dhit { fill: transparent; cursor: pointer; }
 .vtog circle { fill: transparent; stroke: var(--border-2); stroke-width: 1.5; transition: fill .2s, stroke .2s; }
 .vtog path { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
 .vtog:hover circle, .vtog:focus-visible circle { stroke: var(--gold); }
+.vtog:focus-visible .vt-hit { stroke: var(--gold); stroke-width: 1.5; }
+.lm-panel:focus { outline: none; }
+.lm-panel:focus-visible { outline: 2px solid var(--c, var(--gold)); outline-offset: 2px; }
 .vtog.on circle { fill: var(--green); stroke: var(--green); }
 .vtog.on path { stroke: #fff; opacity: 1; }
 
@@ -247,6 +253,11 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
     .lm-scroll { border-radius: 14px; margin: 0 -6px; }
     .lm-legend { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px 4px; scrollbar-width: none; }
     .lm-legend::-webkit-scrollbar { display: none; }
+    /* A soft edge where more chips wait out of sight. */
+    .lm-legend.fade-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+    .lm-legend.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px); mask-image: linear-gradient(90deg, transparent, #000 36px); }
+    .lm-legend.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+    .lm.exporting .lm-legend { -webkit-mask-image: none; mask-image: none; }
     .lm-lg { flex-shrink: 0; }
     .lm.exporting .lm-legend { flex-wrap: wrap; overflow: visible; margin: 0 0 10px; padding: 0; }
     .lm-panel { bottom: 8px; border-radius: 16px; }

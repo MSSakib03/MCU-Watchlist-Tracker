@@ -158,6 +158,11 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
     font: inherit; font-size: 13.5px; padding: 8px 0;
 }
 .search input::placeholder { color: var(--muted); }
+/* Under 16px, iPhones zoom the page in when the field takes focus. */
+@media (hover: none) { .search input { font-size: 16px; padding: 7px 0; } }
+.search { cursor: text; }
+/* A short label under each filter icon; only phones show it (see below). */
+.chip .lbl-s { display: none; }
 
 .chip, .mini-btn {
     display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;
@@ -236,10 +241,15 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 .sp-switch input:focus-visible + .sw { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sp-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
 
-/* Phones: the toolbar keeps icons only, and the menu becomes a bottom sheet. */
+/* Phones: the filter buttons show a short word under their icon, and the menu becomes a bottom sheet. */
 @media (max-width: 640px) {
     .toolbar { flex-wrap: wrap; }
     .toolbar .chip .lbl { display: none; }
+    .toolbar > .chip, .toolbar > .char-wrap > .chip, .toolbar > .menu > .chip {
+        position: relative; flex-direction: column; justify-content: center; gap: 2px; padding: 5px 7px 4px; min-width: 50px; min-height: 40px;
+    }
+    .toolbar .chip .lbl-s { display: block; font-size: 10px; line-height: 1.1; letter-spacing: 0.01em; font-weight: 500; }
+    .toolbar #f-chars .ch-n { position: absolute; top: 2px; right: 3px; min-width: 15px; height: 15px; line-height: 15px; font-size: 9.5px; padding: 0 3px; }
     .search { flex-basis: 96px; }
     .toolbar { gap: 6px; }
     .show-wrap { flex: 1 1 100%; }
@@ -275,12 +285,18 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 }
 .menu-panel button:hover, .menu-panel button:focus-visible { background: rgba(var(--ink),0.06); color: var(--text); }
 .menu-panel button.danger { color: var(--danger); }
+.menu-k { padding: 6px 10px 3px; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+.menu-panel [role="menuitemradio"] { padding-top: 7px; padding-bottom: 7px; }
+.menu-panel [role="menuitemradio"] svg { visibility: hidden; color: var(--gold); }
+.menu-panel [role="menuitemradio"][aria-checked="true"] { color: var(--text); }
+.menu-panel [role="menuitemradio"][aria-checked="true"] svg { visibility: visible; }
 .menu-panel svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .menu-panel hr { border: 0; border-top: 1px solid var(--border); margin: 5px 4px; }
 
 /* ── Sections (phase / era) ───────────────────────────────── */
 .section { margin-top: 26px; }
 .section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.section-h { flex: 1; min-width: 0; display: flex; margin: 0; font: inherit; }
 .section-toggle {
     display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; text-align: left;
     background: none; border: 0; padding: 4px 0;
@@ -311,6 +327,9 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 .section.done .section-count { color: var(--green); }
 .section-all { padding: 5px 9px; font-size: 11.5px; }
 .section.collapsed .rows { display: none; }
+/* A folded section with search or character hits shows them, but stays folded for later. */
+.section.collapsed.peek .rows { display: block; }
+.section.collapsed.peek .section-toggle .chev { transform: rotate(-45deg); }
 .section-saga {
     margin: 40px 0 0; text-align: center; position: relative;
     font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted);
@@ -323,21 +342,29 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
    type share the type's colour; the only filled pills are Essential, upcoming and New. */
 .movie-row {
     --accent: var(--c-movie);
-    display: flex; align-items: center; gap: 14px; position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 14px; position: relative;
     background: var(--card); border: 1px solid var(--border); border-radius: 12px;
     margin-bottom: 7px; padding: 12px 14px 12px 17px; box-shadow: var(--shadow-card);
     transition: background .2s, border-color .2s, opacity .2s, box-shadow .2s;
 }
 .movie-row::before {
-    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent);
+    /* Rounded to match the card, so the row needs no overflow: hidden (which cut off the button tips). */
+    content: ''; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 5px; background: var(--accent); border-radius: 12px 0 0 12px;
 }
 .movie-row.is-optional::before { opacity: 0.35; }
 .movie-row:hover { background: var(--card-hov); border-color: var(--border-2); }
-.movie-row.is-watched, .movie-row.is-skipped { opacity: 0.58; box-shadow: none; }
-.movie-row.is-watched:hover, .movie-row.is-skipped:hover { opacity: 0.9; }
+.movie-row.is-watched, .movie-row.is-skipped {
+    /* Quieter by colour, not by fading the whole card, so the text keeps enough contrast. */
+    box-shadow: none; background: color-mix(in srgb, var(--card) 45%, var(--bg)); border-color: rgba(var(--ink),0.07);
+}
+.movie-row.is-watched:hover, .movie-row.is-skipped:hover { background: var(--card-hov); }
+.movie-row.is-watched::before { opacity: 0.35; }
 .movie-row.is-watched .row-title { text-decoration: line-through; text-decoration-color: rgba(var(--ink),0.35); color: var(--text-2); }
 .movie-row.is-skipped .row-title { color: var(--text-2); }
 .movie-row.is-skipped::before { opacity: 0.2; }
+.movie-row.is-watched .row-meta, .movie-row.is-skipped .row-meta { color: var(--muted); }
+.movie-row.is-watched .badge, .movie-row.is-skipped .badge { opacity: 0.75; }
+.movie-row.is-watched .action-btn:not([aria-pressed="true"]), .movie-row.is-skipped .action-btn:not([aria-pressed="true"]) { background: none; }
 /* By day a faded card looks dirty, so a done row keeps full strength and only goes quiet:
    an off-white card, a grey title and a fainter colour bar. */
 html[data-theme="light"] .movie-row.is-watched, html[data-theme="light"] .movie-row.is-skipped { opacity: 1; background: var(--bg-2); background: color-mix(in srgb, var(--card) 55%, var(--bg)); border-color: rgba(var(--ink),0.08); }
@@ -348,7 +375,7 @@ html[data-theme="light"] .movie-row.is-watched .row-meta, html[data-theme="light
 html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] .movie-row.is-skipped .badge { opacity: 0.6; }
 .movie-row.is-next { border-color: rgba(var(--gold-rgb),0.5); box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.18), 0 6px 22px rgba(var(--gold-rgb),0.12); }
 .movie-row.flash { animation: flash 1.4s ease; }
-@keyframes flash { 0%, 40% { background: rgba(var(--gold-rgb),0.16); } 100% { background: var(--card); } }
+@keyframes flash { 0%, 40% { background: rgba(var(--gold-rgb),0.16); } }
 
 .movie-row[data-type="series"]    { --accent: var(--c-series); }
 .movie-row[data-type="defenders"] { --accent: var(--c-defenders); }
@@ -382,7 +409,7 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 .badge.skip { color: var(--text-2); border-color: var(--border-2); background: rgba(var(--ink),0.05); }
 
 /* Narrow phones: the search gets its own line, and the filter buttons share the next one. */
-@media (max-width: 400px) {
+@media (max-width: 480px) {
     .toolbar .search { flex: 1 1 100%; }
     .toolbar > .chip, .toolbar > .char-wrap, .toolbar > .menu { flex: 1 1 0; min-width: 0; }
     .toolbar > .chip, .toolbar > .char-wrap > .chip, .toolbar > .menu > .chip { width: 100%; justify-content: center; }
@@ -576,14 +603,21 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
 .action-btn[data-type="sk"][aria-pressed="true"] { color: var(--text); background: rgba(var(--ink),0.08); border-color: var(--border-2); }
 .action-btn[data-type="sk"] svg { width: 16px; height: 16px; }
 
-@media (hover: hover) {
-    .action-btn::after {
-        content: attr(data-tip); position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%);
-        background: var(--panel); border: 1px solid var(--border-2); color: var(--text); font-size: 10.5px; white-space: nowrap;
-        padding: 4px 8px; border-radius: 5px; pointer-events: none; opacity: 0; transition: opacity .15s;
-    }
-    .action-btn:hover::after { opacity: 1; }
+/* Each button's name, shown above it on hover and on keyboard focus. */
+.action-btn::after {
+    content: attr(data-tip); position: absolute; z-index: 5; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%);
+    background: var(--panel); border: 1px solid var(--border-2); color: var(--text); font-size: 10.5px; white-space: nowrap;
+    padding: 4px 8px; border-radius: 5px; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s;
+    box-shadow: var(--shadow-card);
 }
+/* The last button sits at the row's right edge: its tip lines up right, so it stays on screen. */
+.row-actions .action-btn:last-child::after { left: auto; right: 0; transform: none; }
+.action-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.action-btn:focus-visible::after { opacity: 1; visibility: visible; }
+@media (hover: hover) {
+    .action-btn:hover::after { opacity: 1; visibility: visible; }
+}
+.movie-row:hover, .movie-row:focus-within { z-index: 2; }
 
 @media (max-width: 520px) {
     .wrap { padding: 24px 12px 0; }

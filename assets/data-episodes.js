@@ -48,7 +48,7 @@ window.MCU_EPISODES = {
     tv_cloak1: 10, tv_cloak2: 10, tv_helstrom: 10,
 
     /* ── Rarer titles (folded "deep" sections) ── */
-    xm_evo: [13, 17, 8, 13], xm_wxm: 26,
+    xm_evo: [13, 20, 13, 6], xm_wxm: 26,  // Evolution: 52 episodes (app.js moves ticks saved as 13/17/8/13)
     sp_tv77: [6, 8],                    // the TV film, then 13 episodes
     sp_tv81s: 26,
     lg_hulk77: [10, 22, 23, 18, 7],     // the weekly series, without the TV films
