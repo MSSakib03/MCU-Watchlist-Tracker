@@ -68,7 +68,16 @@ html[data-theme="light"] .me-badges li.on .me-bp { color: var(--gold-deep); }
 .me-rate li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
 .me-rate li + li { border-top: 1px solid var(--border); }
 .me-rate .me-tt b { font-size: 13.5px; font-weight: 600; color: var(--text); }
-.me-rate select {
+.me-pick { flex-shrink: 0; }
+.me-top .me-pick select { min-height: 32px; font-size: 13.5px; font-weight: 700; color: var(--heading); padding: 4px 6px; font-variant-numeric: tabular-nums; }
+.me-rest { margin-top: 8px; font-size: 13px; }
+.me-rest summary { cursor: pointer; color: var(--muted); font-size: 12.5px; padding: 4px 2px; }
+.me-rest summary:hover { color: var(--text); }
+.me-rest ul { list-style: none; margin: 6px 0 0; padding: 4px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.me-rest li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.me-rest li + li { border-top: 1px solid var(--border); }
+.me-rest .me-tt b { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.me-rate select, .me-pick select {
     font: inherit; font-size: 13px; color: var(--text); cursor: pointer; min-height: 34px;
     background: var(--card); border: 1px solid var(--border-2); border-radius: 8px; padding: 5px 8px;
 }
@@ -77,6 +86,11 @@ html[data-theme="light"] .me-badges li.on .me-bp { color: var(--gold-deep); }
 .me-foot { margin: 0 2px 10px; font-size: 13px; color: var(--text-2); }
 .me-foot a { color: var(--gold-2); }
 html[data-theme="light"] .me-foot a { color: var(--gold-deep); }
+@media (max-width: 520px) {
+    .me-top li { gap: 8px; padding: 9px 10px; }
+    .me-rank { width: 18px; }
+    .me-top .me-pick select { padding: 4px 2px; }
+}
 
 /* Watch history, a heading for each month */
 .me-month { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 12px 2px 6px; }

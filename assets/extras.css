@@ -118,6 +118,8 @@
 .chart-grid.dense .cnode .watch-btn { width: 24px; height: 24px; }
 .row-label small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pc, var(--gold)); }
 .row-label.ph { border-right: 3px solid color-mix(in srgb, var(--pc) 70%, transparent); padding-right: 8px; margin-right: -4px; }
+.row-label.ph2 { border-image: linear-gradient(color-mix(in srgb, var(--pc0) 70%, transparent) 50%, color-mix(in srgb, var(--pc) 70%, transparent) 50%) 1; }
+.ph-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pc); margin-right: 5px; vertical-align: 1px; }
 .chart-hint { display: none; text-align: center; font-size: 12px; color: var(--muted); margin: -10px 0 12px; }
 @media (max-width: 760px) { .chart-hint { display: block; } }
 

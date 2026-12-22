@@ -46,7 +46,11 @@
     var DEFS = { defs: 1, marker: 1, lineargradient: 1, radialgradient: 1, filter: 1, clippath: 1, mask: 1, pattern: 1, symbol: 1 };
     var TEXTISH = { text: 1, tspan: 1, textpath: 1 };
 
-    function copySvg(n, inDef) {
+    // Spoiler-free mode blurs some words with a CSS filter. A file keeps no such blur for sure
+    // (and the words would be in it as text), so they are written as dots instead.
+    function blurred(cs) { return /blur\(/.test(cs.filter || ''); }
+    var HIDDEN = '•••';
+    function copySvg(n, inDef, spoil) {
         if (n.nodeType === 3) return document.createTextNode(n.nodeValue);
         if (n.nodeType !== 1) return null;
         var tag = n.tagName.toLowerCase();
@@ -54,6 +58,7 @@
         var def = inDef || !!DEFS[tag];
         var cs = window.getComputedStyle(n);
         if (!def && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse')) return null;
+        var sp = spoil || (!def && blurred(cs));
         var c = document.createElementNS(NS, tag === 'svg' ? 'svg' : n.tagName);
         for (var i = 0; i < n.attributes.length; i++) {
             var a = n.attributes[i];
@@ -67,6 +72,7 @@
             if (p === 'stroke-width' && cs.getPropertyValue('stroke') === 'none') return;
             if (p === 'stop-color' && tag !== 'stop') return;
             if (p === 'stop-opacity' && (tag !== 'stop' || v === '1')) return;
+            if (p === 'filter' && sp && /blur\(/.test(v)) return;
             st.push(p + ':' + localUrl(normColor(v)));
         });
         var upper = false;
@@ -79,8 +85,15 @@
             upper = cs.textTransform === 'uppercase';
         }
         if (st.length) c.setAttribute('style', st.join(';'));
+        if (sp && TEXTISH[tag]) {
+            // Hidden words: one set of dots, where the first line of them starts.
+            var first = null;
+            for (var j = n.firstChild; j && !first; j = j.nextSibling) if (j.nodeType === 1 && TEXTISH[j.tagName.toLowerCase()]) first = copySvg(j, def, false);
+            if (first) { first.textContent = HIDDEN; c.appendChild(first); } else c.textContent = HIDDEN;
+            return c;
+        }
         for (var k = n.firstChild; k; k = k.nextSibling) {
-            var kc = copySvg(k, def);
+            var kc = copySvg(k, def, sp);
             if (!kc) continue;
             if (kc.nodeType === 3 && upper) kc.nodeValue = kc.nodeValue.toUpperCase();
             c.appendChild(kc);
@@ -148,7 +161,17 @@
         var fill = null;
         if (cs.backgroundImage && cs.backgroundImage !== 'none') fill = gradient(cs.backgroundImage, defs);
         if (!fill && !clear(cs.backgroundColor)) fill = normColor(cs.backgroundColor);
-        if (fill) ops.push(node('rect', { x: r1(R.x), y: r1(R.y), width: r1(R.w), height: r1(R.h), rx: rad || null, style: 'fill:' + fill + (op < 1 ? ';opacity:' + r1(op * 100) / 100 : '') }));
+        // A ring drawn with box-shadow (0 0 0 Npx colour), such as the edge that marks an
+        // essential card, becomes a line round the box.
+        if (cs.boxShadow && cs.boxShadow !== 'none') splitTop(cs.boxShadow).forEach(function (sh) {
+            var m = /^(.*?\))?\s*(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px\s+([\d.]+)px(\s+inset)?\s*(rgba?\([^)]*\)|color\([^)]*\))?$/.exec(sh.trim());
+            if (!m || m[6]) return;
+            var c = m[1] || m[7], sp = parseFloat(m[5]);
+            if (!c || clear(c) || parseFloat(m[2]) || parseFloat(m[3]) || parseFloat(m[4]) || !(sp > 0)) return;
+            ops.push(node('rect', { x: r1(R.x - sp / 2), y: r1(R.y - sp / 2), width: r1(R.w + sp), height: r1(R.h + sp), rx: rad ? r1(rad + sp / 2) : null,
+                style: 'fill:none;stroke:' + normColor(c) + ';stroke-width:' + sp + (op < 1 ? ';opacity:' + r1(op * 100) / 100 : '') }));
+        });
+        if (fill) ops.unshift(node('rect', { x: r1(R.x), y: r1(R.y), width: r1(R.w), height: r1(R.h), rx: rad || null, style: 'fill:' + fill + (op < 1 ? ';opacity:' + r1(op * 100) / 100 : '') }));
         var sides = ['Top', 'Right', 'Bottom', 'Left'].map(function (s) {
             return { s: s, w: px(cs['border' + s + 'Width']), c: cs['border' + s + 'Color'], st: cs['border' + s + 'Style'] };
         }).filter(function (b) { return b.w > 0 && b.st !== 'none' && b.st !== 'hidden' && !clear(b.c); });
@@ -188,7 +211,9 @@
     }
 
     // The text of one text node, line by line as the page wrapped it.
-    function textOps(tn, cs, origin, clipR, op) {
+    // spoil: the words are blurred on screen, so they go in as dots. fit: the fonts are not in the
+    // file, so each line is held to the width it has on screen whatever font draws it.
+    function textOps(tn, cs, origin, clipR, op, spoil, fit) {
         var txt = tn.nodeValue;
         if (!/\S/.test(txt)) return [];
         var range = document.createRange();
@@ -223,7 +248,10 @@
             if (!keep.length) return;
             var s = keep.map(function (w) { return w.s; }).join(' ') + (cut ? '…' : '');
             if (upper) s = s.toUpperCase();
-            var t = node('text', { x: r1(keep[0].x), y: r1(l.y + l.h * 0.77), style: style });
+            if (spoil) { if (ops.length) return; s = HIDDEN; }
+            var lw = keep[keep.length - 1].x + keep[keep.length - 1].w - keep[0].x;
+            var t = node('text', { x: r1(keep[0].x), y: r1(l.y + l.h * 0.77), style: style,
+                textLength: fit && !spoil && !cut && lw > 0 ? r1(lw) : null, lengthAdjust: fit && !spoil && !cut && lw > 0 ? 'spacingAndGlyphs' : null });
             t.textContent = s;
             ops.push(t);
         });
@@ -231,8 +259,12 @@
     }
 
     // Walks one part of the page and collects what to draw, in paint order.
-    function drawPart(root, defs) {
+    function drawPart(root, defs, fit) {
         var origin = root.getBoundingClientRect();
+        // A drawing with a viewBox (the multiverse map) is saved at its own size, not at the size a
+        // phone shows it, so the picture stays sharp.
+        var sc = 1;
+        if (root.tagName.toLowerCase() === 'svg' && root.viewBox && root.viewBox.baseVal && root.viewBox.baseVal.width > origin.width) sc = root.viewBox.baseVal.width / origin.width;
         var ops = [], order = 0;
         function push(z, el) { ops.push({ z: z, i: order++, el: el }); }
         function rel(r) { return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height }; }
@@ -241,10 +273,11 @@
             var x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
             return { x: x, y: y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) };
         }
-        function walk(e, z, op, clipR) {
+        function walk(e, z, op, clipR, spoil) {
             var cs = window.getComputedStyle(e);
             if (cs.display === 'none' || cs.visibility === 'hidden') return;
             if (e.hidden) return;
+            spoil = spoil || blurred(cs);
             var o2 = op * (parseFloat(cs.opacity) || 0);
             if (o2 <= 0.01) return;
             if (cs.position !== 'static' && cs.zIndex !== 'auto') z = parseInt(cs.zIndex, 10) || 0;
@@ -252,10 +285,10 @@
             if (clipR && (R.x > clipR.x + clipR.w || R.y > clipR.y + clipR.h || R.x + R.w < clipR.x || R.y + R.h < clipR.y)) return;
             var tag = e.tagName.toLowerCase();
             if (tag === 'svg') {
-                var c = copySvg(e, false);
+                var c = copySvg(e, false, spoil);
                 if (!c) return;
-                c.setAttribute('x', r1(R.x)); c.setAttribute('y', r1(R.y));
-                c.setAttribute('width', r1(R.w)); c.setAttribute('height', r1(R.h));
+                c.setAttribute('x', r1(R.x * sc)); c.setAttribute('y', r1(R.y * sc));
+                c.setAttribute('width', r1(R.w * sc)); c.setAttribute('height', r1(R.h * sc));
                 if (!c.getAttribute('viewBox') && e.viewBox && e.viewBox.baseVal && e.viewBox.baseVal.width) {
                     var vb = e.viewBox.baseVal; c.setAttribute('viewBox', [vb.x, vb.y, vb.width, vb.height].join(' '));
                 }
@@ -268,15 +301,15 @@
             var c2 = clipR;
             if (e !== root && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) c2 = inter(clipR, R);
             for (var k = e.firstChild; k; k = k.nextSibling) {
-                if (k.nodeType === 3) textOps(k, cs, origin, c2, o2).forEach(function (n) { push(z, n); });
-                else if (k.nodeType === 1) walk(k, z, o2, c2);
+                if (k.nodeType === 3) textOps(k, cs, origin, c2, o2, spoil, fit).forEach(function (n) { push(z, n); });
+                else if (k.nodeType === 1) walk(k, z, o2, c2, spoil);
             }
         }
-        walk(root, 0, 1, null);
+        walk(root, 0, 1, null, false);
         ops.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
         var g = node('g', {});
         ops.forEach(function (o) { g.appendChild(o.el); });
-        return { g: g, w: origin.width, h: origin.height };
+        return { g: g, w: origin.width * sc, h: origin.height * sc };
     }
 
     /* ── Fonts ─────────────────────────────────────────────── */
@@ -288,7 +321,9 @@
         if (fontsP) return fontsP;
         var link = document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
         if (!link || !window.fetch) return (fontsP = Promise.resolve(''));
-        var fallback = '@import url("' + link.href + '");';
+        // Without the font files the picture uses the reader's own fonts. (An @import would not load
+        // inside an image, so it isn't used; page text keeps its measured widths instead, see textOps.)
+        var fallback = '';
         fontsP = fetch(link.href).then(function (r) { if (!r.ok) throw new Error('fonts'); return r.text(); }).then(function (css) {
             // Only the Latin blocks, and one face per file (a variable font serves every weight).
             var faces = {};
@@ -343,8 +378,8 @@
             if (fonts) { var st = node('style', {}); st.textContent = fonts; defs.appendChild(st); }
             // A part may need a moment to lay out for the picture, such as a legend that scrolls on a phone.
             if (job.prepare) job.prepare();
-            var drawn;
-            try { drawn = parts.map(function (p) { return drawPart(p, defs); }); } finally { if (job.restore) job.restore(); }
+            var drawn, embedded = /@font-face/.test(fonts || '');
+            try { drawn = parts.map(function (p) { return drawPart(p, defs, !embedded); }); } finally { if (job.restore) job.restore(); }
             var W = Math.ceil(Math.max.apply(null, drawn.map(function (d) { return d.w; })) + PAD * 2);
             var H = Math.ceil(HEAD + drawn.reduce(function (s, d) { return s + d.h; }, 0) + GAP * (drawn.length - 1) + PAD);
             svg.setAttribute('width', W); svg.setAttribute('height', H);
@@ -380,23 +415,34 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     }
     function toPng(pic) {
+        // Phones and tablets refuse big canvases (an iPhone draws nothing past about 16.7 million
+        // pixels, and many Android phones stop well short of a desktop's limit), so a touch screen
+        // or a device with little memory gets a smaller cap. If drawing still fails, it tries again smaller.
+        var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+        var small = ios || navigator.maxTouchPoints > 0 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+        var max = small ? 8192 : 16000, area = small ? 16e6 : 60e6;
+        var scale = Math.min(2, max / pic.w, max / pic.h, Math.sqrt(area / (pic.w * pic.h)));
         return new Promise(function (ok, no) {
-            // iPhones and iPads draw nothing on a canvas over about 16.7 million pixels.
-            var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
-            var max = 16000, scale = Math.min(2, max / pic.w, max / pic.h, Math.sqrt((ios ? 16e6 : 60e6) / (pic.w * pic.h)));
             var img = new Image();
             var url = URL.createObjectURL(new Blob([pic.xml], { type: 'image/svg+xml;charset=utf-8' }));
-            img.onload = function () {
+            function draw(k, tries) {
+                function retry(e) {
+                    if (tries < 3 && k > 0.3) draw(k * 0.6, tries + 1);
+                    else { URL.revokeObjectURL(url); no(e || new Error('PNG failed')); }
+                }
                 try {
                     var cv = document.createElement('canvas');
-                    cv.width = Math.round(pic.w * scale); cv.height = Math.round(pic.h * scale);
+                    cv.width = Math.max(1, Math.round(pic.w * k)); cv.height = Math.max(1, Math.round(pic.h * k));
                     var ctx = cv.getContext('2d');
-                    ctx.scale(scale, scale);
+                    if (!ctx) { retry(); return; }
+                    ctx.scale(k, k);
                     ctx.drawImage(img, 0, 0, pic.w, pic.h);
-                    URL.revokeObjectURL(url);
-                    cv.toBlob(function (b) { if (b) ok(b); else no(new Error('PNG failed')); }, 'image/png');
-                } catch (e) { URL.revokeObjectURL(url); no(e); }
-            };
+                    cv.toBlob(function (b) {
+                        if (b && b.size > 0) { URL.revokeObjectURL(url); ok(b); } else retry();
+                    }, 'image/png');
+                } catch (e) { retry(e); }
+            }
+            img.onload = function () { draw(scale, 0); };
             img.onerror = function () { URL.revokeObjectURL(url); no(new Error('Could not draw the picture')); };
             img.src = url;
         });
@@ -405,7 +451,8 @@
 
     function run(getJob, kind) {
         var job = getJob();
-        var name = slug(job.name || pageTitle()) + (job.suffix ? '-' + slug(job.suffix) : '');
+        var d = new Date(), pad = function (x) { return (x < 10 ? '0' : '') + x; };
+        var name = slug(job.name || pageTitle()) + (job.suffix ? '-' + slug(job.suffix) : '') + '-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
         return build(job).then(function (pic) {
             if (kind === 'svg') { save(new Blob([pic.xml], { type: 'image/svg+xml;charset=utf-8' }), name + '.svg'); return; }
             return toPng(pic).then(function (b) { save(b, name + '.png'); });

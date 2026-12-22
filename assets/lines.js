@@ -88,13 +88,21 @@
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Text width, for fitting names. Measured once per font with a canvas.
-    var ctx = null;
+    // Results are kept, since the same names are measured again on every layout and paint.
+    var ctx = null, widths = {}, nWidths = 0;
     function textW(s, font) {
+        var k = font + '|' + s, w = widths[k];
+        if (w != null) return w;
         if (!ctx) { try { ctx = document.createElement('canvas').getContext('2d'); } catch (e) { ctx = null; } }
         if (!ctx) return s.length * 6.4;
         ctx.font = font;
-        return ctx.measureText(s).width;
+        w = ctx.measureText(s).width;
+        if (++nWidths > 20000) { widths = {}; nWidths = 0; }
+        widths[k] = w;
+        return w;
     }
+    // A font that loads later measures differently, so the kept widths start again then.
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { widths = {}; nWidths = 0; });
     // ls: letter spacing in px per character, for text that CSS spaces out.
     function fit(s, max, font, ls) {
         ls = ls || 0;
@@ -301,6 +309,8 @@
             for (var i = 0; i < all.length; i++) {
                 if (!released(all[i].t)) { today = i ? (a[all[i - 1].key] + a[all[i].key]) / 2 : a[all[i].key] - o.sp / 2; break; }
             }
+            // Everything on the map is out: today is just past the last stop.
+            if (today == null && all.length) today = a[all[all.length - 1].key] + o.sp / 2;
         }
         return {
             all: all, rank: rank, pts: pts, laneB: b, b0: b0, ticks: ticks, today: today,
@@ -327,6 +337,8 @@
     function mount(container, spec, opts) {
         opts = opts || {};
         var key = 'mcu-ui-lines-' + (opts.key || 'map') + '-';
+        // A map by release date opens at today; one in story order opens at its start.
+        var startToday = opts.startToday != null ? !!opts.startToday : spec.axis === 'release';
         var model = readSpec(spec);
         var groups = spec.groups || [];
 
@@ -516,16 +528,17 @@
             pickPanel.querySelectorAll('.lm-chip[data-g]').forEach(function (b) { b.setAttribute('aria-pressed', String(!!on[b.dataset.g])); });
         }
 
-        function setZoom(z) {
+        // at: where in the frame to keep still (px from its left edge); the middle by default.
+        function setZoom(z, at) {
             z = Math.max(0.55, Math.min(2.2, z));
             if (Math.abs(z - zoom) < 0.001) return;
-            // Keep the middle of the view where it is.
             var horiz = orient === 'h';
-            var mid = horiz ? (scroller.scrollLeft + scroller.clientWidth / 2) : null;
+            if (at == null) at = scroller.clientWidth / 2;
+            var mid = horiz ? (scroller.scrollLeft + at) : null;
             var ratio = z / zoom;
             zoom = z; put(key + 'zoom', String(z));
             rebuild(false);
-            if (horiz) scroller.scrollLeft = Math.max(0, mid * ratio - scroller.clientWidth / 2);
+            if (horiz) scroller.scrollLeft = Math.max(0, mid * ratio - at);
         }
 
         /* State of the drawing */
@@ -581,14 +594,19 @@
             }
             if (essSeg) essSeg.mark(essential ? 'ess' : 'all');
             orSeg.mark(orient);
-            zoomBox.hidden = orient !== 'h';
+            // The List scrolls with the page, so it has no zoom; Today still works there.
+            zOut.hidden = zIn.hidden = orient !== 'h';
+            zoomBox.hidden = orient !== 'h' && !zToday;
             root.classList.toggle('is-v', orient === 'v');
             Object.keys(focusSet).forEach(function (k) { if (!vis.byLine[k]) delete focusSet[k]; });
             if (selected && !vis.keep[selected]) closePanel();
             paintLegend();
             if (animate && before && !reduceMotion) tween(before);
             else paint(lay.pts, 1);
-            if (resetScroll) { scroller.scrollLeft = 0; }
+            if (resetScroll) {
+                scroller.scrollLeft = 0;
+                if (startToday && orient === 'h') scrollToToday(false);
+            }
         }
 
         function tween(before) {
@@ -604,7 +622,11 @@
                     var p = target[s], q = before[s];
                     cur[s] = q ? { a: q.a + (p.a - q.a) * e, b: q.b + (p.b - q.b) * e, fresh: false } : { a: p.a, b: p.b, fresh: true };
                 });
+                var t0 = performance.now();
                 paint(cur, e);
+                // A frame this slow means a big map on a slow device: go straight to the end
+                // rather than redraw it many more times.
+                if (performance.now() - t0 > 28) k = 1;
                 if (k < 1) anim = requestAnimationFrame(step); else { anim = null; paint(target, 1); }
             }
             anim = requestAnimationFrame(step);
@@ -617,11 +639,36 @@
             return { W: W, lx: lx, room: W - lx - 40, head: W - lx - 8 };
         }
         function baseLines() { return o.sp >= 50 ? 2 : 1; }
+        // The notes the Map writes along its lines (branches, joins, ends, crossovers and jumps),
+        // gathered by stop for the List, which has no room to write them on the lines.
+        var NOTE_FONT = 'italic 500 10.5px "DM Sans", system-ui';
+        function listNotes() {
+            var n = {};
+            function add(k, txt, ids) {
+                if (!txt) return;
+                var x = n[k] || (n[k] = { t: [], ids: [] });
+                if (x.t.indexOf(txt) === -1) x.t.push(txt);
+                ids.forEach(function (id) { if (x.ids.indexOf(id) === -1) x.ids.push(id); });
+            }
+            vis.lines.forEach(function (v) {
+                if (v.fork && v.fork.label) add(v.stops[0].key, '↱ ' + v.fork.label, v.fork.auto ? [] : [v.fork.from.id]);
+                if (v.merge && v.merge.label) add(v.last.key, '↳ ' + v.merge.label, [v.last.id, v.merge.to.id]);
+                else if (v.stop) add(v.last.key, '▪ ' + v.stop, []);
+            });
+            vis.events.forEach(function (e) {
+                var ids = [e.from.id, e.to.id], lab = e.label || '';
+                if (e.kind === 'jump') { add(e.from.key, '↶ ' + lab, ids); add(e.to.key, '↷ ' + lab, ids); }
+                else { add(e.from.key, '→ ' + lab, ids); add(e.to.key, '← ' + lab, ids); }
+            });
+            return n;
+        }
+        function noteLines(nt, room) { return nt ? wrapN(nt.t.join(' · '), room, NOTE_FONT, 2) : []; }
         function listRoom() {
-            var c = listCols(), g = {}, any = false;
+            var c = listCols(), g = {}, any = false, notes = listNotes();
             lay.all.forEach(function (s) {
                 var n = wrapN(s.label, c.room, LIST_FONT, 9).length, extra = n - baseLines();
-                if (extra > 0) { g[s.key] = { pre: extra * 7.5, post: extra * 7.5, lines: n }; any = true; }
+                var nl = noteLines(notes[s.key], c.room).length;
+                if (extra > 0 || nl) { g[s.key] = { pre: Math.max(0, extra) * 7.5 + nl * 6.5, post: Math.max(0, extra) * 7.5 + nl * 6.5, lines: n }; any = true; }
             });
             lay.ticks.forEach(function (t) {
                 var n = wrapN(t.label.toUpperCase(), c.head, ERA_FONT, 3, 1.47).length;
@@ -644,7 +691,7 @@
             if (orient !== 'h') return;
             var TH = 38 * Math.PI / 180, cs = Math.cos(TH), sn = Math.sin(TH), H = 13;
             var font = '600 11.5px "DM Sans", system-ui, sans-serif';
-            var placed = placedRects = [];
+            var placed = placedRects = new Bins();
             // Keep clear of the names written along branch lines where they start.
             vis.lines.forEach(function (v) {
                 if (!v.stops.length) return;
@@ -683,13 +730,14 @@
                 return p;
             }
             // Other stops' dots: a name goes the other way rather than cover one, if it can.
-            var dots = lay.all.map(function (s) {
+            var dots = new Bins();
+            lay.all.forEach(function (s) {
                 var p = lay.pts[s.key];
-                if (!p) return null;
+                if (!p) return;
                 var d = [[p.a - 5.5, p.b - 5.5], [p.a + 5.5, p.b - 5.5], [p.a + 5.5, p.b + 5.5], [p.a - 5.5, p.b + 5.5]];
                 d.key = s.key;
-                return d;
-            }).filter(Boolean);
+                dots.push(d);
+            });
             order.forEach(function (s) {
                 var pt = lay.pts[s.key];
                 var text = fit(s.label, 320, font);
@@ -700,8 +748,8 @@
                         var dir = tries[i];
                         // Upward names turn -38° from their baseline; downward ones +38° and sit 9px lower.
                         var q = dir < 0 ? rect(pt.a + 6, pt.b - 9, -1, w, -H, 3) : rect(pt.a + 6, pt.b + 9, 1, w, -4, 12);
-                        if (inBounds(q) && !placed.some(function (r) { return hit(r, q); }) &&
-                            (pass || !dots.some(function (r) { return r.key !== s.key && hit(r, q); }))) {
+                        if (inBounds(q) && !placed.hits(q) &&
+                            (pass || !dots.hits(q, function (r) { return r.key !== s.key; }))) {
                             placed.push(q);
                             labelPlace[s.key] = { dir: dir, text: text };
                             return;
@@ -713,7 +761,7 @@
             placeStubs(placed, dots);
             // The map is as wide as its last name reaches, so no name runs off its edge.
             var far = 0;
-            placed.concat(stubRectsAll).forEach(function (r) { r.forEach(function (c) { far = Math.max(far, c[0]); }); });
+            placed.all.concat(stubRectsAll).forEach(function (r) { r.forEach(function (c) { far = Math.max(far, c[0]); }); });
             if (far + 14 > lay.lenA) lay.lenA = Math.ceil(far + 14);
             // The corners of a slanted name, from its local box x 0..w, y y0..y1.
             function rect(x, y, sgn, w, y0, y1) {
@@ -754,9 +802,10 @@
         var stubPlace = {}, stubRectsAll = [];
         function placeStubs(placed, dots) {
             stubPlace = {}; stubRectsAll = [];
-            var stubN = {}, rects = [], font = '600 10.5px "DM Sans", system-ui';
+            var stubN = {}, rects = new Bins(), font = '600 10.5px "DM Sans", system-ui';
             // The lines themselves, their stops and the notes on their gaps are kept clear too.
-            var keep = placed.concat(dots);
+            var keep = new Bins();
+            placed.all.concat(dots.all).forEach(function (r) { keep.push(r); });
             vis.lines.forEach(function (v) {
                 if (!v.stops.length) return;
                 var p0 = lay.pts[v.stops[0].key], pl = lay.pts[v.last.key];
@@ -780,7 +829,7 @@
                         var x0 = c[0] > 0 ? g.ea + 6 : g.ea - 6 - w, y0 = g.eb + c[1];
                         var tr = [[x0, y0 - 7], [x0 + w, y0 - 7], [x0 + w, y0 + 5], [x0, y0 + 5]];
                         if (y0 < 30 || y0 > lay.lenB - 8) return false;
-                        if (keep.some(function (r) { return hit(r, tr); }) || rects.some(function (r) { return hit(r, tr); })) return false;
+                        if (keep.hits(tr) || rects.hits(tr)) return false;
                         rects.push(tr); stubRectsAll.push(tr);
                         got = { side: c[0], dy: c[1] };
                         return true;
@@ -792,6 +841,8 @@
         }
         // Do two convex four-sided shapes overlap? (separating axis test)
         function hit(A, B) {
+            var a = box(A), b = box(B);
+            if (a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1]) return false;
             var polys = [A, B];
             for (var i = 0; i < 2; i++) {
                 var P = polys[i];
@@ -806,6 +857,32 @@
             }
             return true;
         }
+
+        // The bounding box of a four-sided shape [x0, y0, x1, y1], worked out once.
+        function box(r) {
+            if (!r.bb) {
+                var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                r.forEach(function (c) { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]); });
+                r.bb = [x0, y0, x1, y1];
+            }
+            return r.bb;
+        }
+        // Shapes sorted into columns along the map, so a test only looks at its neighbours.
+        function Bins() { this.all = []; this.c = {}; }
+        Bins.prototype.push = function (r) {
+            var b = box(r), i0 = Math.floor(b[0] / 96), i1 = Math.floor(b[2] / 96);
+            this.all.push(r);
+            for (var i = i0; i <= i1; i++) (this.c[i] || (this.c[i] = [])).push(r);
+        };
+        Bins.prototype.hits = function (q, ok) {
+            var b = box(q), i0 = Math.floor(b[0] / 96), i1 = Math.floor(b[2] / 96);
+            for (var i = i0; i <= i1; i++) {
+                var list = this.c[i];
+                if (!list) continue;
+                for (var j = 0; j < list.length; j++) if ((!ok || ok(list[j])) && hit(list[j], q)) return true;
+            }
+            return false;
+        };
 
         function interchanges() {
             var n = {};
@@ -832,6 +909,14 @@
             svg.setAttribute('viewBox', '0 0 ' + Math.ceil(W) + ' ' + Math.ceil(Ht));
             stage.style.width = Math.ceil(W) + 'px';
             stage.style.height = Math.ceil(Ht) + 'px';
+            // Keyboard focus survives the redraw: the same stop or toggle gets it back after.
+            var act = document.activeElement, back = null;
+            if (act && act !== svg && svg.contains(act)) {
+                var aTg = act.closest('[data-toggle]'), aSt = act.closest('.lm-st[data-k]');
+                back = aTg ? '[data-toggle="' + cssEsc(aTg.getAttribute('data-toggle')) + '"]' : aSt ? '.lm-st[data-k="' + cssEsc(aSt.getAttribute('data-k')) + '"]' : null;
+            }
+            // One stop is in the Tab order at a time; the arrow keys move between them.
+            if (!rover || !pts[rover]) rover = selected && pts[selected] ? selected : lay.all.length ? lay.all[0].key : null;
             var out = [];
             var inter = interchanges();
             var sp = o.sp;
@@ -883,14 +968,14 @@
                     var bendEnd = Math.min(first.a, f.a + k);
                     var d = mv([f.a, f.b], P) + bez([f.a, f.b], [f.a + k * 0.55, f.b], [bendEnd - k * 0.45, first.b], [bendEnd, first.b], P);
                     if (bendEnd < first.a) d += ln([first.a, first.b], P);
-                    out.push('<path class="' + cls + ' fork"' + attr + ' style="stroke:' + v.def.color + '" d="' + d + '"/>');
+                    out.push('<path class="' + cls + ' fork"' + attr + ' style="stroke:' + lineColor(v, v.stops[0]) + '" d="' + d + '"/>');
                     if (H && v.fork.label) {
                         out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '"' + (v.fork.auto ? '' : ' data-spoil="' + esc(v.fork.from.id) + '"') + ' x="' + f1(f.a + k * 0.55 + 4) + '" y="' + f1((f.b + first.b) / 2 + (first.b < f.b ? -2 : 10)) + '">' + esc(v.fork.label) + '</text>');
                     }
                 } else {
                     var c0 = P(first.a - sp * 0.9, first.b), c1 = P(first.a, first.b);
-                    out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + v.def.color + '" d="M' + f1(c0[0]) + ' ' + f1(c0[1]) + 'L' + f1(c1[0]) + ' ' + f1(c1[1]) + '"/>');
-                    out.push('<circle class="lm-cap' + (dimLine(v.key) ? ' dim' : '') + '" cx="' + f1(c0[0]) + '" cy="' + f1(c0[1]) + '" r="' + (v.side === 0 ? 5 : 4) + '" style="stroke:' + v.def.color + '"/>');
+                    out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + lineColor(v, v.stops[0]) + '" d="M' + f1(c0[0]) + ' ' + f1(c0[1]) + 'L' + f1(c1[0]) + ' ' + f1(c1[1]) + '"/>');
+                    out.push('<circle class="lm-cap' + (dimLine(v.key) ? ' dim' : '') + '" cx="' + f1(c0[0]) + '" cy="' + f1(c0[1]) + '" r="' + (v.side === 0 ? 5 : 4) + '" style="stroke:' + lineColor(v, v.stops[0]) + '"/>');
                 }
                 // Stretches between stops. Not-yet-out stretches are dotted; gaps are dashed.
                 for (var i = 1; i < ps.length; i++) {
@@ -914,20 +999,20 @@
                     var bendStart = Math.max(last.a, m.a - km);
                     var dm = mv([last.a, last.b], P);
                     if (bendStart - last.a > sp * 10) {
-                        out.push('<path class="' + cls + ' quiet"' + attr + ' style="stroke:' + v.def.color + '" d="' + dm + ln([bendStart, last.b], P) + '"/>');
+                        out.push('<path class="' + cls + ' quiet"' + attr + ' style="stroke:' + lineColor(v, v.last) + '" d="' + dm + ln([bendStart, last.b], P) + '"/>');
                         dm = mv([bendStart, last.b], P);
                     } else if (bendStart > last.a) dm += ln([bendStart, last.b], P);
                     dm += bez([bendStart, last.b], [bendStart + km * 0.5, last.b], [m.a - km * 0.35, m.b], [m.a, m.b], P);
-                    out.push('<path class="' + cls + ' merge"' + attr + ' style="stroke:' + v.def.color + '" d="' + dm + '"/>');
+                    out.push('<path class="' + cls + ' merge"' + attr + ' style="stroke:' + lineColor(v, v.last) + '" d="' + dm + '"/>');
                     if (H && v.merge.label) {
                         out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" data-spoil="' + esc(v.merge.to.id) + '" text-anchor="end" x="' + f1(bendStart - 4) + '" y="' + f1(last.b + (v.side < 0 ? -9 : 15)) + '">' + esc(v.merge.label) + '</text>');
                     }
                 } else if (v.stop) {
                     var e0 = P(last.a + sp * 0.55, last.b);
                     var ea = P(last.a, last.b);
-                    out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + v.def.color + '" d="M' + f1(ea[0]) + ' ' + f1(ea[1]) + 'L' + f1(e0[0]) + ' ' + f1(e0[1]) + '"/>');
+                    out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + lineColor(v, v.last) + '" d="M' + f1(ea[0]) + ' ' + f1(ea[1]) + 'L' + f1(e0[0]) + ' ' + f1(e0[1]) + '"/>');
                     var bar1 = H ? [e0[0], e0[1] - 7, e0[0], e0[1] + 7] : [e0[0] - 7, e0[1], e0[0] + 7, e0[1]];
-                    out.push('<path class="lm-end' + (dimLine(v.key) ? ' dim' : '') + '" style="stroke:' + v.def.color + '" d="M' + bar1[0] + ' ' + bar1[1] + 'L' + bar1[2] + ' ' + bar1[3] + '"/>');
+                    out.push('<path class="lm-end' + (dimLine(v.key) ? ' dim' : '') + '" style="stroke:' + lineColor(v, v.last) + '" d="M' + bar1[0] + ' ' + bar1[1] + 'L' + bar1[2] + ' ' + bar1[3] + '"/>');
                     if (H) out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" x="' + f1(e0[0] + 6) + '" y="' + f1(e0[1] + 4) + '">' + esc(v.stop) + '</text>');
                 } else {
                     var t0 = P(last.a, last.b), t1 = P(last.a + sp * 1.3, last.b);
@@ -938,14 +1023,12 @@
                     var nameAt = v.fork ? null : P(first.a - sp * 0.9 - 8, first.b);
                     if (nameAt) {
                         out.push('<g class="lm-name' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '">' +
-                            '<text text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] - 2) + '" style="fill:' + v.def.color + '">' + esc(v.def.short || v.def.name) + '</text>' +
+                            '<text text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] - 2) + '" style="fill:' + lineColor(v, v.stops[0]) + '">' + esc(v.def.short || v.def.name) + '</text>' +
                             (v.origin && v.origin !== (v.def.short || v.def.name) ? '<text class="sub" text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] + 11) + '">' + esc(v.origin) + '</text>' : '') +
                             '</g>');
                     } else {
                         var nm = P(first.a + 4, first.b);
-                        {
-                            out.push('<text class="lm-name-inline' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + v.def.color + '">' + esc(v.def.short || v.def.name) + '</text>');
-                        }
+                        out.push('<text class="lm-name-inline' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + lineColor(v, v.stops[0]) + '">' + esc(v.def.short || v.def.name) + '</text>');
                     }
                 }
                 // A line that gathers several worlds is drawn as a double line: a thin
@@ -968,7 +1051,7 @@
             vis.events.forEach(function (e) {
                 var A = pts[e.from.key], B = pts[e.to.key];
                 if (!A || !B) return;
-                var col = lineColor(e.from.line.key === e.to.line.key ? vis.byLine[e.from.line.key] : vis.byLine[e.from.line.key], e.from);
+                var col = lineColor(vis.byLine[e.from.line.key], e.from);
                 var dim = anyFocus() && !focusSet[e.from.line.key] && !focusSet[e.to.line.key];
                 var d, mid;
                 var backward = B.a <= A.a;
@@ -1004,7 +1087,6 @@
                 if (e.kind === 'jump' || backward) {
                     var n = jumpsFrom[e.from.key] = (jumpsFrom[e.from.key] || 0) + 1;
                     var sgn = A.b <= lay.b0 ? -1 : 1;
-                    if (!H) sgn = -sgn * -1;
                     var h = Math.min(lay.laneGap * 2.6, 22 + Math.abs(A.a - B.a) * 0.1) + (n - 1) * (H ? 12 : 8);
                     if (!H) h = Math.min(h, 40 + (n - 1) * 8);
                     var sb = H ? sgn : -1;
@@ -1039,7 +1121,7 @@
                 var cls = 'lm-st' + (w ? ' done' : '') + (out1 ? '' : ' soon') + (inter[s.key] ? ' inter' : '') + (big ? ' key' : '') +
                     (dimLine(v.key) ? ' dim' : '') + (selected === s.key ? ' sel' : '') + (p.fresh ? ' fresh' : '');
                 var label = s.label + ', ' + fmt(s.t) + ', ' + (v.def.short || v.def.name) + (out1 ? (w ? ', watched' : ', not watched') : ', not out yet');
-                out.push('<g class="' + cls + '" data-k="' + esc(s.key) + '" tabindex="0" role="button" aria-label="' + esc(label) + '" style="--c:' + col + (p.fresh ? ';opacity:' + fade : '') + '">' +
+                out.push('<g class="' + cls + '" data-k="' + esc(s.key) + '" tabindex="' + (s.key === rover ? 0 : -1) + '" role="button" aria-label="' + esc(label) + '" style="--c:' + col + (p.fresh ? ';opacity:' + fade : '') + '">' +
                     '<circle class="hit" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="' + (H ? 13 : 15) + '"/>' +
                     (inter[s.key] ? '<circle class="ring" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="' + (r + 3.5) + '"/>' : '') +
                     '<circle class="dot" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="' + r + '"/>' +
@@ -1066,6 +1148,7 @@
             } else {
                 var lx = 46 + lay.lenB + 6;
                 var room = W - lx - 40;
+                var notes = listNotes();
                 lay.all.forEach(function (s) {
                     var p = pts[s.key];
                     if (!p) return;
@@ -1081,16 +1164,20 @@
                     // Rows are taller on a narrow screen, so a long title can take two lines.
                     var gl = o.grow && o.grow[s.key] && o.grow[s.key].lines;
                     var tl = wrapN(s.label, room, LIST_FONT, gl || baseLines());
-                    var rowH = (o.sp >= 50 ? 46 : 34) + Math.max(0, tl.length - baseLines()) * 15;
-                    var ty = y - 2 - (tl.length - 1) * 7.5;
+                    var nt = notes[s.key], nls = noteLines(nt, room);
+                    var rowH = (o.sp >= 50 ? 46 : 34) + Math.max(0, tl.length - baseLines()) * 15 + nls.length * 13;
+                    var ty = y - 2 - (tl.length - 1) * 7.5 - nls.length * 6.5;
+                    var my = ty + (tl.length - 1) * 15 + 14;
                     out.push('<g class="lm-row' + dim + (selected === s.key ? ' sel' : '') + (p.fresh ? ' fresh' : '') + '" data-k="' + esc(s.key) + '"' + (p.fresh ? ' style="opacity:' + fade + '"' : '') + '>' +
                         '<rect class="row-hit" x="' + f1(lx - 4) + '" y="' + f1(y - rowH / 2) + '" width="' + f1(W - lx) + '" height="' + rowH + '" rx="8"/>' +
                         '<path class="lead" d="M' + f1(P(p.a, p.b)[0] + 8) + ' ' + f1(y) + 'H' + f1(lx - 2) + '"/>' +
                         '<text class="lm-vt' + (s.t.main && !s.t.universe ? ' key' : '') + (out1 ? '' : ' soon') + '" x="' + f1(lx) + '" y="' + f1(ty) + '">' +
                             (tl.length > 1 ? tl.map(function (l, j) { return '<tspan x="' + f1(lx) + '"' + (j ? ' dy="15"' : '') + '>' + esc(l) + '</tspan>'; }).join('') : esc(tl[0])) + '</text>' +
-                        '<text class="lm-vm" x="' + f1(lx) + '" y="' + f1(ty + (tl.length - 1) * 15 + 14) + '"><tspan style="fill:' + v.def.color + '">●</tspan> ' + esc(fit(meta.join(' · '), room - 14, '500 11px "DM Sans", system-ui')) + '</text>' +
+                        (nls.length ? '<text class="lm-vn"' + (nt.ids.length ? ' data-spoil="' + esc(nt.ids.join(' ')) + '"' : '') + ' x="' + f1(lx) + '" y="' + f1(my + 13) + '">' +
+                            nls.map(function (l, j) { return '<tspan x="' + f1(lx) + '"' + (j ? ' dy="13"' : '') + '>' + esc(l) + '</tspan>'; }).join('') + '</text>' : '') +
+                        '<text class="lm-vm" x="' + f1(lx) + '" y="' + f1(my) + '"><tspan style="fill:' + lineColor(v, s) + '">●</tspan> ' + esc(fit(meta.join(' · '), room - 14, '500 11px "DM Sans", system-ui')) + '</text>' +
                         (gapTxt ? '<text class="lm-vgap" x="' + f1(lx) + '" y="' + f1(y - rowH / 2 - 4) + '">' + esc(fit(gapTxt, W - lx - 8, 'italic 400 10px "DM Sans", system-ui')) + '</text>' : '') +
-                        (out1 ? '<g class="vtog' + (w ? ' on' : '') + '" data-toggle="' + esc(s.key) + '" role="button" tabindex="0" aria-label="' + esc((w ? 'Watched: ' : 'Mark as watched: ') + s.label) + '" aria-pressed="' + w + '">' +
+                        (out1 ? '<g class="vtog' + (w ? ' on' : '') + '" data-toggle="' + esc(s.key) + '" role="button" tabindex="' + (s.key === rover ? 0 : -1) + '" aria-label="' + esc((w ? 'Watched: ' : 'Mark as watched: ') + s.label) + '" aria-pressed="' + w + '">' +
                             '<rect class="vt-hit" x="' + f1(W - 36) + '" y="' + f1(y - 17) + '" width="36" height="34" rx="8"/>' +
                             '<circle cx="' + f1(W - 18) + '" cy="' + f1(y) + '" r="11"/>' +
                             '<path d="M' + f1(W - 23) + ' ' + f1(y) + 'l3.5 3.5l6.5 -7"/></g>' : '') +
@@ -1100,35 +1187,54 @@
             out.push('</g>');
             // Each stop's dot stays clickable even where a neighbour's name runs over it.
             if (dotHits.length) out.push('<g class="lm-dothits" aria-hidden="true">' + dotHits.join('') + '</g>');
-            // The arrowhead and glow definitions.
+            repainting = true;
             svg.innerHTML = out.join('');
-            var fk = focusedKey;
-            if (fk) { var n2 = svg.querySelector('.lm-st[data-k="' + cssEsc(fk) + '"]'); if (n2) n2.focus({ preventScroll: true }); }
+            repainting = false;
+            if (back) { var n2 = svg.querySelector(back); if (n2) n2.focus({ preventScroll: true }); }
         }
         function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
 
         /* Legend: one chip per line on the map, with how much of it is watched. */
+        // The colours a line is drawn in: one, or (coloured by phase or era) each one it passes through.
+        function lineColors(v) {
+            if (!v.def.colorBy) return [v.def.color];
+            var seen = [];
+            v.stops.forEach(function (s) { var c = lineColor(v, s); if (seen.indexOf(c) === -1) seen.push(c); });
+            return seen.length ? seen : [v.def.color];
+        }
         function paintLegend() {
+            // The chips are made again, so a chip that had keyboard focus gets it back.
+            var act = document.activeElement, back = act && legend.contains(act) ? act.getAttribute('data-line') : null;
             legend.innerHTML = '';
             var tot = 0, done = 0;
             vis.lines.forEach(function (v) {
                 var rel = v.stops.filter(function (s) { return released(s.t); });
                 var w = rel.filter(function (s) { return watched(s.id); }).length;
-                var b = el('button', 'lm-lg' + (focusSet[v.key] ? ' on' : '') + (v.def.multi ? ' multi' : ''), '<i></i><span>' + esc(v.def.short || v.def.name) + '</span><small>' + w + '/' + rel.length + '</small>');
+                var cols = lineColors(v);
+                var b = el('button', 'lm-lg' + (focusSet[v.key] ? ' on' : '') + (v.def.multi ? ' multi' : ''),
+                    '<i' + (cols.length > 1 ? ' style="background:linear-gradient(90deg,' + cols.join(',') + ')"' : '') + '></i><span>' + esc(v.def.short || v.def.name) + '</span><small>' + w + '/' + rel.length + '</small>');
                 b.type = 'button';
-                b.style.setProperty('--c', v.def.color);
+                b.setAttribute('data-line', v.key);
+                b.style.setProperty('--c', cols[0]);
                 b.setAttribute('aria-pressed', String(!!focusSet[v.key]));
-                b.title = v.def.name + (v.def.multi ? ' (a group of separate worlds)' : '');
+                b.setAttribute('aria-label', (v.def.short || v.def.name) + ', ' + w + ' of ' + rel.length + ' watched');
+                b.title = v.def.name + (v.def.multi ? ' (a group of separate worlds)' : '') + (cols.length > 1 ? (v.def.colorBy === 'era' ? ': coloured by era' : ': coloured by phase') : '');
                 b.addEventListener('click', function () { setFocus(v.key); });
                 legend.appendChild(b);
             });
             if (anyFocus()) {
                 var clr = el('button', 'lm-lg clear', '<span>Show all</span>');
                 clr.type = 'button';
+                clr.setAttribute('data-line', '*');
                 clr.title = 'Show every line again';
                 clr.addEventListener('click', function () { setFocus(null); });
                 legend.appendChild(clr);
             }
+            if (back) {
+                var nb = legend.querySelector('[data-line="' + cssEsc(back) + '"]') || legend.querySelector('.lm-lg');
+                if (nb) nb.focus({ preventScroll: true });
+            }
+            fadeLegend();
             var seen = {};
             lay.all.forEach(function (s) {
                 if (seen[s.id] || !released(s.t)) return;
@@ -1137,6 +1243,13 @@
             });
             prog.innerHTML = '<span class="cp-bar"><i style="width:' + (tot ? Math.round(done / tot * 100) : 0) + '%"></i></span><span>' + done + ' of ' + tot + ' watched</span>';
         }
+        // On a phone the chips scroll sideways; a soft edge shows there are more.
+        function fadeLegend() {
+            var more = legend.scrollWidth - legend.clientWidth > 2;
+            legend.classList.toggle('fade-r', more && legend.scrollLeft < legend.scrollWidth - legend.clientWidth - 2);
+            legend.classList.toggle('fade-l', more && legend.scrollLeft > 2);
+        }
+        legend.addEventListener('scroll', fadeLegend, { passive: true });
         // Picking lines: each tap adds or removes one line, so several can be picked at once.
         function anyFocus() { for (var k in focusSet) if (focusSet[k]) return true; return false; }
         function dimLine(k) { return anyFocus() && !focusSet[k]; }
@@ -1149,31 +1262,63 @@
             paint(lay.pts, 1);
             if (adding) {
                 var v = vis.byLine[k];
-                if (v) flyTo(v.stops[0].key, false);
+                // Only moves the view when none of the line is in sight, and then to its nearest stop.
+                if (v && !lineInView(v)) flyTo(nearestStop(v), false);
             }
+        }
+        // The part of the drawing in sight, in axis units: [from, to] along the time axis.
+        function viewSpan() {
+            if (orient === 'h') return [scroller.scrollLeft, scroller.scrollLeft + scroller.clientWidth];
+            var r = stage.getBoundingClientRect();
+            return [-r.top, -r.top + window.innerHeight];
+        }
+        function lineInView(v) {
+            var sp = viewSpan();
+            return v.stops.some(function (s) { var p = lay.pts[s.key]; return p && p.a >= sp[0] + 10 && p.a <= sp[1] - 10; });
+        }
+        function nearestStop(v) {
+            var sp = viewSpan(), mid = (sp[0] + sp[1]) / 2, best = v.stops[0].key, bd = Infinity;
+            v.stops.forEach(function (s) { var p = lay.pts[s.key]; if (p && Math.abs(p.a - mid) < bd) { bd = Math.abs(p.a - mid); best = s.key; } });
+            return best;
         }
 
         /* Moving the view */
+        // How much of the window is clear: the details card covers the bottom of it when open.
+        function clearH() {
+            if (panel.hidden) return window.innerHeight;
+            var t = panel.getBoundingClientRect().top;
+            return t > 120 ? t : window.innerHeight;
+        }
         function flyTo(k, pulse) {
             var p = lay.pts[k];
             if (!p) return;
+            var beh = reduceMotion ? 'auto' : 'smooth';
             if (orient === 'h') {
-                scroller.scrollTo({ left: Math.max(0, p.a - scroller.clientWidth / 2), behavior: reduceMotion ? 'auto' : 'smooth' });
-                var r = scroller.getBoundingClientRect();
-                var y = r.top + window.scrollY + p.b - window.innerHeight / 2;
-                if (p.b + r.top < 60 || p.b + r.top > window.innerHeight - 60) window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion ? 'auto' : 'smooth' });
+                scroller.scrollTo({ left: Math.max(0, p.a - scroller.clientWidth / 2), behavior: beh });
+                var r = scroller.getBoundingClientRect(), room = clearH();
+                var y = r.top + window.scrollY + p.b - room / 2;
+                if (p.b + r.top < 60 || p.b + r.top > room - 40) window.scrollTo({ top: Math.max(0, y), behavior: beh });
             } else {
                 var rr = stage.getBoundingClientRect();
-                window.scrollTo({ top: Math.max(0, rr.top + window.scrollY + p.a - window.innerHeight * 0.4), behavior: reduceMotion ? 'auto' : 'smooth' });
+                window.scrollTo({ top: Math.max(0, rr.top + window.scrollY + p.a - clearH() * 0.4), behavior: beh });
             }
             if (pulse) {
                 var n = svg.querySelector('.lm-st[data-k="' + cssEsc(k) + '"]');
                 if (n) { n.classList.remove('pulse'); void n.getBoundingClientRect(); n.classList.add('pulse'); }
             }
         }
+        // Keeps a stop in sight above the details card (on a phone the card covers much of the screen).
+        function keepClear(k) {
+            var n = svg.querySelector('.lm-st[data-k="' + cssEsc(k) + '"] .dot');
+            if (!n || panel.hidden) return;
+            var r = n.getBoundingClientRect(), top = panel.getBoundingClientRect().top;
+            if (r.bottom > top - 12) window.scrollBy({ top: r.bottom - top + Math.min(80, top / 3), behavior: reduceMotion ? 'auto' : 'smooth' });
+        }
         function scrollToToday(smooth) {
-            if (lay.today == null || orient !== 'h') return;
-            scroller.scrollTo({ left: Math.max(0, lay.today - scroller.clientWidth * 0.7), behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+            if (lay.today == null) return;
+            var beh = smooth && !reduceMotion ? 'smooth' : 'auto';
+            if (orient === 'h') scroller.scrollTo({ left: Math.max(0, lay.today - scroller.clientWidth * 0.7), behavior: beh });
+            else window.scrollTo({ top: Math.max(0, stage.getBoundingClientRect().top + window.scrollY + lay.today - window.innerHeight * 0.5), behavior: beh });
         }
 
         /* Hover card */
@@ -1181,8 +1326,9 @@
             var s = model.byKey[k];
             if (!s || !lay.pts[k]) return;
             keepTip();
+            tipEv = null;
             var v = vis.byLine[s.line.key];
-            tip.innerHTML = '<b>' + esc(s.label) + '</b><small><i style="background:' + v.def.color + '"></i>' + esc(v.def.short || v.def.name) + ' · ' + esc(fmt(s.t)) + '</small>';
+            tip.innerHTML = '<b>' + esc(s.label) + '</b><small><i style="background:' + lineColor(v, s) + '"></i>' + esc(v.def.short || v.def.name) + ' · ' + esc(fmt(s.t)) + '</small>';
             tip.hidden = false;
             var p = lay.pts[k];
             var x = orient === 'h' ? p.a : p.b + 46, y = orient === 'h' ? p.b : p.a;
@@ -1191,7 +1337,7 @@
             tip.style.top = (y - tip.offsetHeight - 16) + 'px';
             highlight(k);
         }
-        function hideTip() { keepTip(); tip.hidden = true; highlight(null); }
+        function hideTip() { keepTip(); tip.hidden = true; tipEv = null; highlight(null); }
         function highlight(k) {
             svg.classList.toggle('hl', !!k);
             // Works out which parts should glow, then only changes the ones that differ, so moving from
@@ -1222,16 +1368,20 @@
         }
 
         /* Details panel */
-        function openPanel(k) {
+        // focusIt: move keyboard focus into the card (a person opened it from the keyboard);
+        // noScroll: the caller moves the view itself.
+        function openPanel(k, focusIt, noScroll) {
             var s = model.byKey[k];
             if (!s) return;
+            var fresh = selected !== k || panel.hidden;
             selected = k;
             var v = vis.byLine[s.line.key];
             var t = s.t, out1 = released(t), w = out1 && watched(s.id);
             var meta = [fmt(t), (TYPES[t.type] || {}).label || t.type];
             var rt = runtime(t); if (rt) meta.push(rt);
             if (!t.universe && t.phase && PHASES[t.phase]) meta.push(PHASES[t.phase].label.replace('Phase 0', 'Phase '));
-            var html = '<div class="lm-p-head"><span class="lm-p-line" style="--c:' + v.def.color + '"><i></i>' + esc(v.def.name) + '</span>' +
+            var col = lineColor(v, s);
+            var html = '<div class="lm-p-head"><span class="lm-p-line" style="--c:' + col + '"><i></i>' + esc(v.def.name) + '</span>' +
                 '<button type="button" class="lm-p-x" aria-label="Close">×</button></div>' +
                 '<h3>' + esc(t.title) + (t.main && !t.universe ? ' <span class="lm-p-key">Essential</span>' : '') + '</h3>' +
                 '<p class="lm-p-meta">' + esc(meta.join(' · ')) + '</p>' +
@@ -1247,7 +1397,7 @@
                 if (o2.fork && o2.fork.from.key === k) links.push({ to: o2.stops[0], label: (o2.fork.label ? o2.fork.label + ': ' : '') + o2.def.name + ' branches off', kind: 'fork', out: true });
             });
             if (v.merge && v.last.key === k) links.push({ to: v.merge.to, label: v.merge.label, kind: 'merge', out: true });
-            if (v.fork && v.stops[0].key === k) links.push({ to: v.fork.from, label: (v.fork.label || 'Branches off') , kind: 'fork', out: false });
+            if (v.fork && v.stops[0].key === k) links.push({ to: v.fork.from, label: (v.fork.label || 'Branches off'), kind: 'fork', out: false });
             if (links.length) {
                 var KIND = { cross: 'Crossover', nod: 'Nod', jump: 'Time travel', merge: 'Joins', fork: 'Branch' };
                 html += '<ul class="lm-p-links">' + links.map(function (l) {
@@ -1255,30 +1405,50 @@
                         '<b>' + (l.out ? '→ ' : '← ') + esc(l.to.label) + '</b>' + (l.label ? '<small data-spoil="' + esc(s.id + ' ' + l.to.id) + '">' + esc(l.label) + '</small>' : '') + '</button></li>';
                 }).join('') + '</ul>';
             }
+            if (v.stop && v.last.key === k) html += '<p class="lm-p-set">The line ends here: ' + esc(v.stop) + '.</p>';
             html += '<div class="lm-p-foot">' + (out1
                 ? '<button type="button" class="lm-p-watch' + (w ? ' on' : '') + '" aria-pressed="' + w + '">' + (w ? '✓ Watched' : 'Mark as watched') + '</button>'
                 : '<span class="lm-p-soon">Out ' + esc(fmt(t)) + '</span>') + '</div>';
+            // The card is written again, so a button in it that had focus gets it back.
+            var act = document.activeElement, inPanel = act && act !== panel && panel.contains(act) ? act : null, back = null;
+            if (inPanel) back = inPanel.classList.contains('lm-p-watch') ? '.lm-p-watch' : inPanel.classList.contains('lm-p-x') ? '.lm-p-x' :
+                inPanel.getAttribute('data-go') ? '[data-go="' + cssEsc(inPanel.getAttribute('data-go')) + '"]' : null;
+            var hadFocus = !!inPanel || act === panel;
             panel.innerHTML = html;
             panel.hidden = false;
-            panel.style.setProperty('--c', v.def.color);
+            panel.setAttribute('aria-label', 'Details: ' + t.title);
+            panel.style.setProperty('--c', col);
             panel.querySelector('.lm-p-x').addEventListener('click', function () { closePanel(true); });
             var wb = panel.querySelector('.lm-p-watch');
             if (wb) wb.addEventListener('click', function () { setWatched(s.id, !watched(s.id)); });
             panel.querySelectorAll('[data-go]').forEach(function (b) {
-                b.addEventListener('click', function () { var g = b.dataset.go; openPanel(g); flyTo(g, true); });
+                b.addEventListener('click', function () { var g = b.dataset.go; openPanel(g, false, true); flyTo(g, true); });
             });
+            setRover(k);
             paint(lay.pts, 1);
+            var nb = back && panel.querySelector(back);
+            if (nb) nb.focus({ preventScroll: true });
+            else if (hadFocus || focusIt) panel.focus({ preventScroll: true });
+            if (fresh && !noScroll) requestAnimationFrame(function () { keepClear(k); });
         }
         function closePanel(refocus) {
             var k = selected;
             selected = null;
             panel.hidden = true;
+            if (refocus && k && lay && lay.pts[k]) rover = k;
             if (lay) paint(lay.pts, 1);
             if (refocus && k) { var n = svg.querySelector('.lm-st[data-k="' + cssEsc(k) + '"]'); if (n) n.focus({ preventScroll: true }); }
         }
+        // Moves the one stop in the Tab order, without drawing the map again.
+        function setRover(k) {
+            if (!k || k === rover) return;
+            svg.querySelectorAll('[tabindex="0"]').forEach(function (n) { n.setAttribute('tabindex', '-1'); });
+            rover = k;
+            svg.querySelectorAll('.lm-st[data-k="' + cssEsc(k) + '"],[data-toggle="' + cssEsc(k) + '"]').forEach(function (n) { n.setAttribute('tabindex', '0'); });
+        }
 
         /* Pointer and keyboard */
-        var focusedKey = null;
+        var rover = null, repainting = false, tipEv = null;
         svg.addEventListener('pointerover', function (e) {
             var g = e.target.closest('[data-k]');
             if (g && e.pointerType !== 'touch') showTip(g.getAttribute('data-k'));
@@ -1287,6 +1457,7 @@
             if (ev && e.pointerType !== 'touch') showEventTip(ev.getAttribute('data-ev'), e);
         });
         svg.addEventListener('pointerout', function (e) {
+            if (e.pointerType === 'touch') return;
             var g = e.target.closest('[data-k],.lm-ev-hit,.lm-stub');
             // The card is put away just before the next frame, not at once. Moving straight onto the next
             // stop then simply swaps the card, which looks the same but saves restyling the whole map twice.
@@ -1299,8 +1470,10 @@
             var ev = vis.events.filter(function (e) { return e.from.key === parts2[0] && e.to.key === parts2[1]; })[0];
             if (!ev) return;
             keepTip();
-            tip.innerHTML = '<b data-spoil="' + esc(ev.from.id + ' ' + ev.to.id) + '">' + esc(ev.label || '') + '</b><small>' + esc(ev.from.label) + ' → ' + esc(ev.to.label) + '</small>';
+            var KINDS = { cross: 'Crossover', nod: 'Nod', jump: 'Time travel' };
+            tip.innerHTML = '<b data-spoil="' + esc(ev.from.id + ' ' + ev.to.id) + '">' + esc(ev.label || KINDS[ev.kind] || '') + '</b><small>' + esc(ev.from.label) + ' → ' + esc(ev.to.label) + '</small>';
             tip.hidden = false;
+            tipEv = id;
             var A = lay.pts[ev.from.key], B = lay.pts[ev.to.key];
             var x = orient === 'h' ? (A.a + B.a) / 2 : (A.b + B.b) / 2 + 46, y = orient === 'h' ? Math.min(A.b, B.b) : (A.a + B.a) / 2;
             if (pe && pe.clientX != null) { var r0 = svg.getBoundingClientRect(); x = pe.clientX - r0.left; y = pe.clientY - r0.top - 4; }
@@ -1312,44 +1485,64 @@
         svg.addEventListener('click', function (e) {
             if (dragged) { dragged = false; return; }
             var st0 = e.target.closest('.lm-stub[data-go]');
-            if (st0) { hideTip(); var g0 = st0.getAttribute('data-go'); openPanel(g0); flyTo(g0, true); return; }
+            if (st0) { hideTip(); var g0 = st0.getAttribute('data-go'); openPanel(g0, false, true); flyTo(g0, true); return; }
             var tg = e.target.closest('[data-toggle]');
             if (tg) { var s0 = model.byKey[tg.getAttribute('data-toggle')]; setWatched(s0.id, !watched(s0.id)); return; }
             var g = e.target.closest('[data-k]');
             if (g) { hideTip(); openPanel(g.getAttribute('data-k')); return; }
             var nm = e.target.closest('[data-focus]');
             if (nm) { setFocus(nm.getAttribute('data-focus')); return; }
+            // A tap on a crossover or a jump says what it is (a touch screen has no hover).
+            var evh = e.target.closest('.lm-ev-hit');
+            if (evh) { var id = evh.getAttribute('data-ev'); if (tipEv === id && !tip.hidden) hideTip(); else showEventTip(id, e); return; }
+            if (!tip.hidden) hideTip();
         });
+        // Arrow keys step through the stops in order; Home and End go to the first and the last.
+        function stepTo(k, toToggle) {
+            setRover(k);
+            var n = (toToggle && svg.querySelector('[data-toggle="' + cssEsc(k) + '"]')) || svg.querySelector('.lm-st[data-k="' + cssEsc(k) + '"]');
+            if (n) n.focus({ preventScroll: true });
+            flyTo(k, false);
+        }
         svg.addEventListener('keydown', function (e) {
             var tg = e.target.closest('[data-toggle]');
             if (tg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); var s0 = model.byKey[tg.getAttribute('data-toggle')]; setWatched(s0.id, !watched(s0.id)); return; }
-            var g = e.target.closest('.lm-st[data-k]');
+            var g = tg || e.target.closest('.lm-st[data-k]');
             if (!g) return;
-            var k = g.getAttribute('data-k');
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(k); return; }
+            var k = g.getAttribute('data-k') || g.getAttribute('data-toggle');
+            if (!tg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPanel(k, true); return; }
+            var i = lay.all.findIndex(function (s) { return s.key === k; }), n = null;
             var nextKeys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-            if (nextKeys[e.key]) {
-                e.preventDefault();
-                var i = lay.all.findIndex(function (s) { return s.key === k; });
-                var n = lay.all[i + nextKeys[e.key]];
-                if (n) { focusedKey = n.key; var nn = svg.querySelector('.lm-st[data-k="' + cssEsc(n.key) + '"]'); if (nn) nn.focus(); flyTo(n.key, false); }
-            }
+            if (nextKeys[e.key]) n = lay.all[i + nextKeys[e.key]];
+            else if (e.key === 'Home') n = lay.all[0];
+            else if (e.key === 'End') n = lay.all[lay.all.length - 1];
+            else return;
+            e.preventDefault();
+            if (n) stepTo(n.key, !!tg);
         });
-        svg.addEventListener('focusin', function (e) { var g = e.target.closest('.lm-st[data-k]'); if (g) { focusedKey = g.getAttribute('data-k'); showTip(focusedKey); } });
-        svg.addEventListener('focusout', function () { focusedKey = null; hideTip(); });
+        svg.addEventListener('focusin', function (e) {
+            var g = e.target.closest('.lm-st[data-k]'), tg = e.target.closest('[data-toggle]');
+            if (g) { setRover(g.getAttribute('data-k')); showTip(g.getAttribute('data-k')); }
+            else if (tg) setRover(tg.getAttribute('data-toggle'));
+        });
+        // While the map is drawn again its focused stop is briefly gone; that is not leaving it.
+        svg.addEventListener('focusout', function () { if (!repainting) hideTip(); });
+        panel.tabIndex = -1;
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 if (pickPanel && !pickPanel.hidden) { openPicker(false); pickBtn.focus(); }
                 else if (!panel.hidden) closePanel(true);
+                else if (!tip.hidden && tipEv) hideTip();
                 else if (anyFocus()) setFocus(null);
             }
         });
-        // Drag to pan the Map with a mouse.
+        // Drag to pan the Map with a mouse: sideways in its frame, and up and down the page when
+        // the map is taller than the window.
         var drag = null;
         scroller.addEventListener('pointerdown', function (e) {
             if (e.pointerType !== 'mouse' || orient !== 'h' || e.button !== 0) return;
-            if (e.target.closest('[data-k],[data-focus],[data-toggle]')) return;
-            drag = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: window.scrollY, moved: false };
+            if (e.target.closest('[data-k],[data-focus],[data-toggle],.lm-stub')) return;
+            drag = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: window.scrollY, tall: stage.offsetHeight > window.innerHeight - 40, moved: false };
             scroller.classList.add('grab');
         });
         window.addEventListener('pointermove', function (e) {
@@ -1357,11 +1550,56 @@
             var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
             if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
             scroller.scrollLeft = drag.l - dx;
+            if (drag.tall) window.scrollTo(window.scrollX, drag.t - dy);
         });
         window.addEventListener('pointerup', function () {
-            if (drag && drag.moved) dragged = true;
+            if (!drag) return;
+            // The click that ends a drag is not a tap on what lies under it. If the button comes up
+            // outside the map no click follows, so the mark is cleared once this event is over.
+            if (drag.moved) { dragged = true; setTimeout(function () { dragged = false; }, 0); }
             drag = null; scroller.classList.remove('grab');
         });
+        // Zoom with a pinch, or with Ctrl and the wheel (a trackpad pinch), round the fingers or the pointer.
+        var wheelZ = null, wheelAt = 0, wheelT = null;
+        scroller.addEventListener('wheel', function (e) {
+            if (!e.ctrlKey || orient !== 'h') return;
+            e.preventDefault();
+            var r = scroller.getBoundingClientRect();
+            wheelZ = Math.max(0.55, Math.min(2.2, (wheelZ || zoom) * Math.exp(-e.deltaY * 0.0025)));
+            wheelAt = e.clientX - r.left;
+            clearTimeout(wheelT);
+            wheelT = setTimeout(function () { var z = wheelZ; wheelZ = null; setZoom(z, wheelAt); }, 90);
+        }, { passive: false });
+        var touches = {}, pinch = null;
+        scroller.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'touch' || orient !== 'h') return;
+            touches[e.pointerId] = [e.clientX, e.clientY];
+            var ids = Object.keys(touches);
+            if (ids.length === 2) {
+                var a = touches[ids[0]], b = touches[ids[1]], r = scroller.getBoundingClientRect();
+                pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k: 1, at: (a[0] + b[0]) / 2 - r.left };
+                stage.style.transformOrigin = (scroller.scrollLeft + pinch.at) + 'px 50%';
+            }
+        });
+        scroller.addEventListener('pointermove', function (e) {
+            if (!touches[e.pointerId]) return;
+            touches[e.pointerId] = [e.clientX, e.clientY];
+            if (!pinch) return;
+            var ids = Object.keys(touches), a = touches[ids[0]], b = touches[ids[1]];
+            pinch.k = Math.max(0.55 / zoom, Math.min(2.2 / zoom, Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d0));
+            stage.style.transform = 'scale(' + pinch.k + ')';
+        });
+        function endTouch(e) {
+            if (!touches[e.pointerId]) return;
+            delete touches[e.pointerId];
+            if (pinch && Object.keys(touches).length < 2) {
+                var p = pinch; pinch = null;
+                stage.style.transform = ''; stage.style.transformOrigin = '';
+                if (Math.abs(p.k - 1) > 0.04) setZoom(zoom * p.k, p.at);
+            }
+        }
+        scroller.addEventListener('pointerup', endTouch);
+        scroller.addEventListener('pointercancel', endTouch);
 
         // Follow watched marks made anywhere.
         function onMarks() {
@@ -1374,12 +1612,21 @@
         window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('mcu-global-') === 0) onMarks(); });
         var lastW = container.clientWidth;
         window.addEventListener('resize', function () {
+            fadeLegend();
             if (orient === 'v' && Math.abs(container.clientWidth - lastW) > 30) { lastW = container.clientWidth; rebuild(false); }
         });
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { rebuild(false); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+            widths = {}; nWidths = 0;
+            var l0 = scroller.scrollLeft;
+            rebuild(false);
+            scroller.scrollLeft = l0;
+        });
 
         rebuild(false);
-        if (opts.startToday && orient === 'h') requestAnimationFrame(function () { scrollToToday(false); });
+        if (startToday && orient === 'h') {
+            scrollToToday(false);
+            requestAnimationFrame(function () { scrollToToday(false); });
+        }
 
         return {
             el: root,

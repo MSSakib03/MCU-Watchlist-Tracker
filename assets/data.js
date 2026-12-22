@@ -152,7 +152,7 @@ window.MCU_TITLES = [
     { id: 'x_punisher',  title: 'The Punisher: One Last Kill', date: '2026-05-12', type: 'special', phase: 6, main: false, chrono: 872, era: 'modern', setIn: 'After Born Again S2' },
     { id: 'o_sp4',       title: 'Spider-Man: Brand New Day', date: '2026-07-31', type: 'movie', phase: 6, main: false, chrono: 875, era: 'modern', setIn: 'Years after No Way Home' },
     { id: 's_vision',    title: 'VisionQuest', date: '2026-10-13', type: 'series', phase: 6, main: false, chrono: 880, era: 'modern', setIn: 'c. 2028' },
-    { id: 'm26_dd',      title: 'Avengers: Doomsday', date: '2026-12-18', type: 'movie', phase: 6, main: true,  chrono: 895, era: 'modern', setIn: 'c. 2029 (not confirmed)', note: 'Part one of the two-film finale of the Multiverse Saga; Avengers: Secret Wars follows. Marvel hasn’t said when it is set; reports put it about 14 months after Thunderbolts*.' },
+    { id: 'm26_dd',      title: 'Avengers: Doomsday', date: '2026-12-18', type: 'movie', phase: 6, main: true,  chrono: 895, era: 'modern', setIn: '2028', note: 'Part one of the two-film finale of the Multiverse Saga; Avengers: Secret Wars follows. Set in 2028, the MCU’s present day.' },
     { id: 'x_yfns2',     title: 'Your Friendly Neighborhood Spider-Man (Season 2)', date: '2027-01-13', type: 'animation', phase: 6, main: false, chrono: 911, era: 'alt', setIn: 'Alternate Earth' },
     { id: 'x_dd3',       title: 'Daredevil: Born Again (Season 3)', date: '2027-03', type: 'series', phase: 6, main: false, chrono: 897, era: 'modern', setIn: 'TBA', note: 'Reported to be the final season.' },
     { id: 'x_mz_ws',     title: 'Marvel Zombies: The Winter Soldier', date: '2027-10', type: 'animation', phase: 6, main: false, chrono: 904, era: 'alt', setIn: 'Zombie universe', note: 'Special; Marvel plans it for Halloween 2027.' },
@@ -160,7 +160,7 @@ window.MCU_TITLES = [
 
     /* ───────── Announced after Secret Wars (dates can still move) ───────── */
     { id: 'x_xmen28',    title: 'X-Men (title to come)', date: '2028-05-05', type: 'movie', phase: 7, main: false, chrono: 899.1, era: 'modern', setIn: 'TBA', note: 'Directed by Jake Schreier.' },
-    { id: 'x_gr28',      title: 'Ghost Rider', date: '2028-07-28', type: 'movie', phase: 7, main: false, chrono: 899.2, era: 'modern', setIn: 'TBA', note: 'Ryan Gosling stars; directed by Shawn Levy.' },
+    { id: 'x_gr28',      title: 'Ghost Rider (2028)', date: '2028-07-28', type: 'movie', phase: 7, main: false, chrono: 899.2, era: 'modern', setIn: 'TBA', note: 'Ryan Gosling stars; directed by Shawn Levy.' },
     { id: 'x_mz_fk',     title: 'Marvel Zombies: The Fist of Khonshu', date: '2028-10', type: 'animation', phase: 7, main: false, chrono: 908, era: 'alt', setIn: 'Zombie universe', note: 'Special with Moon Knight; planned for Halloween 2028.' },
     { id: 'x_bp3',       title: 'Black Panther 3 (working title)', date: '2028-12-15', type: 'movie', phase: 7, main: false, chrono: 899.3, era: 'modern', setIn: 'TBA', note: 'Directed by Ryan Coogler.' },
     { id: 'x_mz_lg',     title: 'Marvel Zombies: The Last Guardian', date: '2029-10', type: 'animation', phase: 7, main: false, chrono: 909, era: 'alt', setIn: 'Zombie universe', note: 'Special; planned for Halloween 2029.' }
@@ -168,9 +168,10 @@ window.MCU_TITLES = [
 
 /*
  * Older page versions stored some *combined* rows under a single id. Each entry maps that
- * old id to every title it stood for. On first load of this version (once per browser),
- * a saved mark on the old id is copied to those titles, but only where the title has no
- * mark of its own yet. Old ids that are no longer titles (c38) are then removed.
+ * old id to every title it stood for. Most of these old ids are titles of their own again,
+ * so a mark on one of them means that title only. Only an old id that is no longer a title
+ * (c38) is spread, once per browser: its mark is copied to the titles it stood for (where
+ * they have no mark of their own yet), then removed.
  *   c38      "The Punisher S2 / Jessica Jones S3"                (old Chronological page)
  *   c23      "Iron Fist (Season 1) & The Defenders"              (old Chronological page)
  *   c35      "Jessica Jones S2 / Luke Cage S2 / Iron Fist S2"    (old Chronological page)

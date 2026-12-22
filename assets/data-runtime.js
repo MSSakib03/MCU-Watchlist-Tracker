@@ -15,7 +15,7 @@ window.MCU_RUNTIME = {
     o_capmar: 123, m15: 181, m16: 129,
     o_bw: 134, o_shang: 132, o_eternals: 156, m19_nwh: 148, m20_doc2: 126, o_thor4: 119,
     o_bp2: 161, m21_ant3: 124, o_gotg3: 150, o_marvels: 105, m23_dw: 128,
-    m24_cap4: 118, o_thunder: 127, m25_ff: 114, o_sp4: 150, m26_dd: 150,
+    m24_cap4: 118, o_thunder: 127, m25_ff: 114, o_sp4: 150, m26_dd: 151,
 
     /* ── One-Shots & specials ── */
     c4: 4, c5: 4, c10: 12, c8: 15, c12: 14,
@@ -58,7 +58,7 @@ window.MCU_RUNTIME = {
     tv_run1: '~500', tv_run2: '~650', tv_run3: '~450', tv_cloak1: '~430', tv_cloak2: '~430', tv_helstrom: '~450',
 
     /* ── Rarer titles (folded "deep" sections) ── */
-    xm_pryde: 22, xm_genx: 87, xm_evo: '~1090', xm_wxm: '~600',
+    xm_pryde: 22, xm_genx: 87, xm_evo: '~1110', xm_wxm: '~600',
     sp_tv77: '~670', sp_tv81s: '~570',
     lg_hulk77: '~4030', lg_howard: 111, lg_pun89: 89, lg_cap90: 97, lg_fury98: 90, lg_manthing: 97,
     lg_bladetv: '~640', lg_emh: '~1140', lg_modok: '~240', lg_hitmonkey: '~490',

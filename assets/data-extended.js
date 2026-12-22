@@ -1,7 +1,9 @@
 /*
  * MCU Watchlist Tracker — related Marvel universes outside the official MCU timeline.
  *
- * Same fields as data.js, plus:
+ * Same fields as data.js (but `date` is the first release: a few older films that opened
+ * abroad first, like The Punisher (1989) and Captain America (1990), use that date and give
+ * the later US date in their note), plus:
  *   universe  xmen | spider | legacy | tv  (see MCU_UNIVERSES; MCU titles have no universe field)
  *   group     Section on that universe's own page (see MCU_UNIVERSES[...].groups)
  *             A universe or group with `multi` is a collection of several worlds, not one
@@ -41,7 +43,7 @@ window.MCU_UNIVERSES = {
     spider: { label: 'Spider-Man', page: 'spider-man.html', color: 'var(--u-spider)', groups: [
         { key: 'raimi',  label: 'Tobey Maguire',  title: 'Tobey Maguire’s Spider-Man: the Sam Raimi films (2002 – 2007)' },
         { key: 'webb',   label: 'Andrew Garfield',   title: 'Andrew Garfield’s Spider-Man: The Amazing films (2012 – 2014)' },
-        { key: 'sony',   label: 'Venom & villains',   title: 'Venom & Sony’s Spider-Man villains (2018 – 2026)' },
+        { key: 'sony',   label: 'Venom, villains & Noir', title: 'Sony’s Spider-Man worlds: Venom, the villains & Spider-Noir (2018 – 2026)', multi: 'The Venom and villain films share one world; Spider-Noir is a 1930s world of its own' },
         { key: 'verse',  label: 'Miles Morales',  title: 'Miles Morales’ Spider-Man: the Spider-Verse films (2018 – 2027)', multi: 'Miles on Earth-1610, Gwen on Earth-65 and many more Earths' },
         { key: 'toons',  label: 'Animated series', title: 'Spider-Man Animated Series (1967 – 2021)', multi: 'Every cartoon is its own world' },
         { key: 'deep',   label: 'Older TV', title: 'Older Spider-Man TV (1977 – 1981)', multi: 'Two shows, each in a world of its own', deep: true }
@@ -103,9 +105,9 @@ window.MCU_EXTENDED = [
     { id: 'sp_venom3',  universe: 'spider', group: 'sony', title: 'Venom: The Last Dance', date: '2024-10-25', type: 'movie', chrono: 60, setIn: 'After No Way Home', link: 'linked', to: ['m19_nwh'], why: 'Opens with Eddie back in his own world right after No Way Home’s end scene.' },
     { id: 'sp_kraven',  universe: 'spider', group: 'sony', title: 'Kraven the Hunter', date: '2024-12-13', type: 'movie', chrono: 50, setIn: 'Present day', why: 'Not needed for the MCU.' },
     { id: 'sp_noir1',   universe: 'spider', group: 'sony', title: 'Spider-Noir (Season 1)', date: '2026-05-27', type: 'series', chrono: 0, setIn: '1930s', why: 'Not needed: a 1930s world of its own.' },
-    { id: 'sp_verse1',  universe: 'spider', group: 'verse', title: 'Spider-Man: Into the Spider-Verse', date: '2018-12-14', type: 'animation', chrono: 10, setIn: 'Present day', why: 'Not needed: its own multiverse.' },
-    { id: 'sp_verse2',  universe: 'spider', group: 'verse', title: 'Spider-Man: Across the Spider-Verse', date: '2023-06-02', type: 'animation', chrono: 20, setIn: 'About a year later', link: 'linked', to: ['m10', 'm19_nwh'], why: 'Donald Glover makes a live-action cameo as the Prowler, a version of his Homecoming character, and Miguel brings up No Way Home’s events.' },
-    { id: 'sp_verse3',  universe: 'spider', group: 'verse', title: 'Spider-Man: Beyond the Spider-Verse', date: '2027-06-18', type: 'animation', chrono: 30, setIn: 'After Across', why: 'Not out yet; no MCU links announced.' },
+    { id: 'sp_verse1',  universe: 'spider', group: 'verse', title: 'Spider-Man: Into the Spider-Verse', date: '2018-12-14', type: 'movie', chrono: 10, setIn: 'Present day', why: 'Not needed: its own multiverse.', note: 'Animated film.' },
+    { id: 'sp_verse2',  universe: 'spider', group: 'verse', title: 'Spider-Man: Across the Spider-Verse', date: '2023-06-02', type: 'movie', chrono: 20, setIn: 'About a year later', link: 'linked', to: ['m10', 'm19_nwh'], why: 'Donald Glover makes a live-action cameo as the Prowler, a version of his Homecoming character, and Miguel brings up No Way Home’s events.', note: 'Animated film.' },
+    { id: 'sp_verse3',  universe: 'spider', group: 'verse', title: 'Spider-Man: Beyond the Spider-Verse', date: '2027-06-18', type: 'movie', chrono: 30, setIn: 'After Across', why: 'Not out yet; no MCU links announced.', note: 'Animated film.' },
     { id: 'sp_tv67',    universe: 'spider', group: 'toons', title: 'Spider-Man (1967)', date: '1967-09-09', type: 'animation', chrono: 10, setIn: 'Its own continuity', link: 'linked', to: ['m19_nwh'], why: 'The three Spider-Men in No Way Home copy this show’s famous pointing scene; nothing depends on it.' },
     { id: 'sp_tv81',    universe: 'spider', group: 'toons', title: 'Spider-Man and His Amazing Friends', date: '1981-09-12', type: 'animation', chrono: 20, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Peter teams up with Iceman and Firestar.' },
     { id: 'sp_tas',     universe: 'spider', group: 'toons', title: 'Spider-Man: The Animated Series', date: '1994-11-19', type: 'animation', chrono: 30, setIn: 'Its own continuity', why: 'Not needed: its own cartoon world.', note: 'Five seasons; the best-known Spider-Man cartoon.' },

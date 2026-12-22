@@ -5,7 +5,8 @@
  *   lead    titles where the character has a main or large part
  *   small   titles where they only appear briefly: a cameo, a credits scene, a short return.
  *           In spoiler-free mode these are left out until the title is watched.
- * Titles not out yet are listed only where Marvel has announced the actor.
+ * Titles not out yet are listed only where Marvel has announced the actor. Released titles
+ * (Avengers: Doomsday included, out December 18, 2026) list who is in the film.
  */
 window.MCU_CHARACTERS = {
     'iron-man': {

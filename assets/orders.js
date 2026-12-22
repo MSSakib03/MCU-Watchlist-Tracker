@@ -4,9 +4,12 @@
  *  - Inside an order: its name is edited in place, titles are added from a filterable list of
  *    every title (tap Add), and moved with the ↑ ↓ buttons, by dragging the handle, or with the
  *    arrow keys on the handle. Ticks are the same watched marks every page uses.
- * Saved as `mcu-orders` = { v: 1, cur: <id>, lists: [{ id, name, ids: [...] }] }, so backups
- * carry them. A share link ends in #order=<name>.<id~id~...>: it shows that order read-only,
- * with "Save a copy" to keep it. */
+ * Saved as `mcu-orders` = { v: 1, lists: [{ id, name, ids: [...] }] }, so backups carry them.
+ * The order open right now is kept per tab (sessionStorage `mcu-orders-cur`), so two tabs can
+ * have different orders open; older saves had it as `cur` in `mcu-orders`, which is ignored.
+ * A share link ends in #order=<name>.<id~id~...>, the name URL-encoded with its dots as %2E
+ * (the last dot splits name from titles, so older links with a dot in the name still work):
+ * it shows that order read-only, with "Save a copy" to keep it. */
 (function () {
     'use strict';
     var app = document.getElementById('app');
@@ -14,12 +17,18 @@
     var KEY = 'mcu-orders', PREFIX = 'mcu-global-';
     var TITLES = (window.MCU_TITLES || []).concat(window.MCU_EXTENDED || []);
     var U = window.MCU_UNIVERSES || {}, TYPES = window.MCU_TYPES || {}, PATHS = window.MCU_PATHS || [];
-    var BY = {};
+    // Titles by id, with no inherited names: "constructor" or "__proto__" in a link is no title.
+    var BY = Object.create(null);
     TITLES.forEach(function (t) { BY[t.id] = t; });
+    function has(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(BY, id); }
+    var CUR_KEY = 'mcu-orders-cur';
+    function sget(k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } }
+    function sput(k, v) { try { if (v == null) window.sessionStorage.removeItem(k); else window.sessionStorage.setItem(k, v); } catch (e) { /* this tab only */ } }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-    function toast(m) { if (window.MCU_SITE) MCU_SITE.toast(m); }
+    function toast(m, opt) { if (window.MCU_SITE) MCU_SITE.toast(m, opt); }
     function watched(id) { return get(PREFIX + id + '-wt') === 'true'; }
     function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function released(t) {
@@ -69,16 +78,24 @@
     function load() {
         var d = null;
         try { d = JSON.parse(get(KEY) || 'null'); } catch (e) { d = null; }
-        if (!d || !Array.isArray(d.lists)) d = { v: 1, lists: [] };
-        d.lists = d.lists.filter(function (l) { return l && typeof l.name === 'string' && Array.isArray(l.ids); }).map(function (l) {
-            return { id: String(l.id || ('o' + Math.random().toString(36).slice(2, 8))), name: l.name.slice(0, 60), ids: l.ids.filter(function (id) { return BY[id]; }) };
+        if (!d || typeof d !== 'object' || !Array.isArray(d.lists)) d = { lists: [] };
+        // Each list once by id, each title once in a list, and only titles this site lists.
+        var seenIds = Object.create(null);
+        var lists = d.lists.filter(function (l) { return l && typeof l.name === 'string' && Array.isArray(l.ids); }).map(function (l) {
+            var id = typeof l.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(l.id) ? l.id : newId();
+            while (seenIds[id]) id = newId();
+            seenIds[id] = 1;
+            var seen = Object.create(null);
+            return { id: id, name: l.name.slice(0, 60), ids: l.ids.filter(function (x) { if (!has(x) || seen[x]) return false; seen[x] = 1; return true; }) };
         });
-        if (!d.lists.some(function (l) { return l.id === d.cur; })) d.cur = null;
-        return d;
+        return { v: 1, lists: lists };
     }
     var data = load();
+    // The order open in this tab.
+    var curId = sget(CUR_KEY);
+    function setCur(id) { curId = id; sput(CUR_KEY, id); }
     function save() { if (!put(KEY, JSON.stringify(data))) toast('This browser is not saving your orders.'); }
-    function cur() { return data.lists.filter(function (l) { return l.id === data.cur; })[0] || null; }
+    function cur() { return data.lists.filter(function (l) { return l.id === curId; })[0] || null; }
     function newId() { return 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
     function freeName(name, except) {
         var base = name.trim() || 'My watch order', n = base, i = 2;
@@ -87,9 +104,10 @@
         return n;
     }
     function addList(name, ids) {
-        var l = { id: newId(), name: freeName(name), ids: (ids || []).filter(function (id) { return BY[id]; }) };
+        var seen = Object.create(null);
+        var l = { id: newId(), name: freeName(name), ids: (ids || []).filter(function (id) { if (!has(id) || seen[id]) return false; seen[id] = 1; return true; }) };
         data.lists.push(l);
-        data.cur = l.id;
+        setCur(l.id);
         save();
         return l;
     }
@@ -97,17 +115,19 @@
     /* ── A shared order in the link ── */
     var shared = null;
     (function () {
-        var m = /^#order=([^.]*)\.([a-z0-9_~]*)$/.exec(window.location.hash);
-        if (!m) return;
+        if (!/^#order=/.test(window.location.hash)) return;
+        // The titles follow the last dot; everything before it is the name.
+        var m = /^#order=(.*)\.([a-z0-9_~]*)$/i.exec(window.location.hash);
         var name = '';
-        try { name = decodeURIComponent(m[1]).slice(0, 60); } catch (e) { name = ''; }
-        var ids = m[2].split('~').filter(function (id) { return BY[id]; });
-        if (ids.length) shared = { name: name || 'Shared order', ids: ids };
+        if (m) { try { name = decodeURIComponent(m[1]).slice(0, 60); } catch (e) { name = m[1].slice(0, 60); } }
+        var seen = Object.create(null);
+        var ids = m ? m[2].split('~').filter(function (id) { if (!has(id) || seen[id]) return false; seen[id] = 1; return true; }) : [];
+        shared = { name: name || 'Shared order', ids: ids, broken: !ids.length };
     })();
     function shareLink(l) {
         var u = new URL('my-orders.html', window.location.href);
         u.search = '';
-        u.hash = 'order=' + encodeURIComponent(l.name) + '.' + l.ids.join('~');
+        u.hash = 'order=' + encodeURIComponent(l.name).replace(/\./g, '%2E') + '.' + l.ids.join('~');
         return u.toString();
     }
     function copy(str) {
@@ -134,7 +154,7 @@
         return bits.join(' · ');
     }
     function stats(ids) {
-        var ts = ids.map(function (id) { return BY[id]; }), out = ts.filter(released);
+        var ts = ids.filter(has).map(function (id) { return BY[id]; }), out = ts.filter(released);
         var w = out.filter(function (t) { return watched(t.id); });
         var left = out.filter(function (t) { return !watched(t.id); }).reduce(function (n, t) { return n + minutes(t); }, 0);
         var next = ts.filter(function (t) { return released(t) && !watched(t.id); })[0] || null;
@@ -194,15 +214,22 @@
     }
 
     /* ── Drawing ── */
-    var undo = null;
+    var undo = null, gone = null;
     function paint(focusSel) {
         var html = '';
+        if (shared && shared.broken) {
+            root.innerHTML = '<section class="share-bar or-shared" role="alert"><div class="sb-txt"><b>This share link doesn’t work</b><span>It has no titles this site knows. It may have been cut short when it was copied; ask for the link again.</span></div>' +
+                '<div class="sb-acts"><button class="mini-btn" type="button" data-or="mine">Show my orders</button></div></section>';
+            if (focusSel) { var fb = root.querySelector(focusSel); if (fb) fb.focus(); }
+            return;
+        }
         if (shared) {
             var ss = stats(shared.ids);
             html = '<section class="share-bar or-shared"><div class="sb-txt"><b>' + esc(shared.name) + '</b><span>A watch order someone shared with you. ' + esc(sumText(ss)) + '.</span></div>' +
                 '<div class="sb-acts"><button class="mini-btn primary" type="button" data-or="keep">Save a copy</button><button class="mini-btn" type="button" data-or="mine">Back to mine</button></div></section>' +
                 '<ol class="or-list ro">' + shared.ids.map(function (id, i) { return itemHtml(BY[id], i, shared.ids.length, true); }).join('') + '</ol>';
             root.innerHTML = html;
+            if (focusSel) { var fs = root.querySelector(focusSel); if (fs) fs.focus(); }
             return;
         }
         var l = cur();
@@ -222,6 +249,7 @@
                             '<small>' + (s.next ? 'Next: ' + esc(s.next.title) : s.n ? (s.out ? 'All watched' : 'Nothing out yet') : 'Empty: add titles') + '</small></button></li>';
                     }).join('') + '</ul>';
             }
+            if (gone) html = '<div class="or-undo" role="status">Deleted “' + esc(gone.list.name) + '”. <button type="button" class="or-link" data-or="undo-delete">Undo</button></div>' + html;
             if (PATHS.length) html += '<h3 class="or-k">Start from a ready-made path</h3>' + pathChips();
             root.innerHTML = html;
             if (focusSel) { var f0 = root.querySelector(focusSel); if (f0) f0.focus(); }
@@ -253,7 +281,13 @@
         root.innerHTML = html;
         if (focusSel) { var f = root.querySelector(focusSel); if (f) f.focus(); }
     }
-    function open(id) { data.cur = id; undo = null; save(); paint('#or-name'); window.scrollTo(0, 0); }
+    function open(id) { setCur(id); undo = null; gone = null; paint('#or-name'); window.scrollTo(0, 0); }
+    // Said to screen readers: where a moved title went.
+    var live = document.createElement('p');
+    live.className = 'sr-only';
+    live.setAttribute('aria-live', 'polite');
+    app.appendChild(live);
+    function say(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
 
     /* ── Changing an order ── */
     function move(from, to, focusSel) {
@@ -263,6 +297,7 @@
         l.ids.splice(to, 0, id);
         save();
         paint();
+        say('Moved ' + BY[id].title + ' to position ' + (to + 1) + ' of ' + l.ids.length + '.');
         var item = root.querySelector('.or-item[data-id="' + id + '"]');
         var f = item && (focusSel ? item.querySelector(focusSel) : null);
         if (f && f.disabled) f = item.querySelector('.or-mv:not([disabled])');
@@ -270,7 +305,7 @@
     }
     function toggleAdd(id) {
         var l = cur();
-        if (!l || !BY[id]) return;
+        if (!l || !has(id)) return;
         var at = l.ids.indexOf(id);
         if (at === -1) { l.ids.push(id); toast('Added ' + BY[id].title + ' as number ' + l.ids.length); }
         else { l.ids.splice(at, 1); toast('Took out ' + BY[id].title); }
@@ -281,38 +316,64 @@
     }
 
     /* ── Dragging by the handle ── */
+    // The row follows the finger, page scroll included. Held near the top or bottom of the
+    // window, the page keeps scrolling (each frame) until the finger moves away or lets go.
     var drag = null;
+    function dragAt() {
+        var d = drag;
+        if (!d) return;
+        d.li.style.transform = 'translateY(' + (d.y - d.y0 + window.scrollY - d.s0) + 'px)';
+        // Where it would land: count the other rows whose middle it has passed.
+        var items = Array.prototype.slice.call(d.list.children).filter(function (x) { return x !== d.li; });
+        var to = 0;
+        items.forEach(function (x) { var r = x.getBoundingClientRect(); if (d.y > r.top + r.height / 2) to++; });
+        d.to = to;
+        items.forEach(function (x, i) { x.classList.toggle('drop-before', i === to); });
+        d.list.classList.toggle('drop-end', to === items.length);
+    }
+    function edgeSpeed(y) {
+        var top = 90, bottom = window.innerHeight - 60;
+        if (y < top) return -Math.ceil(Math.min(1, (top - y) / top) * 16);
+        if (y > bottom) return Math.ceil(Math.min(1, (y - bottom) / 60) * 16);
+        return 0;
+    }
+    function autoScroll() {
+        if (!drag) return;
+        var v = edgeSpeed(drag.y);
+        if (!v) { drag.raf = 0; return; }
+        // Straight away, not smoothly, so the row and the page move together.
+        window.scrollBy({ top: v, behavior: 'instant' });
+        dragAt();
+        drag.raf = requestAnimationFrame(autoScroll);
+    }
     root.addEventListener('pointerdown', function (e) {
         var g = e.target.closest('.or-grip');
         if (!g || e.button > 0) return;
         var li = g.closest('.or-item'), list = li.parentNode;
         e.preventDefault();
         var items = Array.prototype.slice.call(list.children);
-        drag = { li: li, list: list, from: items.indexOf(li), to: items.indexOf(li), y0: e.clientY, id: e.pointerId };
+        drag = { li: li, list: list, from: items.indexOf(li), to: items.indexOf(li), y0: e.clientY, y: e.clientY, s0: window.scrollY, id: e.pointerId, raf: 0 };
         try { g.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ }
         li.classList.add('dragging');
         document.body.classList.add('or-dragging');
     });
     root.addEventListener('pointermove', function (e) {
         if (!drag || e.pointerId !== drag.id) return;
-        drag.li.style.transform = 'translateY(' + (e.clientY - drag.y0) + 'px)';
-        // Where it would land: count the other rows whose middle it has passed.
-        var items = Array.prototype.slice.call(drag.list.children).filter(function (x) { return x !== drag.li; });
-        var to = 0;
-        items.forEach(function (x) { var r = x.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) to++; });
-        drag.to = to;
-        items.forEach(function (x, i) { x.classList.toggle('drop-before', i === to); });
-        drag.list.classList.toggle('drop-end', to === items.length);
-        if (e.clientY < 90) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - 50) window.scrollBy(0, 12);
+        drag.y = e.clientY;
+        dragAt();
+        if (!drag.raf && edgeSpeed(drag.y)) drag.raf = requestAnimationFrame(autoScroll);
     });
     function endDrag(e) {
         if (!drag || (e && e.pointerId !== drag.id)) return;
         var d = drag;
         drag = null;
+        if (d.raf) cancelAnimationFrame(d.raf);
         document.body.classList.remove('or-dragging');
-        if (e && e.type === 'pointercancel') { paint(); return; }
+        if (e && e.type === 'pointercancel') { paint(); runLater(); return; }
         if (d.to !== d.from) move(d.from, d.to, '.or-grip'); else paint();
+        runLater();
     }
+    window.addEventListener('scroll', function () { if (drag) dragAt(); }, { passive: true });
     root.addEventListener('pointerup', endDrag);
     root.addEventListener('pointercancel', endDrag);
 
@@ -383,11 +444,11 @@
                 var nm = root.querySelector('#or-name');
                 if (nm) nm.select();
                 break;
-            case 'home': data.cur = null; undo = null; save(); paint('.or-card, [data-or="new"]'); break;
+            case 'home': setCur(null); undo = null; paint('.or-card, [data-or="new"]'); break;
             case 'more': addMore = true; paintAdd(); break;
             case 'jump':
                 var q = root.querySelector('#or-q');
-                if (q) { q.scrollIntoView({ block: 'start', behavior: 'smooth' }); q.focus({ preventScroll: true }); }
+                if (q) { q.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); q.focus({ preventScroll: true }); }
                 break;
             case 'add-all':
                 var have = {};
@@ -400,7 +461,7 @@
             case 'undo':
                 var back = undo && undo.id;
                 if (undo && l && undo.list === l.id) {
-                    if (undo.ids) l.ids = undo.ids.filter(function (x) { return BY[x]; });
+                    if (undo.ids) l.ids = undo.ids.filter(has);
                     else if (l.ids.indexOf(undo.id) === -1) l.ids.splice(undo.at, 0, undo.id);
                     save();
                 }
@@ -415,12 +476,17 @@
                 save(); paint('[data-or="undo"]');
                 break;
             case 'delete':
-                if (!window.confirm('Delete “' + l.name + '”? Your watched marks stay as they are.')) return;
-                data.lists = data.lists.filter(function (x) { return x !== l; });
-                data.cur = null;
-                save(); paint();
-                toast('Deleted “' + l.name + '”');
+                // No "are you sure": the order can come straight back with Undo.
+                var at2 = data.lists.indexOf(l);
+                data.lists.splice(at2, 1);
+                setCur(null);
+                undo = null;
+                gone = { list: l, at: at2 };
+                save();
+                paint('[data-or="undo-delete"]');
+                toast('Deleted “' + l.name + '”. Your marks stay as they are.', { action: 'Undo', run: undoDelete });
                 break;
+            case 'undo-delete': undoDelete(); break;
             case 'share':
                 var link = shareLink(l);
                 copy(link).then(function () { toast('Share link copied. It opens “' + l.name + '” with its ' + l.ids.length + ' titles.'); },
@@ -436,11 +502,52 @@
             case 'mine':
                 shared = null;
                 try { window.history.replaceState(null, '', window.location.pathname); } catch (err) { /* ignore */ }
-                paint();
+                paint('.or-card, [data-or="new"]');
                 break;
         }
     });
+    function undoDelete() {
+        if (!gone) return;
+        var g = gone;
+        gone = null;
+        if (!data.lists.some(function (x) { return x.id === g.list.id; })) data.lists.splice(Math.min(g.at, data.lists.length), 0, g.list);
+        save();
+        shared = null;
+        open(g.list.id);
+        toast('“' + g.list.name + '” is back');
+    }
     window.addEventListener('hashchange', function () { if (/^#order=/.test(window.location.hash)) window.location.reload(); });
-    window.addEventListener('storage', function (e) { if (e.key === KEY) { data = load(); paint(); } else if (!e.key || e.key.indexOf(PREFIX) === 0) paint(); });
+    /* Changes from another tab: orders and marks show up here, but never while you are typing
+       in this page or dragging a row (that would lose your text or your drag); they wait until
+       you're done. Focus stays on the same control. */
+    var pending = false;
+    function busy() {
+        var a = document.activeElement;
+        return !!drag || (a && root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    }
+    function focusKey(a) {
+        if (!a || !root.contains(a)) return null;
+        var item = a.closest('.or-item'), pre = item ? '.or-item[data-id="' + item.dataset.id + '"] ' : '';
+        var attrs = ['data-open', 'data-add', 'data-or', 'data-kind', 'data-mv', 'data-path', 'data-next'];
+        for (var i = 0; i < attrs.length; i++) if (a.hasAttribute(attrs[i])) return pre + '[' + attrs[i] + '="' + a.getAttribute(attrs[i]) + '"]';
+        var cls = ['or-grip', 'or-wt', 'or-rm'];
+        for (var j = 0; j < cls.length; j++) if (a.classList.contains(cls[j])) return pre + '.' + cls[j];
+        return null;
+    }
+    function runLater() {
+        if (!pending || busy()) return;
+        pending = false;
+        var y = window.scrollY, key = focusKey(document.activeElement);
+        paint(key || undefined);
+        window.scrollTo(0, y);
+    }
+    root.addEventListener('focusout', function () { setTimeout(runLater, 0); });
+    window.addEventListener('storage', function (e) {
+        if (e.key === KEY) data = load();
+        else if (e.key && e.key.indexOf(PREFIX) !== 0) return;
+        else if (!e.key) data = load();
+        pending = true;
+        runLater();
+    });
     paint();
 })();

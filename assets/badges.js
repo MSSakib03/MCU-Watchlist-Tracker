@@ -7,6 +7,7 @@
  * before badges existed don't set off a burst of messages.
  * Needs data.js and data-extended.js; the hours badges also need data-runtime.js, and the
  * Doomsday badge data-paths.js. A badge whose data isn't on the page is left as it was.
+ * MCU_BADGES.totals() gives the titles watched and hours that My Profile shows.
  */
 (function () {
     'use strict';
@@ -74,7 +75,9 @@
         setBadge('infinity', 'Infinity Saga done', 'Every film from Phase 1 to Phase 3', function (t) {
             return uni(t) === 'mcu' && t.phase >= 1 && t.phase <= 3 && t.type === 'movie';
         }, look('sagas', 'shield', 'var(--gold)', '', 'six')),
-        setBadge('doomsday', 'Ready for Doomsday', 'Every title in the “Before Avengers: Doomsday” path', null, look('sagas', 'shield', 'var(--hue-green)', '', 'mask')),
+        // The path ends with Doomsday itself (out 18 December 2026); being ready for it means
+        // everything before it, so the film is not needed for the badge.
+        setBadge('doomsday', 'Ready for Doomsday', 'Every title in the “Before Avengers: Doomsday” path that leads up to the film', null, look('sagas', 'shield', 'var(--hue-green)', '', 'mask')),
         setBadge('defenders', 'Defenders Saga done', 'Every Netflix Defenders season', function (t) { return t.type === 'defenders'; }, look('worlds', 'shield', 'var(--hue-red)', '', 'city')),
         setBadge('xmen', 'Every X-Men film', 'All of Fox’s X-Men films', function (t) { return uni(t) === 'xmen' && t.group === 'fox'; }, look('worlds', 'shield', 'var(--hue-yellow)', '', 'x')),
         setBadge('spider', 'Every live-action Spider-Man', 'Tobey Maguire’s, Andrew Garfield’s and Tom Holland’s Spider-Man films', function (t) {
@@ -91,15 +94,28 @@
         { key: 'worlds', label: 'Worlds' },
         { key: 'habits', label: 'Habits' }
     ];
-    LIST.forEach(function (b) { if (b.key === 'doomsday') { b.path = 'doomsday'; delete b.set; } });
+    LIST.forEach(function (b) { if (b.key === 'doomsday') { b.path = 'doomsday'; b.leave = { m26_dd: 1 }; delete b.set; } });
+
+    // The numbers My Profile shows and the badges count, worked out one way for both: titles
+    // that are out and watched; hours count every time a title was watched (rewatches too),
+    // rounded down to whole hours.
+    function times(t) {
+        if (!watched(t.id)) return 0;
+        var n = parseInt(get(PREFIX + t.id + '-n'), 10);
+        return n >= 2 && n <= 99 ? n : 1;
+    }
+    function totals() {
+        var all = titles(), list = all.filter(function (t) { return released(t) && watched(t.id); });
+        var mins = list.reduce(function (n, t) { return n + minutes(t) * times(t); }, 0);
+        return { list: list, count: list.length, minutes: mins, hours: Math.floor(mins / 60), released: released };
+    }
 
     // Every badge, with whether it is earned and how far along it is (done / total).
     // A badge whose data isn't on this page comes back with known: false.
     function state() {
-        var all = titles(), watchedList = all.filter(function (t) { return released(t) && watched(t.id); });
-        var count = watchedList.length;
+        var all = titles(), tot = totals();
+        var count = tot.count;
         var hasRuntime = !!window.MCU_RUNTIME;
-        var mins = watchedList.reduce(function (n, t) { return n + minutes(t); }, 0);
         var rated = 0, rewatched = 0;
         all.forEach(function (t) {
             var r = parseInt(get(PREFIX + t.id + '-rt'), 10);
@@ -113,11 +129,12 @@
         return LIST.map(function (b) {
             var done = 0, total = 0, known = all.length > 0;
             if (b.count) { done = Math.min(count, b.count); total = b.count; }
-            else if (b.hours) { known = known && hasRuntime; done = Math.min(Math.floor(mins / 60), b.hours); total = b.hours; }
+            else if (b.hours) { known = known && hasRuntime; done = Math.min(tot.hours, b.hours); total = b.hours; }
             else if (b.rated) { done = Math.min(rated, b.rated); total = b.rated; }
             else if (b.rewatch) { done = Math.min(rewatched, b.rewatch); total = b.rewatch; }
             else {
-                var list = b.path ? ((paths[b.path] || {}).ids || []).map(function (id) { return byId[id]; }).filter(Boolean) : all.filter(b.set);
+                var list = b.path ? ((paths[b.path] || {}).ids || []).filter(function (id) { return !(b.leave && b.leave[id]); })
+                    .map(function (id) { return byId[id]; }).filter(Boolean) : all.filter(b.set);
                 if (b.path && !paths[b.path]) known = false;
                 list = list.filter(released);
                 total = list.length;
@@ -129,17 +146,26 @@
         });
     }
 
+    // A badge earned, then lost (a title unticked), then earned again is announced again: the
+    // seen list forgets a badge once it is known to be lost. On My Profile the message doesn't
+    // send you to My Profile.
     function check(toast) {
         var st = state(), raw = get(SEEN), seen = raw ? raw.split(',') : [];
         var earned = st.filter(function (b) { return b.earned; });
-        var fresh = earned.filter(function (b) { return seen.indexOf(b.key) === -1; });
         if (raw == null) { put(SEEN, earned.map(function (b) { return b.key; }).join(',') || 'none'); return; }
+        var lost = {};
+        st.forEach(function (b) { if (b.known && !b.earned) lost[b.key] = 1; });
+        var keep = seen.filter(function (k) { return k !== 'none' && !lost[k]; });
+        var fresh = earned.filter(function (b) { return keep.indexOf(b.key) === -1; });
+        var next = keep.concat(fresh.map(function (b) { return b.key; })).join(',') || 'none';
+        if (next !== raw) put(SEEN, next);
         if (!fresh.length) return;
-        put(SEEN, seen.filter(function (k) { return k !== 'none'; }).concat(fresh.map(function (b) { return b.key; })).join(','));
-        if (toast) toast((fresh.length === 1 ? 'Badge unlocked: ' : 'Badges unlocked: ') + fresh.map(function (b) { return b.label; }).join(', ') + '. See them on My Profile.');
+        var here = (document.getElementById('app') || {}).dataset || {};
+        if (toast) toast((fresh.length === 1 ? 'Badge unlocked: ' : 'Badges unlocked: ') + fresh.map(function (b) { return b.label; }).join(', ') +
+            (here.view === 'profile' ? '.' : '. See them on My Profile.'));
     }
 
-    window.MCU_BADGES = { state: state, check: check, list: LIST, cats: CATS };
+    window.MCU_BADGES = { state: state, check: check, totals: totals, list: LIST, cats: CATS };
     // The first visit after badges arrive notes what is already earned, without a message.
     if (get(SEEN) == null) {
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { check(null); });

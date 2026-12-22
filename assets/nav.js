@@ -1,18 +1,23 @@
 /* Renders the shared site header into <div id="site-header" data-page="...">, and applies the
- * saved light/dark theme before the page paints. Loaded synchronously at the top of <body>. */
+ * saved theme (light, dark, or the device's) before the page paints. Loaded synchronously at the
+ * top of <body> so the header is there from the first frame. Exposes window.MCU_THEME. */
 (function () {
     var root = document.documentElement;
     var THEME_KEY = 'mcu-theme';
-    function savedTheme() {
+    // The theme is "light", "dark", or (nothing saved) whatever the device is set to.
+    var THEME_COLOR = { light: '#f3f2ef', dark: '#0a0b10' };
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+    function savedMode() {
         var t = null;
         try { t = window.localStorage.getItem(THEME_KEY); } catch (e) { /* storage blocked */ }
-        if (t === 'light' || t === 'dark') return t;
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        return t === 'light' || t === 'dark' ? t : 'system';
     }
+    function deviceTheme() { return mq && mq.matches ? 'light' : 'dark'; }
+    function savedTheme() { var m = savedMode(); return m === 'system' ? deviceTheme() : m; }
     function applyTheme(t) {
         root.setAttribute('data-theme', t);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', t === 'light' ? '#ffffff' : '#0a0b10');
+        if (meta) meta.setAttribute('content', THEME_COLOR[t] || THEME_COLOR.dark);
         // The tab icon follows the site's theme, not the system's: Onyx + Red in dark, Ruby Core in light.
         // A fresh <link> makes browsers that cache the first icon pick up the change.
         var icon = document.querySelector('link[rel="icon"]');
@@ -24,6 +29,34 @@
         }
     }
     applyTheme(savedTheme());
+    // Switch to a theme (with a cross-fade where the browser can) and tell the page.
+    function showTheme(next, fade) {
+        if (root.getAttribute('data-theme') === next) { document.dispatchEvent(new CustomEvent('mcu-theme', { detail: next })); return; }
+        function swap() {
+            applyTheme(next);
+            if (window.MCU_THEME && window.MCU_THEME.paint) window.MCU_THEME.paint();
+            document.dispatchEvent(new CustomEvent('mcu-theme', { detail: next }));
+        }
+        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (fade && document.startViewTransition && !still && document.visibilityState === 'visible') document.startViewTransition(swap);
+        else swap();
+    }
+    // Device mode follows the device as it changes; another tab's choice shows up here too.
+    if (mq) {
+        var follow = function () { if (savedMode() === 'system') showTheme(deviceTheme(), true); };
+        if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow);
+    }
+    window.addEventListener('storage', function (e) { if (e.key === THEME_KEY || e.key === null) showTheme(savedTheme(), false); });
+    window.MCU_THEME = {
+        mode: savedMode,
+        set: function (mode) {
+            try {
+                if (mode === 'light' || mode === 'dark') window.localStorage.setItem(THEME_KEY, mode);
+                else window.localStorage.removeItem(THEME_KEY);
+            } catch (e) { /* storage blocked: still switch for this page */ }
+            showTheme(mode === 'light' || mode === 'dark' ? mode : deviceTheme(), true);
+        }
+    };
     // <head> adds .preload to hold back transitions until the page has painted in its theme.
     function ready() { root.classList.remove('preload'); }
     if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(ready); });
@@ -137,36 +170,90 @@
 
     var header = document.querySelector('.site-header');
     var drops = Array.prototype.slice.call(document.querySelectorAll('.nav-drop'));
-    function closeDrops(except) {
-        drops.forEach(function (d) {
-            if (d === except) return;
-            d.classList.remove('open');
-            d.querySelector('.nav-drop-btn').setAttribute('aria-expanded', 'false');
-        });
+    function linksOf(d) { return Array.prototype.slice.call(d.querySelectorAll('.drop-link')); }
+    function setDrop(d, open) {
+        d.classList.toggle('open', open);
+        d.querySelector('.nav-drop-btn').setAttribute('aria-expanded', String(open));
     }
+    function closeDrops(except) {
+        drops.forEach(function (d) { if (d !== except) setDrop(d, false); });
+    }
+    /* A menu of links: the button opens it (↓ or ↑ also go to its first or last link); inside,
+       ↑ ↓ Home End move between links, Escape closes it and goes back to the button, and moving
+       focus anywhere else closes it. */
     drops.forEach(function (d) {
         var b = d.querySelector('.nav-drop-btn');
         b.addEventListener('click', function (e) {
             e.stopPropagation();
             var open = !d.classList.contains('open');
             closeDrops(d);
-            d.classList.toggle('open', open);
-            b.setAttribute('aria-expanded', String(open));
+            setDrop(d, open);
+        });
+        b.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            closeDrops(d);
+            setDrop(d, true);
+            var ls = linksOf(d);
+            if (ls.length) ls[e.key === 'ArrowDown' ? 0 : ls.length - 1].focus();
+        });
+        d.addEventListener('keydown', function (e) {
+            if (!d.classList.contains('open')) return;
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDrop(d, false); b.focus(); return; }
+            var ls = linksOf(d), i = ls.indexOf(document.activeElement);
+            if (i === -1 && e.target !== b) return;
+            var to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? ls.length - 1 : null;
+            if (to == null || e.target === b) return;
+            e.preventDefault();
+            ls[(to + ls.length) % ls.length].focus();
+        });
+        d.addEventListener('focusout', function (e) {
+            if (e.relatedTarget && !d.contains(e.relatedTarget)) setDrop(d, false);
         });
     });
     var toggle = document.getElementById('menu-toggle');
-    function setMenu(open) {
+    var navEl = document.getElementById('site-nav');
+    var small = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
+    function menuOpen() { return header.classList.contains('nav-open'); }
+    // On a phone the menu covers the page: focus moves into it, Tab stays in it (with the close
+    // button), Escape closes it, and focus goes back to the menu button.
+    function setMenu(open, refocus) {
+        var was = menuOpen();
         header.classList.toggle('nav-open', open);
         toggle.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
         toggle.innerHTML = ic(open ? 'close' : 'menu');
+        if (open && !was) {
+            var first = navEl.querySelector('a, button');
+            if (first) setTimeout(function () { first.focus(); }, 0);
+        } else if (!open && was) {
+            closeDrops(null);
+            if (refocus) toggle.focus();
+        }
     }
-    toggle.addEventListener('click', function (e) { e.stopPropagation(); setMenu(!header.classList.contains('nav-open')); });
+    toggle.addEventListener('click', function (e) { e.stopPropagation(); setMenu(!menuOpen(), true); });
+    header.addEventListener('keydown', function (e) {
+        if (!menuOpen()) return;
+        if (e.key === 'Escape') { e.preventDefault(); setMenu(false, true); return; }
+        if (e.key !== 'Tab') return;
+        var f = Array.prototype.filter.call(header.querySelectorAll('a[href], button'), function (n) { return n.offsetParent !== null && !n.disabled; });
+        var a = f[0], z = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+        else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    });
+    // Leaving phone size closes the phone menu.
+    if (small) {
+        var wide = function () { if (!small.matches && menuOpen()) setMenu(false, false); };
+        if (small.addEventListener) small.addEventListener('change', wide); else if (small.addListener) small.addListener(wide);
+    }
     document.addEventListener('click', function (e) {
-        if (!header.contains(e.target)) { closeDrops(null); setMenu(false); }
+        if (!header.contains(e.target)) { closeDrops(null); setMenu(false, false); }
     });
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { closeDrops(null); setMenu(false); }
+        if (e.key !== 'Escape') return;
+        var openDrop = drops.filter(function (d) { return d.classList.contains('open'); })[0];
+        if (openDrop && !openDrop.contains(document.activeElement)) closeDrops(null);
+        if (menuOpen() && !header.contains(document.activeElement)) setMenu(false, false);
     });
 
     var btn = document.getElementById('theme-btn');
@@ -177,19 +264,10 @@
         btn.title = btn.getAttribute('aria-label');
     }
     paintBtn();
+    window.MCU_THEME.paint = paintBtn;
+    // The button flips between light and dark; Settings can go back to following the device.
     btn.addEventListener('click', function () {
-        var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-        function swap() {
-            applyTheme(next);
-            paintBtn();
-            document.dispatchEvent(new CustomEvent('mcu-theme', { detail: next }));
-        }
-        try { window.localStorage.setItem(THEME_KEY, next); } catch (e) { /* storage blocked */ }
-        // Cross-fade the whole page into the other theme where the browser can.
-        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (document.startViewTransition && !still) {
-            document.startViewTransition(swap);
-        } else swap();
+        window.MCU_THEME.set(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
     });
 
     // The few lines under each page title open from a small ⓘ button beside it.

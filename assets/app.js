@@ -61,7 +61,7 @@
         { key: 'movies', label: 'Movies only', src: ['mcu:film'], tip: 'Every MCU film, nothing else' },
         { key: 'main', label: 'Movies + Series', src: ['mcu:film', 'mcu:series'], tip: 'MCU films and live-action Disney+ series' },
         { key: 'complete', label: 'Complete MCU', src: MCU_ALL, tip: 'Everything Marvel counts in the MCU, with the Defenders Saga, animation and specials' },
-        { key: 'doomsday', label: 'Doomsday prep', src: ['mcu:film', 'mcu:series', 'xmen:fox'], linked: true, tip: 'Films and series, plus the X-Men films that lead into Avengers: Doomsday' },
+        { key: 'doomsday', label: 'Doomsday & Secret Wars prep', src: ['mcu:film', 'mcu:series', 'xmen:fox'], linked: true, tip: 'Films and series, plus the Fox X-Men films whose cast returns in Avengers: Doomsday, ahead of Secret Wars' },
         { key: 'spider', label: 'Every Spider-Man', src: ['mcu:film'].concat(uniSources('spider')), tip: 'MCU films plus every other Spider-Man world' },
         { key: 'all', label: 'Everything', src: MAIN_SOURCES, tip: 'The MCU and every other universe here (the rarer titles, like old TV films and web shorts, have their own ticks below)' }
     ];
@@ -178,8 +178,22 @@
     }
     function epCount(bits) { return bits.filter(Boolean).length; }
     // The journal (site.js) dates a title when it is ticked, and clears the date when it isn't.
+    // Unticking keeps what was cleared (the date and times watched) for as long as the page is
+    // open, so ticking it again, or an Undo, brings them back instead of stamping today.
     var JR = window.MCU_SITE && MCU_SITE.journal;
-    function logWatch(id, on) { if (!shared && window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(id, on); }
+    var jrKept = {};
+    function logWatch(id, on) {
+        if (shared || !window.MCU_SITE || !MCU_SITE.journal) return;
+        if (!on) {
+            var dt = store.get(key(id, 'dt')), times = store.get(key(id, 'n'));
+            if (dt || times) jrKept[id] = { dt: dt, n: times };
+        } else if (jrKept[id]) {
+            if (jrKept[id].dt && !store.get(key(id, 'dt'))) store.set(key(id, 'dt'), jrKept[id].dt);
+            if (jrKept[id].n && !store.get(key(id, 'n'))) store.set(key(id, 'n'), jrKept[id].n);
+            delete jrKept[id];
+        }
+        MCU_SITE.journal.onWatch(id, on);
+    }
     function saveEp(t, bits) {
         if (shared) { toast('These are someone else’s marks. Go back to yours to make changes.'); return; }
         var was = isOn(t.id, 'wt'), done = epCount(bits);
@@ -268,22 +282,42 @@
     }
 
     // One-time migration (per browser) of ids that older page versions used for combined rows.
+    // Only an old id that is no longer a title of its own (c38) is spread: most old ids are
+    // live titles again, and a mark on one of those means that title only. That keeps it safe
+    // even when it runs late, after marks were made on other pages.
     (function migrate() {
         var FLAG = 'mcu-migrated-v2';
         if (store.get(FLAG)) return;
         Object.keys(LEGACY).forEach(function (old) {
+            if (KNOWN[old]) return;
             ['dl', 'wt'].forEach(function (type) {
                 if (store.get(key(old, type)) === 'true') {
                     spreadLegacy(old, type,
                         function (id, ty) { return store.get(key(id, ty)) !== null; },
                         function (id, ty) { storeOn(id, ty, true); });
                 }
-                if (!KNOWN[old]) store.remove(key(old, type));
+                store.remove(key(old, type));
             });
         });
         // Old versions saved unticked titles as "false"; the current version simply has no key.
         store.keys().forEach(function (k) { if (k && k.indexOf(PREFIX) === 0 && store.get(k) === 'false') store.remove(k); });
         store.set(FLAG, '1');
+    })();
+    // X-Men: Evolution once had its seasons as 13, 17, 8 and 13 episodes (51); it has 13, 20, 13
+    // and 6 (52). Ticks saved the old way (51 long) move to the same season and episode.
+    (function () {
+        var OLD = { xm_evo: [13, 17, 8, 13] };
+        Object.keys(OLD).forEach(function (id) {
+            var str = store.get(key(id, 'ep')), now = EPISODES[id], was = OLD[id];
+            var oldN = was.reduce(function (a, b) { return a + b; }, 0);
+            if (!str || !Array.isArray(now) || str.length !== oldN) return;
+            var out = '', at = 0;
+            now.forEach(function (n, si) {
+                for (var i = 0; i < n; i++) out += i < (was[si] || 0) && str.charAt(at + i) === '1' ? '1' : '0';
+                at += was[si] || 0;
+            });
+            if (out.indexOf('1') === -1) store.remove(key(id, 'ep')); else store.set(key(id, 'ep'), out);
+        });
     })();
 
     /* ── Dates ─────────────────────────────────────────────── */
@@ -434,7 +468,6 @@
         phaseStarts.forEach(function (start, ph) { if (start != null && start <= st && ph > p) p = ph; });
         return p;
     }
-    var BEFORE = { label: 'Pre-MCU', title: 'Before Iron Man (1992 – 2008)', saga: 'Before the MCU' };
     // Before Iron Man there is no MCU phase to sit next to, so each series of another
     // universe (Fox's X-Men, Raimi's Spider-Man, Blade...) gets a section of its own, all under
     // "Before the MCU". The key is 0:<universe>:<group>.
@@ -443,7 +476,7 @@
     function preMeta(k) {
         var p = k.split(':'), U = UNIVERSES[p[1]] || { label: p[1] };
         var g = (U.groups || []).filter(function (x) { return x.key === p[2]; })[0] || { label: p[2] };
-        return { label: U.label, title: (g.title || g.label).replace(/ \(.*\)$/, ''), saga: BEFORE.saga, multi: g.multi };
+        return { label: U.label, title: (g.title || g.label).replace(/ \(.*\)$/, ''), saga: 'Before the MCU', multi: g.multi };
     }
     var SETS = {};
     if (universeKey) (UNIVERSES[universeKey].groups || []).forEach(function (g, i) { SETS[g.key] = { label: g.label, title: g.title, order: i, multi: g.multi }; });
@@ -483,7 +516,7 @@
         var gk = view.group === 'era' ? chronoKey(t) : view.group === 'set' ? t.group : (t._phase === 0 && !isMcu(t) ? preKey(t) : t._phase);
         var g = groupByKey[gk];
         if (!g) {
-            var meta = (view.group === 'era' ? (ERAS[gk] || USECTIONS[gk]) : view.group === 'set' ? SETS[gk] : isPreKey(gk) ? preMeta(gk) : (gk === 0 ? BEFORE : PHASES[gk])) ||
+            var meta = (view.group === 'era' ? (ERAS[gk] || USECTIONS[gk]) : view.group === 'set' ? SETS[gk] : isPreKey(gk) ? preMeta(gk) : PHASES[gk]) ||
                 { label: String(gk), title: '' };
             g = groupByKey[gk] = { key: gk, label: meta.label, title: meta.title, saga: meta.saga, order: meta.order, multi: meta.multi, pre: isPreKey(gk), items: [] };
             groups.push(g);
@@ -562,21 +595,36 @@
             '<div class="next-acts"><button class="mini-btn ghost" id="skip-btn" type="button" title="Skip: I won’t watch this one" aria-label="Skip this title">' + svg('sk') + '<span>Skip</span></button>' +
             '<button class="mini-btn primary" id="next-btn" type="button" title="Mark as watched">' + svg('check') + '<span>Watched</span></button></div></div></div>';
 
+    // "Sort each section by" (in More): the list's own order, or one of these, within each section.
+    var SORTS = [
+        { k: 'list', label: view.order === 'chrono' ? 'Story order' : 'Release order' },
+        { k: 'runtime', label: 'Running time, shortest first' }
+    ].concat(JR ? [
+        { k: 'rating', label: 'Your rating, highest first' },
+        { k: 'watched', label: 'Date watched, latest first' }
+    ] : []);
+    var sortKey = uiGet('sort', 'list');
+    if (!SORTS.some(function (o) { return o.k === sortKey; })) sortKey = 'list';
     var toolbar = el('div', 'toolbar');
-    toolbar.setAttribute('role', 'search');
+    toolbar.setAttribute('aria-label', 'Search and filters');
     toolbar.innerHTML =
         (view.picker ? '<div class="show-wrap"><button class="chip show-btn" type="button" id="show-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="show-panel">' +
             svg('layers') + '<span class="show-lbl"><small>Showing</small><b id="show-name"></b></span>' + svg('chev') + '</button></div>' : '') +
-        '<label class="search">' + svg('search') + '<span class="sr-only">Search titles</span>' +
-        '<input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off"></label>' +
-        '<button class="chip" type="button" id="f-main" aria-pressed="false" title="' + (universeKey ? 'Only titles linked to the MCU' : 'Only essential titles') + '">' + svg('star') + '<span class="lbl">' + (universeKey ? 'MCU links' : 'Essential') + '</span></button>' +
+        // Only the search box is a search landmark; the buttons beside it are filters.
+        // Phones hide the long labels (.lbl) and show a short one under each icon (.lbl-s).
+        '<div class="search" role="search">' + svg('search') + '<label class="sr-only" for="q">Search titles</label>' +
+        '<input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off" spellcheck="false"></div>' +
+        '<button class="chip" type="button" id="f-main" aria-pressed="false" title="' + (universeKey ? 'Only titles linked to the MCU' : 'Only essential titles') + '">' + svg('star') + '<span class="lbl">' + (universeKey ? 'MCU links' : 'Essential') + '</span><span class="lbl-s" aria-hidden="true">' + (universeKey ? 'Links' : 'Essential') + '</span></button>' +
         '<div class="char-wrap"><button class="chip" type="button" id="f-chars" aria-haspopup="dialog" aria-expanded="false" aria-controls="char-panel" title="Show only titles with the characters you pick">' +
-            svg('person') + '<span class="lbl" id="f-chars-lbl">Characters</span><span class="ch-n" id="f-chars-n" hidden></span></button>' +
+            svg('person') + '<span class="lbl" id="f-chars-lbl">Characters</span><span class="lbl-s" aria-hidden="true">Characters</span><span class="ch-n" id="f-chars-n" hidden></span></button>' +
             '<div class="char-panel" id="char-panel" role="dialog" aria-label="Show titles with these characters" hidden></div></div>' +
-        '<button class="chip" type="button" id="f-hide" aria-pressed="false" title="Hide watched and skipped titles">' + svg('eyeoff') + '<span class="lbl">Hide watched</span></button>' +
-        '<button class="chip" type="button" id="f-notes" aria-pressed="false" title="Show the notes under the titles">' + svg('note') + '<span class="lbl">Notes</span></button>' +
-        '<div class="menu"><button class="chip" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">' + svg('more') + '<span class="sr-only">More actions</span></button>' +
-        '<div class="menu-panel" id="menu-panel" role="menu" hidden>' +
+        '<button class="chip" type="button" id="f-hide" aria-pressed="false" title="Hide watched and skipped titles">' + svg('eyeoff') + '<span class="lbl">Hide watched</span><span class="lbl-s" aria-hidden="true">Hide seen</span></button>' +
+        '<button class="chip" type="button" id="f-notes" aria-pressed="false" title="Show the notes under the titles">' + svg('note') + '<span class="lbl">Notes</span><span class="lbl-s" aria-hidden="true">Notes</span></button>' +
+        '<div class="menu"><button class="chip" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel" title="More: sort, backup, share and reset">' + svg('more') + '<span class="sr-only">More actions</span><span class="lbl-s" aria-hidden="true">More</span></button>' +
+        '<div class="menu-panel" id="menu-panel" role="menu" aria-label="More actions" hidden>' +
+            '<div class="menu-k" role="presentation">Sort each section by</div>' +
+            SORTS.map(function (o) { return '<button type="button" role="menuitemradio" aria-checked="false" data-act="sort" data-sort="' + o.k + '">' + svg('check') + o.label + '</button>'; }).join('') +
+            '<hr>' +
             '<button type="button" role="menuitem" data-act="export">' + svg('download') + 'Back up to a file</button>' +
             '<button type="button" role="menuitem" data-act="import">' + svg('upload') + 'Restore from a file</button>' +
             '<button type="button" role="menuitem" data-act="link">' + svg('link') + 'Copy share link</button>' +
@@ -739,6 +787,24 @@
         var by = Math.min(tb.getBoundingClientRect().top - head, r.bottom - window.innerHeight + 16);
         if (by > 0) window.scrollBy({ top: by, behavior: 'smooth' });
     }
+    // Panels: focus moves in when one opens, Tab stays inside it, and closing it puts focus
+    // back on its button (unless something else outside was clicked).
+    function focusables(box) {
+        return Array.prototype.filter.call(box.querySelectorAll('button, input, a[href], select, textarea, [tabindex]:not([tabindex="-1"])'),
+            function (n) { return !n.disabled && n.getClientRects().length > 0; });
+    }
+    function trapTab(box, e) {
+        if (e.key !== 'Tab' || box.hidden) return;
+        var f = focusables(box);
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    }
+    function backTo(btn, box) {
+        var a = document.activeElement;
+        if (!a || a === document.body || box.contains(a)) btn.focus({ preventScroll: true });
+    }
     function openShow() {
         draft = selected.slice();
         draftLinked = linkedOnly;
@@ -747,12 +813,15 @@
         showBtn.setAttribute('aria-expanded', 'true');
         document.body.classList.add('show-open');
         makeRoom(showPanel);
+        var first = showPanel.querySelector('.sp-presets [aria-pressed="true"]') || showPanel.querySelector('.sp-presets .chip') || showPanel.querySelector('.sp-x');
+        if (first) first.focus({ preventScroll: true });
     }
     function closeShow() {
         if (!showPanel || showPanel.hidden) return;
         showPanel.hidden = true;
         showBtn.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('show-open');
+        backTo(showBtn, showPanel);
     }
 
     // First visit to the Watchlist or Timeline: offer the quick picks once, in one line.
@@ -839,6 +908,7 @@
         showBtn.addEventListener('click', function (e) { e.stopPropagation(); if (showPanel.hidden) openShow(); else closeShow(); });
         document.addEventListener('click', function (e) { if (!showPanel.hidden && !showPanel.contains(e.target) && !showBtn.contains(e.target)) closeShow(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !showPanel.hidden) { closeShow(); showBtn.focus(); } });
+        showPanel.addEventListener('keydown', function (e) { trapTab(showPanel, e); });
     }
 
     /* ── Render rows ─────────────────────────────────────── */
@@ -891,7 +961,10 @@
         tog.appendChild(count);
         var all = el('button', 'mini-btn section-all', svg('check') + '<span class="lbl">Mark all</span>');
         all.type = 'button';
-        head.appendChild(tog);
+        // The toggle sits in a heading, so screen readers can jump from section to section.
+        var h2 = el('h2', 'section-h');
+        h2.appendChild(tog);
+        head.appendChild(h2);
         head.appendChild(all);
         sec.appendChild(head);
         var rows = el('div', 'rows');
@@ -899,6 +972,7 @@
         list.appendChild(sec);
 
         tog.addEventListener('click', function () {
+            sec.classList.remove('peek');
             var isCollapsed = sec.classList.toggle('collapsed');
             tog.setAttribute('aria-expanded', String(!isCollapsed));
             if (isCollapsed) collapsed[g.key] = true; else if (g.deep) collapsed[g.key] = false; else delete collapsed[g.key];
@@ -912,7 +986,7 @@
             rows.appendChild(row);
             rowsById[t.id] = row;
         });
-        g.el = sec; g.countEl = count; g.allBtn = all;
+        g.el = sec; g.countEl = count; g.allBtn = all; g.tog = tog;
         sections.push(g);
     });
 
@@ -920,7 +994,7 @@
     // take that universe's colour.
     function groupColor(k) {
         if (isPreKey(k)) return (UNIVERSES[k.split(':')[1]] || {}).color || 'var(--ph-0)';
-        if (view.group === 'phase') return 'var(--ph-' + (PHASES[k] || k === 0 ? k : 0) + ')';
+        if (view.group === 'phase') return 'var(--ph-' + (PHASES[k] ? k : 0) + ')';
         if (view.group === 'era') return ERAS[k] ? 'var(--era-' + k + ')' : UNIVERSES[String(k).split('-')[1]].color;
         return UNIVERSES[universeKey].color || 'var(--gold)';
     }
@@ -954,6 +1028,7 @@
         var skb = text('span', 'badge skip', 'Skipped');
         skb.hidden = true;
         meta.appendChild(skb);
+        row._skb = skb;
         if (!t._released) meta.appendChild(text('span', 'badge soon', countdownText(t)));
         else if (parseDate(t.date).d && -daysUntil(t) <= 45) meta.appendChild(text('span', 'badge new', 'New'));
         // Date and running time stay together, so a narrow screen never leaves a dot at a line end.
@@ -975,6 +1050,7 @@
             eb.setAttribute('aria-expanded', 'false');
             eb.setAttribute('aria-controls', 'ep-' + t.id);
             meta.appendChild(eb);
+            row._eb = eb;
             epPanel = el('div', 'ep-panel');
             epPanel.id = 'ep-' + t.id;
             epPanel.hidden = true;
@@ -996,6 +1072,7 @@
             jb.setAttribute('aria-controls', 'jr-' + t.id);
             jb.title = 'When you watched it, how often, your rating and a note';
             meta.appendChild(jb);
+            row._jb = jb;
             jrPanel = el('div', 'jr-panel');
             jrPanel.id = 'jr-' + t.id;
             jrPanel.hidden = true;
@@ -1018,6 +1095,7 @@
         var ct = el('span', 'char-tags');
         ct.hidden = true;
         meta.appendChild(ct);
+        row._ct = ct;
         body.appendChild(meta);
         // In spoiler-free mode (site.js) a note stays blurred until its titles are watched: a
         // title's own note waits for that title, a "why" for the MCU titles it points to.
@@ -1025,6 +1103,9 @@
         if (t.why) { var wp = text('p', 'row-note why' + (t.link ? ' linked' : ''), t.why); wp.dataset.spoil = spoilIds(t).join(' '); body.appendChild(wp); }
         // With the notes hidden, they still show on hover over the title.
         title.dataset.note = [t.note, t.why].filter(Boolean).join('\n');
+        row._title = title;
+        row._ep = epPanel;
+        row._jr = jrPanel;
         if (epPanel) body.appendChild(epPanel);
         if (jrPanel) body.appendChild(jrPanel);
         row.appendChild(body);
@@ -1051,10 +1132,30 @@
                 if (a[0] === 'sk') { skip(t, on); return; }
                 // Watching a skipped title takes it off the skipped list, and a whole-title
                 // mark replaces any episode ticks.
-                if (a[0] === 'wt') setWatched(t.id, on); else setOn(t.id, a[0], on);
+                if (a[0] === 'wt') {
+                    var ep = store.get(key(t.id, 'ep')), sk = isOn(t.id, 'sk');
+                    setWatched(t.id, on);
+                    refresh();
+                    // Unwatching drops the watch date and count (kept for an Undo or a re-tick).
+                    if (!on && !shared) toast('Unmarked “' + t.title + '”', 'Undo', function () {
+                        setWatched(t.id, true);
+                        if (sk) storeOn(t.id, 'sk', true);
+                        refresh();
+                        toast('Undone');
+                    });
+                    else if (on && !shared && ep) toast('Marked “' + t.title + '” as watched', 'Undo', function () {
+                        setWatched(t.id, false);
+                        store.set(key(t.id, 'ep'), ep);
+                        refresh();
+                        toast('Undone');
+                    });
+                    return;
+                }
+                setOn(t.id, a[0], on);
                 refresh();
             });
             actions.appendChild(b);
+            row['_' + a[0]] = b;
         });
         row.appendChild(actions);
         return row;
@@ -1070,7 +1171,7 @@
         return bits.join(' · ');
     }
     function paintJr(t, row) {
-        var jb = row.querySelector('.jr-btn');
+        var jb = row._jb;
         if (!jb) return;
         var on = isOn(t.id, 'wt');
         setHidden(jb, !on);
@@ -1079,11 +1180,15 @@
             setText(jb.querySelector('.jr-t'), sum);
             setAttr(jb, 'aria-label', 'Your watch notes for ' + t.title + ': ' + sum);
         }
-        var p = row.querySelector('.jr-panel');
+        var p = row._jr;
         if (!on && p && !p.hidden) { p.hidden = true; jb.setAttribute('aria-expanded', 'false'); row.classList.remove('jr-open'); }
     }
     function badgeCheck() { if (window.MCU_BADGES && window.MCU_SITE) MCU_BADGES.check(MCU_SITE.toast); }
+    // Built once per row; opening it again only repaints it (a second build would add a second
+    // click handler, so a rating tap would set and clear it at once).
     function buildJr(t, panel, row) {
+        if (panel.dataset.built) { if (panel._paint) panel._paint(); return; }
+        panel.dataset.built = '1';
         var id = t.id, today = JR.today();
         panel.innerHTML =
             '<div class="jr-line">' +
@@ -1120,6 +1225,11 @@
         });
         note.addEventListener('input', function () { JR.setNote(id, note.value); });
         note.addEventListener('change', badgeCheck);
+        panel._paint = function () {
+            date.max = JR.today();
+            if (document.activeElement !== note) note.value = JR.note(id);
+            paint();
+        };
         paint();
     }
 
@@ -1176,7 +1286,7 @@
         });
     }
     function paintEp(t, row) {
-        var eb = row.querySelector('.ep-btn');
+        var eb = row._eb;
         if (!eb) return;
         var bits = epBits(t), done = epCount(bits), total = bits.length, next = done && done < total ? bits.indexOf(false) : -1;
         setText(eb.querySelector('.ep-n'), !done ? total + ' episodes' : done === total ? 'All ' + total + ' episodes' : done + ' of ' + total + ' episodes');
@@ -1184,7 +1294,7 @@
         setVar(eb, '--ep', (total ? done / total * 100 : 0) + '%');
         eb.classList.toggle('part', done > 0 && done < total);
         row.classList.toggle('is-partial', done > 0 && done < total);
-        var panel = row.querySelector('.ep-panel');
+        var panel = row._ep;
         if (!panel || !panel.dataset.built || panel.hidden) return;
         panel.querySelectorAll('.ep').forEach(function (b) {
             var i = Number(b.dataset.i);
@@ -1233,7 +1343,41 @@
     function charHits(t) { return filters.chars.filter(function (k) { return charPart(k, t); }); }
 
     function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
-    items.forEach(function (t) { t._q = norm(t.title + ' ' + (TYPES[t.type] || {}).label + ' ' + t.date.slice(0, 4)); });
+    // Search reads each title twice: as words ("spider man") and with the spaces and dots taken
+    // out ("spiderman", "shield"), so either way of typing a name finds it. A few short names
+    // people use stand for their full titles.
+    var ALIAS = {
+        mcu: 'marvel cinematic universe', gotg: 'guardians of the galaxy', ff: 'fantastic four', f4: 'fantastic four',
+        aos: 'agents of shield', shield: 'agents of shield', tfatws: 'falcon and the winter soldier', fatws: 'falcon and the winter soldier',
+        aou: 'age of ultron', iw: 'infinity war', eg: 'endgame', cw: 'civil war', nwh: 'no way home', ffh: 'far from home',
+        mom: 'multiverse of madness', wv: 'wandavision', bp: 'black panther', dd: 'daredevil', tasm: 'amazing spider man',
+        dofp: 'days of future past', bna: 'born again', cap: 'captain america', yfns: 'your friendly neighborhood spider man',
+        sw: 'secret wars', xmen: 'x men', spiderman: 'spider man', antman: 'ant man'
+    };
+    items.forEach(function (t) {
+        var u = UNIVERSES[t.universe] || {};
+        t._q = norm(t.title + ' ' + (TYPES[t.type] || {}).label + ' ' + t.date.slice(0, 4) + ' ' + (isMcu(t) ? 'mcu marvel cinematic universe' : u.label || ''));
+        t._qc = t._q.replace(/ /g, '');
+    });
+    // The search, split once per change rather than once per title.
+    var qWords = [], qAll = '';
+    function setQuery(v) {
+        filters.q = v;
+        qWords = norm(v).split(' ').filter(Boolean);
+        qAll = qWords.join('');
+    }
+    function wordHit(t, w) {
+        if (t._q.indexOf(w) !== -1 || (w.length > 2 && t._qc.indexOf(w) !== -1)) return true;
+        var a = ALIAS[w];
+        return !!a && (t._q.indexOf(a) !== -1 || t._qc.indexOf(a.replace(/ /g, '')) !== -1);
+    }
+    function queryHit(t) {
+        if (!qWords.length) return true;
+        // "spider man" also matches "Spider-Man", and "spiderman" or "antman" match too.
+        if (qAll.length > 2 && t._qc.indexOf(qAll) !== -1) return true;
+        for (var i = 0; i < qWords.length; i++) if (!wordHit(t, qWords[i])) return false;
+        return true;
+    }
 
     // A title opened from the site search stays in sight until the filters change.
     var forceId = null;
@@ -1245,15 +1389,11 @@
             var hits = charHits(t).length;
             if (filters.charAll ? hits < filters.chars.length : !hits) return false;
         }
-        if (filters.q) {
-            var words = norm(filters.q).split(' ');
-            for (var i = 0; i < words.length; i++) if (t._q.indexOf(words[i]) === -1) return false;
-        }
-        return true;
+        return !filters.q || queryHit(t);
     }
 
     function paintCharTags(t, row) {
-        var ct = row.querySelector('.char-tags');
+        var ct = row._ct;
         if (!filters.chars.length) { setHidden(ct, true); return; }
         var hits = charHits(t);
         setHidden(ct, !hits.length);
@@ -1324,13 +1464,13 @@
             var row = rowsById[t.id];
             row.classList.toggle('is-watched', wt && t._released);
             row.classList.toggle('is-skipped', sk);
-            setAttr(row.querySelector('[data-type="wt"]'), 'aria-pressed', String(wt && t._released));
-            setAttr(row.querySelector('[data-type="dl"]'), 'aria-pressed', String(dl && t._released));
-            var skBtn = row.querySelector('[data-type="sk"]');
+            setAttr(row._wt, 'aria-pressed', String(wt && t._released));
+            setAttr(row._dl, 'aria-pressed', String(dl && t._released));
+            var skBtn = row._sk;
             setAttr(skBtn, 'aria-pressed', String(sk));
             setProp(skBtn, 'disabled', !!(wt && t._released));
             setAttr(skBtn, 'data-tip', skBtn.disabled ? 'Already watched' : sk ? 'Skipped: click to undo' : 'Skip');
-            setHidden(row.querySelector('.badge.skip'), !sk);
+            setHidden(row._skb, !sk);
             if (row.classList.contains('is-next')) row.classList.remove('is-next');
             paintEp(t, row);
             paintJr(t, row);
@@ -1399,21 +1539,28 @@
             nb.hidden = true; sb.hidden = true;
         }
 
-        // Sections
+        // Sections. While a search or the Characters filter is on, a folded section with hits
+        // shows them (the fold itself is kept for later).
+        var finding = !!filters.q || filters.chars.length > 0 || forceId != null;
         sections.forEach(function (g) {
-            var total = 0, done = 0, shown = 0;
+            var total = 0, done = 0, shown = 0, shownRel = [];
             g.items.forEach(function (t) {
                 var show = visible(t);
                 setHidden(rowsById[t.id], !show);
                 if (show) shown++;
-                if (t._released && !isSkipped(t)) { total++; if (isOn(t.id, 'wt')) done++; }
+                if (t._released && !isSkipped(t)) {
+                    total++; if (isOn(t.id, 'wt')) done++;
+                    if (show) shownRel.push(t);
+                }
             });
             setHidden(g.el, shown === 0);
+            var peek = finding && shown > 0 && g.el.classList.contains('collapsed');
+            g.el.classList.toggle('peek', peek);
+            setAttr(g.tog, 'aria-expanded', String(!g.el.classList.contains('collapsed') || peek));
             setText(g.countEl, total ? done + ' / ' + total : g.items.some(function (t) { return t._released; }) ? 'Skipped' : 'Upcoming');
             var complete = total > 0 && done === total;
             g.el.classList.toggle('done', complete);
             setProp(g.allBtn, 'disabled', total === 0);
-            var shownRel = g.items.filter(function (t) { return t._released && !isSkipped(t) && visible(t); });
             var shownDone = shownRel.length > 0 && shownRel.every(function (t) { return isOn(t.id, 'wt'); });
             if (!shownRel.length) shownDone = complete;
             complete = shownDone;
@@ -1443,7 +1590,7 @@
         var filtered = shown.length < rel.length;
         var target = shown.length ? shown : rel;
         var allDone = target.every(function (t) { return isOn(t.id, 'wt'); });
-        var gName = view.group === 'set' || g.pre ? g.title.replace(/ \(.*\)$/, '') : USECTIONS[g.key] ? g.title.replace(/ · story order$/, '') : g.key === 0 ? 'Before the MCU' : g.label;
+        var gName = view.group === 'set' || g.pre ? g.title.replace(/ \(.*\)$/, '') : USECTIONS[g.key] ? g.title.replace(/ · story order$/, '') : g.label;
         if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + gName + ' as unwatched?')) return;
         var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt'), store.get(key(t.id, 'ep')), store.get(key(t.id, 'dt')), store.get(key(t.id, 'n'))]; });
         target.forEach(function (t) { setWatched(t.id, !allDone); });
@@ -1498,9 +1645,11 @@
     var qTimer;
     q.addEventListener('input', function () {
         clearTimeout(qTimer);
-        qTimer = setTimeout(function () { filters.q = q.value.trim(); forceId = null; refresh(); }, 80);
+        qTimer = setTimeout(function () { setQuery(q.value.trim()); forceId = null; refresh(); }, 80);
     });
-    q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { q.value = ''; filters.q = ''; refresh(); q.blur(); } });
+    q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { q.value = ''; setQuery(''); refresh(); q.blur(); } });
+    // The whole box (its icon too) puts the cursor in the field.
+    q.parentNode.addEventListener('click', function (e) { if (e.target !== q) q.focus(); });
     document.addEventListener('keydown', function (e) {
         if (e.key === '/' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey &&
             !document.documentElement.classList.contains('sx-lock') && !document.activeElement.isContentEditable &&
@@ -1611,10 +1760,13 @@
         if (first) first.focus({ preventScroll: true });
     }
     function closeChars() {
+        if (chPanel.hidden) return;
         chPanel.hidden = true;
         chBtn.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('chars-open');
+        backTo(chBtn, chPanel);
     }
+    chPanel.addEventListener('keydown', function (e) { trapTab(chPanel, e); });
     var chTouch = false;
     chBtn.addEventListener('pointerdown', function (e) { chTouch = e.pointerType === 'touch'; });
     chBtn.addEventListener('keydown', function () { chTouch = false; });
@@ -1663,16 +1815,58 @@
     });
     document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target)) closeMenu(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { closeMenu(); menuBtn.focus(); } });
+    // Arrow keys, Home and End move through the menu; Tab leaves it and closes it.
+    panel.addEventListener('keydown', function (e) {
+        var f = Array.prototype.filter.call(panel.querySelectorAll('[role="menuitem"], [role="menuitemradio"]'), function (b) { return !b.disabled; });
+        var i = f.indexOf(document.activeElement), to = -1;
+        if (e.key === 'ArrowDown') to = (i + 1) % f.length;
+        else if (e.key === 'ArrowUp') to = (i - 1 + f.length) % f.length;
+        else if (e.key === 'Home') to = 0;
+        else if (e.key === 'End') to = f.length - 1;
+        else if (e.key === 'Tab') { closeMenu(); return; }
+        else return;
+        e.preventDefault();
+        f[to].focus();
+    });
+    menuBtn.addEventListener('keydown', function (e) {
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && panel.hidden) { e.preventDefault(); menuBtn.click(); if (e.key === 'ArrowUp') { var all = panel.querySelectorAll('[role="menuitem"]'); all[all.length - 1].focus(); } }
+    });
     panel.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-act]');
         if (!b) return;
         closeMenu();
-        ACTIONS[b.dataset.act]();
+        ACTIONS[b.dataset.act](b);
     });
 
     function progressKeys() { return store.keys().filter(function (k) { return k && k.indexOf(PREFIX) === 0; }); }
 
+    function sortVal(t) {
+        if (sortKey === 'runtime') { var r = runtimeOf(t); return r ? r.min : Infinity; }
+        if (sortKey === 'rating') return -(JR.rating(t.id) || 0);
+        if (sortKey === 'watched') { var d = isOn(t.id, 'wt') && JR.date(t.id); return d ? -Number(d.replace(/-/g, '')) : Infinity; }
+        return 0;
+    }
+    function applySort() {
+        sections.forEach(function (g) {
+            var list = g.items.slice();
+            if (sortKey !== 'list') {
+                var v = {};
+                list.forEach(function (t) { v[t.id] = sortVal(t); });
+                list.sort(function (a, b) { return v[a.id] === v[b.id] ? 0 : v[a.id] < v[b.id] ? -1 : 1; });
+            }
+            var box = g.el.querySelector('.rows');
+            list.forEach(function (t, i) { if (box.children[i] !== rowsById[t.id]) box.insertBefore(rowsById[t.id], box.children[i] || null); });
+        });
+        panel.querySelectorAll('[data-sort]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.sort === sortKey)); });
+    }
+
     var ACTIONS = {
+        sort: function (b) {
+            sortKey = b.dataset.sort;
+            uiSet('sort', sortKey);
+            applySort();
+            toast(sortKey === 'list' ? 'Back to ' + SORTS[0].label.toLowerCase() : 'Each section sorted by ' + b.textContent.replace(/,.*$/, '').toLowerCase());
+        },
         // Backups live in site.js, so the Settings button in the header does the same on every page.
         export: function () { if (window.MCU_SITE) MCU_SITE.backup(); },
         import: function () { if (window.MCU_SITE) MCU_SITE.restore(menuBtn); },
@@ -1686,7 +1880,8 @@
                 function () { window.prompt('Copy your share link:', s); });
         },
         share: function () {
-            var all = items.filter(function (t) { return t._released && !isSkipped(t); }), wl = all.filter(function (t) { return isOn(t.id, 'wt'); }), w = wl.length;
+            // Counted like the progress bars: a universe page leaves its rarer titles out.
+            var all = items.filter(function (t) { return t._released && !isSkipped(t) && !(universeKey && t.deep); }), wl = all.filter(function (t) { return isOn(t.id, 'wt'); }), w = wl.length;
             var main = all.filter(function (t) { return t.main; }), mw = main.filter(function (t) { return isOn(t.id, 'wt'); }).length;
             var mins = wl.reduce(function (n, t) { var r = runtimeOf(t); return n + (r ? r.min : 0); }, 0);
             var msg = 'MCU Watchlist (' + view.name + '): ' + w + '/' + all.length + ' titles watched (' + Math.round(pct(w, all.length)) + '%), essential ' +
@@ -1771,8 +1966,12 @@
     window.addEventListener('resize', headerOffset);
 
     // Keep several open tabs/pages in sync.
+    // A reset in another tab changes hundreds of keys at once: one refresh per frame is enough.
+    var syncFrame = 0;
     window.addEventListener('storage', function (e) {
-        if (!e.key || e.key.indexOf(PREFIX) === 0) refresh();
+        if (e.key && e.key.indexOf(PREFIX) !== 0) return;
+        if (syncFrame) return;
+        syncFrame = window.requestAnimationFrame(function () { syncFrame = 0; refresh(); });
     });
     // A mark made in the site search (site.js).
     window.addEventListener('mcu-watched', function () { refresh(); });
@@ -1787,19 +1986,20 @@
             // The title isn't in what this list shows: offer to add its part and come back to it.
             if (!view.picker) return;
             var s = srcOf(t);
-            toast('“' + t.title + '” isn’t in the list you’re showing.', 'Add it', function () {
+            // A ready-made path hides everything else, so adding the title's part means leaving it.
+            toast('“' + t.title + '” isn’t in the ' + (path ? 'path' : 'list') + ' you’re showing.', path ? 'Show everything' : 'Add it', function () {
                 selected = cleanSources(selected.concat(s));
                 if (linkedOnly && !isMcu(t) && !t.link) linkedOnly = false;
                 saveSources(selected, linkedOnly);
+                store.remove('mcu-path');
                 try { window.sessionStorage.setItem('mcu-scroll', String(window.scrollY)); } catch (e) { /* ignore */ }
                 window.location.reload();
             });
             return;
         }
+        // forceId keeps it in sight, even in a folded section (which stays folded for later).
         forceId = id;
         refresh();
-        var sec = row.closest('.section');
-        if (sec && sec.classList.contains('collapsed')) sec.querySelector('.section-toggle').click();
         row.scrollIntoView({ behavior: 'smooth', block: 'center' });
         row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash', 'found');
         setTimeout(function () { row.classList.remove('found'); }, 2600);
@@ -1826,9 +2026,10 @@
         if (missing.length && view.picker) {
             var add = cleanSources(selected.concat(missing.map(function (id) { return srcOf(BY_ID[id]); })));
             var shown = ids.length - missing.length;
-            toast((shown ? missing.length + ' more title' + (missing.length === 1 ? '' : 's') + ' with ' : 'The titles with ') + charShort(k) + ' ' + (missing.length === 1 && shown ? 'isn’t' : 'aren’t') + ' in the list you’re showing.', 'Add ' + (missing.length === 1 ? 'it' : 'them'), function () {
+            toast((shown ? missing.length + ' more title' + (missing.length === 1 ? '' : 's') + ' with ' : 'The titles with ') + charShort(k) + ' ' + (missing.length === 1 && shown ? 'isn’t' : 'aren’t') + ' in the ' + (path ? 'path' : 'list') + ' you’re showing.', path ? 'Show everything' : 'Add ' + (missing.length === 1 ? 'it' : 'them'), function () {
                 if (linkedOnly && missing.some(function (id) { var t = BY_ID[id]; return !isMcu(t) && !t.link; })) linkedOnly = false;
                 saveSources(add, linkedOnly);
+                store.remove('mcu-path');
                 try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#c=' + k); } catch (e) { /* ignore */ }
                 window.location.reload();
             });
@@ -1837,6 +2038,7 @@
     window.addEventListener('hashchange', hashJump);
 
     refresh();
+    applySort();
     try {
         var later = window.sessionStorage.getItem('mcu-toast');
         if (later) { window.sessionStorage.removeItem('mcu-toast'); toast(later); }
