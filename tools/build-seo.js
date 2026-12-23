@@ -174,13 +174,14 @@ function guide() {
     return html;
 }
 
-/* ── The text at the foot of a page ── */
+/* ── The text at the foot of a page: folded, so the tool stays in front. Keep it a <details> that anyone can
+   open; text hidden from people but not from search engines breaks Google's rules. ── */
 const TEXT = require('./seo-text.js')({ esc, li, when, out, byId, W });
 function setText(f, html) {
     html = html.replace(/<!-- about -->[\s\S]*?<!-- \/about -->\n\n/, '');
     if (!TEXT[f]) return html;
     if (!/assets\/guide\.css/.test(html)) html = html.replace(/((?: *<link rel="stylesheet" href="assets\/[^"]*">\n)+)/, '$1    <link rel="stylesheet" href="assets/guide.css">\n');
-    return html.replace(/<footer/, () => '<!-- about -->\n<section class="wrap guide about" aria-label="About this page">\n' + TEXT[f] + '\n</section>\n<!-- /about -->\n\n<footer');
+    return html.replace(/<footer/, () => '<!-- about -->\n<details class="wrap guide about">\n<summary>About this page</summary>\n' + TEXT[f] + '\n</details>\n<!-- /about -->\n\n<footer');
 }
 
 /* ── Run ── */

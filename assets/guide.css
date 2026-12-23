@@ -19,9 +19,11 @@
 /* The same text style at the foot of the other pages, set apart from the tool above it,
    and layered under it, so the tool's menus open over this text. */
 .wrap.about { z-index: 0; }
-.about { margin-top: 44px; padding: 8px 20px 0; border-top: 1px solid var(--border); font-size: .95rem; }
+.about { margin-top: 28px; padding: 0 20px; font-size: .95rem; }
+.about summary { width: max-content; max-width: 100%; margin: 0 auto; padding: 12px 14px; color: var(--text-2); font-size: 12px; cursor: pointer; }
+.about summary:hover { color: var(--heading); }
 .about h2 { font-size: 1.2rem; margin: 26px 0 8px; }
 .about .more { margin-top: 24px; }
 @media (max-width: 520px) {
-    .about { padding: 8px 12px 0; }
+    .about { padding: 0 12px; }
 }
