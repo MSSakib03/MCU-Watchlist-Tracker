@@ -103,7 +103,16 @@
     // not while someone is using it, nor when the marks are only kept in this tab.
     var day = new Date().toDateString(), used = 0;
     ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (n) { window.addEventListener(n, function () { used = Date.now(); }, { passive: true, capture: true }); });
-    function newDay() { if (!document.hidden && !memory && new Date().toDateString() !== day && Date.now() - used > 30000) window.location.reload(); }
+    // It also waits for an open dialog or menu, and leaves a line map alone, which moves to the new
+    // day by itself. What was picked and the sideways position are there again afterwards.
+    var keepUi = null, kept = null, KEEP = 'mcu-ui-kept';
+    try { kept = JSON.parse(window.sessionStorage.getItem(KEEP)); window.sessionStorage.removeItem(KEEP); } catch (e) { /* nothing kept */ }
+    function newDay() {
+        if (document.hidden || memory || new Date().toDateString() === day || Date.now() - used <= 30000) return;
+        if (document.documentElement.classList.contains('sx-lock') || document.querySelector('.dl-menu:not([hidden]), .chart-line:not([hidden])')) return;
+        try { if (keepUi) window.sessionStorage.setItem(KEEP, JSON.stringify(keepUi())); } catch (e) { /* start afresh */ }
+        window.location.reload();
+    }
     document.addEventListener('visibilitychange', newDay);
     setInterval(newDay, 60000);
 
@@ -150,6 +159,8 @@
         /* The map: the MCU at the centre with its years round it, the other worlds on orbits */
         var cosmos = buildCosmos(M, worlds, centerPool, stats, hours, KIND);
         app.appendChild(cosmos.el);
+        if (kept && kept.world) cosmos.select(kept.world);
+        keepUi = function () { return { world: cosmos.picked() }; };
 
         /* Below the map: every world in one tidy index, grouped by how it meets the MCU.
          * One row per world: its name and Earth, how much is watched, the titles where it
@@ -859,13 +870,14 @@
         target = null; rot = HOME;
         place();
         kick();
-        return { el: wrap, paint: paint, select: select };
+        return { el: wrap, paint: paint, select: select, picked: function () { return selected; } };
     }
 
     /* ── MCU Connections page ─────────────────────────────── */
     function renderLinks() {
         // Universes to show; none picked means all. Several can be picked at once.
-        var filter = {};
+        var filter = (kept && kept.universes) || {};
+        keepUi = function () { return { universes: filter }; };
         function pickedU(k) { var any = Object.keys(filter).length > 0; return k === 'all' ? !any : !!filter[k]; }
         var bar = el('div', 'links-filter');
         bar.setAttribute('role', 'group');
@@ -1261,7 +1273,12 @@
                 return Math.round(left[s.g] + p[0] + (gaps[s.g] - p[0] - p[1] - (k - 1) * pitch) / 2) + s.track * pitch;
             }), 5), l.e, nodeEl[l.e[0]]); });
             full.classList.toggle('scrolls', scroller.scrollWidth > scroller.clientWidth + 1);
+            // On paper the chart keeps this size, so the links still meet their cards.
+            grid.style.setProperty('--print-w', grid.offsetWidth + 'px');
+            grid.style.setProperty('--print-h', grid.offsetHeight + 'px');
+            grid.style.setProperty('--print-cols', window.getComputedStyle(grid).gridTemplateColumns);
             drawn = signature(boxes);
+            if (kept) { scroller.scrollLeft = kept.left || 0; kept = null; }
         }
         // Any one card of each column: they share their left edge and their width.
         function cellAt(boxes) {
@@ -1514,6 +1531,14 @@
         }
         var raf;
         function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
+        keepUi = function () { return { left: scroller.scrollLeft }; };
+        // A sheet of paper has no sideways scrolling: a very wide chart is drawn narrower for it.
+        window.addEventListener('beforeprint', function () {
+            if (!C.dense || grid.offsetWidth <= 1360) return;
+            scroller.style.cssText = 'width:1366px;margin:0;padding:0 20px';
+            draw();
+        });
+        window.addEventListener('afterprint', function () { scroller.style.cssText = ''; draw(); });
         window.addEventListener('resize', schedule);
         window.addEventListener('load', schedule);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);

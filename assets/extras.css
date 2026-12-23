@@ -427,3 +427,13 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
     .cp-bar i, .mv-s-head .dot, .ph-dot { forced-color-adjust: none; }
     .cp-bar { border: 1px solid CanvasText; }
 }
+
+/* On paper a chart shows all its columns; the browser fits the page to the sheet. "contain" keeps
+ * the chart in one piece, so a page break doesn't push the cards away from their links. */
+@media print {
+    .chart-scroll { overflow: visible; width: auto !important; margin: 0 !important; padding: 0 !important; }
+    .chart-grid { width: var(--print-w) !important; min-width: 0 !important; grid-template-columns: var(--print-cols) !important; }
+    .chart-grid { contain: size; height: var(--print-h); }
+    .chart-grid.dense { zoom: 0.8; }
+    .chart-full.scrolls .chart-hint { display: none; }
+}

@@ -232,7 +232,23 @@
             range.setStart(tn, m.index); range.setEnd(tn, m.index + m[0].length);
             var rr = range.getBoundingClientRect();
             if (!rr.width && !rr.height) continue;
-            words.push({ s: m[0], x: rr.left - origin.left, y: rr.top - origin.top, w: rr.width, h: rr.height });
+            // A word such as "X-Men" can break after its hyphen; each half goes on its own line.
+            var bits = [[m[0], rr]], rs = range.getClientRects(), n = rs.length;
+            if (n > 1 && Math.abs(rs[n - 1].top - rs[0].top) > rs[0].height * 0.5) {
+                var at = m.index;
+                bits = [];
+                m[0].match(/[^-\u2010\u2013\u2014\/]*[-\u2010\u2013\u2014\/]+|[^-\u2010\u2013\u2014\/]+/g).forEach(function (s) {
+                    var last = bits[bits.length - 1], from = at;
+                    at += s.length;
+                    range.setStart(tn, from); range.setEnd(tn, at);
+                    var br = range.getBoundingClientRect();
+                    if (last && Math.abs(last[1].top - br.top) < br.height * 0.5) {
+                        last[0] += s;
+                        last[1] = { left: last[1].left, top: last[1].top, width: br.left + br.width - last[1].left, height: br.height };
+                    } else bits.push([s, br]);
+                });
+            }
+            bits.forEach(function (b) { words.push({ s: b[0], x: b[1].left - origin.left, y: b[1].top - origin.top, w: b[1].width, h: b[1].height }); });
         }
         if (range.detach) range.detach();
         if (!words.length) return [];
@@ -286,7 +302,7 @@
         function walk(e, z, op, clipR, spoil) {
             var cs = window.getComputedStyle(e);
             if (cs.display === 'none' || cs.visibility === 'hidden') return;
-            if (e.hidden) return;
+            if (e.hidden || e.classList.contains('sr-only')) return;
             spoil = spoil || blurred(cs);
             var o2 = op * (parseFloat(cs.opacity) || 0);
             if (o2 <= 0.01) return;
