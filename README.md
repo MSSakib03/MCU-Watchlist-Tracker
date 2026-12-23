@@ -6,7 +6,7 @@
 [![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)]()
 [![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)]()
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)]()
-[![Open Source](https://img.shields.io/badge/Open_Source-Yes-brightgreen?style=for-the-badge)]()
+[![MIT License](https://img.shields.io/badge/License-MIT-brightgreen?style=for-the-badge)](LICENSE)
 
 *Track your journey through the Multiverse. No frameworks, no build step, no account: 100% local storage, works offline once visited.*
 
@@ -183,6 +183,9 @@ profile.html          My Profile: top 10, badges, watch history
 my-orders.html        My Orders: your own watch orders
 watch-order.html      Watch Order Guide (written by tools/build-seo.js, don't edit by hand)
 sitemap.xml, llms.txt page lists for search engines and AI tools (written by tools/build-seo.js)
+LICENSE               MIT license
+.github/workflows/indexnow.yml  tells Bing and others when the site changes
+tools/seo-text.js     the wording of the text at the foot of each page
 tools/build-seo.js    writes the guide, the page lists and every page's title, description and plain list
 manifest.webmanifest  app name, icons and colours for installing the site
 sw.js                 service worker: the offline copy (bump VERSION when files are added, renamed or removed)
@@ -260,6 +263,12 @@ No build step and no packages to install. The only thing loaded from elsewhere i
 To try the offline copy, serve the folder over http instead (for example `python3 -m http.server`), since service workers don't run on `file://` pages.
 
 The share image is linked with its full address on GitHub Pages (`https://mssakib03.github.io/MCU-Watchlist-Tracker/og-image.png`), because link previews need an absolute URL. If you host a copy elsewhere, change `BASE` in `tools/build-seo.js` and run it, and change `og:image` and `twitter:image` in each page's `<head>`.
+
+---
+
+## 📄 License
+
+The code is free to use under the [MIT License](LICENSE). Marvel names and titles belong to their owners and are not part of it.
 
 ---
 

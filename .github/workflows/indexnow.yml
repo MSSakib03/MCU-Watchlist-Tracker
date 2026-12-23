@@ -1,0 +1,32 @@
+# Tells the search engines that use IndexNow (Bing, Yandex, Seznam, Naver) when the site changes.
+# Google doesn't use it; it reads sitemap.xml. The key is public by design: the file of the same
+# name in this folder's root proves the request comes from the site's owner.
+name: Tell search engines
+on:
+  push:
+    branches: [main]
+    paths: ['**.html', 'sitemap.xml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE: https://mssakib03.github.io/MCU-Watchlist-Tracker/
+      KEY: 179b7c2b8c2d666198bb1d56d611983d
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait until GitHub Pages serves this version
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS "${SITE}sitemap.xml?$i" | cmp -s - sitemap.xml && curl -fsS "${SITE}${KEY}.txt" | grep -q "$KEY"; then exit 0; fi
+            sleep 15
+          done
+          echo "The new version is not live yet" >&2; exit 1
+      - name: Send the page addresses
+        run: |
+          grep -o '<loc>[^<]*' sitemap.xml | cut -c6- | jq -R . | jq -s --arg k "$KEY" --arg s "$SITE" \
+            '{host: "mssakib03.github.io", key: $k, keyLocation: ($s + $k + ".txt"), urlList: .}' > body.json
+          curl -sS --fail-with-body -X POST -H 'Content-Type: application/json; charset=utf-8' --data @body.json https://api.indexnow.org/indexnow

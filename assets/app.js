@@ -311,8 +311,8 @@
         store.keys().forEach(function (k) { if (k && k.indexOf(PREFIX) === 0 && store.get(k) === 'false') store.remove(k); });
         store.set(FLAG, '1');
     })();
-    // X-Men: Evolution once had its seasons as 13, 17, 8 and 13 episodes (51); it has 13, 20, 13
-    // and 6 (52). Ticks saved the old way (51 long) move to the same season and episode.
+    // X-Men: Evolution once had its seasons as 13, 17, 8 and 13 episodes (51); it has 13, 17, 13
+    // and 9 (52). Ticks saved the old way (51 long) move to the same season and episode.
     (function () {
         var OLD = { xm_evo: [13, 17, 8, 13] };
         Object.keys(OLD).forEach(function (id) {
@@ -1267,7 +1267,8 @@
             if (b.classList.contains('ep')) {
                 var i = Number(b.dataset.i), on = !bits[i];
                 if (e.shiftKey && lastEp[t.id] != null && lastEp[t.id] !== i) {
-                    on = bits[lastEp[t.id]];
+                    // From a ticked episode, or to one not ticked yet, it ticks; otherwise it clears.
+                    on = bits[lastEp[t.id]] || on;
                     for (var j = Math.min(i, lastEp[t.id]); j <= Math.max(i, lastEp[t.id]); j++) bits[j] = on;
                 } else bits[i] = on;
                 lastEp[t.id] = i;
@@ -1599,8 +1600,8 @@
         var target = shown.length ? shown : rel;
         var allDone = target.every(function (t) { return isOn(t.id, 'wt'); });
         var gName = view.group === 'set' || g.pre ? g.title.replace(/ \(.*\)$/, '') : USECTIONS[g.key] ? g.title.replace(/ · story order$/, '') : g.label;
-        if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + gName + ' as unwatched?')) return;
-var before = target.map(function (t) { return snapshot(t.id); });
+        if (allDone && !window.confirm('Mark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + gName + ' as unwatched?')) return;
+        var before = target.map(function (t) { return snapshot(t.id); });
         target.forEach(function (t) { setWatched(t.id, !allDone); });
         refresh();
         var what = target.length + ' title' + (target.length === 1 ? '' : 's') + (filtered ? ' shown' : '') + ' in ' + gName;
@@ -1610,7 +1611,8 @@ var before = target.map(function (t) { return snapshot(t.id); });
     // Release state and countdowns are worked out for the day the page was opened. If the
     // page stays open past midnight, reload it so new releases unlock and countdowns move.
     var loadedDay = today().getTime();
-    function checkDay() { if (today().getTime() !== loadedDay) window.location.reload(); }
+    // With storage blocked a reload would lose the marks, so the page is left as it is.
+    function checkDay() { if (!memory && today().getTime() !== loadedDay) window.location.reload(); }
     document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDay(); });
     setInterval(checkDay, 60000);
 
@@ -1710,6 +1712,7 @@ var before = target.map(function (t) { return snapshot(t.id); });
             if (e.key === 'Escape' && find.value) { e.stopPropagation(); find.value = ''; find.dispatchEvent(new Event('input')); }
             if (e.key === 'Enter') {
                 e.preventDefault();
+                if (!find.value.trim()) return;
                 var only = Array.prototype.filter.call(chPanel.querySelectorAll('.cp-ch'), function (b) { return !b.hidden; });
                 // A chip whose own name starts with the text wins over a team that only lists it.
                 var q = find.value.trim().toLowerCase();
@@ -1811,7 +1814,7 @@ var before = target.map(function (t) { return snapshot(t.id); });
         if (open) { closeShow(); closeChars(); }
         panel.hidden = !open;
         menuBtn.setAttribute('aria-expanded', String(open));
-        if (open) panel.querySelector('button').focus();
+        if (open) { makeRoom(panel); panel.querySelector('button').focus({ preventScroll: true }); }
     });
     document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target)) closeMenu(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { closeMenu(); menuBtn.focus(); } });
@@ -1885,7 +1888,7 @@ var before = target.map(function (t) { return snapshot(t.id); });
             var all = items.filter(function (t) { return t._released && !isSkipped(t) && !(universeKey && t.deep); }), wl = all.filter(function (t) { return isOn(t.id, 'wt'); }), w = wl.length;
             var main = all.filter(function (t) { return t.main; }), mw = main.filter(function (t) { return isOn(t.id, 'wt'); }).length;
             var mins = wl.reduce(function (n, t) { var r = runtimeOf(t); return n + (r ? r.min : 0); }, 0);
-            var msg = 'MCU Watchlist (' + view.name + '): ' + w + '/' + all.length + ' titles watched (' + Math.round(pct(w, all.length)) + '%), essential ' +
+            var msg = 'MCU Watchlist (' + view.name + '): ' + w + '/' + all.length + ' titles watched (' + Math.round(pct(w, all.length)) + '%), ' + mainLabel.charAt(0).toLowerCase() + mainLabel.slice(1) + ' ' +
                 mw + '/' + main.length + (mins ? ', about ' + fmtMin(mins) + ' of watching' : '') + '.';
             copy(msg).then(function () { toast('Copied: ' + msg); }, function () { window.prompt('Copy your summary:', msg); });
         },
@@ -2039,7 +2042,7 @@ var before = target.map(function (t) { return snapshot(t.id); });
     function showChar(k) {
         try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
         var ids = CHARS[k].lead.concat((CHARS[k].small || []).filter(function (id) { return !(window.MCU_SITE && MCU_SITE.spoilers() && !isOn(id, 'wt')); }));
-        var missing = ids.filter(function (id) { return BY_ID[id] && !rowsById[id]; });
+        var missing = ids.filter(function (id) { return BY_ID[id] && !BY_ID[id].deep && !rowsById[id]; });
         if (CH_KEYS.indexOf(k) !== -1) {
             filters.chars = [k];
             forceId = null;
@@ -2048,7 +2051,7 @@ var before = target.map(function (t) { return snapshot(t.id); });
         }
         if (missing.length && view.picker) {
             var add = cleanSources(selected.concat(missing.map(function (id) { return srcOf(BY_ID[id]); })));
-            var shown = ids.length - missing.length;
+            var shown = ids.some(function (id) { return rowsById[id]; });
             toast((shown ? missing.length + ' more title' + (missing.length === 1 ? '' : 's') + ' with ' : 'The titles with ') + charShort(k) + ' ' + (missing.length === 1 && shown ? 'isn’t' : 'aren’t') + ' in the ' + (path ? 'path' : 'list') + ' you’re showing.', path ? 'Show everything' : 'Add ' + (missing.length === 1 ? 'it' : 'them'), function () {
                 if (linkedOnly && missing.some(function (id) { var t = BY_ID[id]; return !isMcu(t) && !t.link; })) linkedOnly = false;
                 saveSources(add, linkedOnly);

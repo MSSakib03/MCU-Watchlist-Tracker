@@ -72,7 +72,7 @@ window.MCU_TITLES = [
     /* ───────── Phase 2 ───────── */
     { id: 'o1',      title: 'Iron Man 3', date: '2013-05-03', type: 'movie', phase: 2, main: false, chrono: 300, era: 'miracles', setIn: 'Dec 2012' },
     { id: 'c8',      title: 'Agent Carter (One-Shot)', date: '2013-09-24', type: 'short', phase: 2, main: false, chrono: 120, era: 'past', setIn: '1946' },
-    { id: 'o_thor2', title: 'Thor: The Dark World', date: '2013-11-08', type: 'movie', phase: 2, main: false, chrono: 295, era: 'miracles', setIn: '2013' },
+    { id: 'o_thor2', title: 'Thor: The Dark World', date: '2013-11-08', type: 'movie', phase: 2, main: false, chrono: 295, era: 'miracles', setIn: '2013', note: 'Set in 2013, but Marvel’s official timeline lists it before Iron Man 3.' },
     { id: 'c12',     title: 'All Hail the King', date: '2014-02-04', type: 'short', phase: 2, main: false, chrono: 310, era: 'miracles', setIn: '2013' },
     { id: 'm5',      title: 'Captain America: The Winter Soldier', date: '2014-04-04', type: 'movie', phase: 2, main: true,  chrono: 330, era: 'miracles', setIn: '2014' },
     { id: 'm6',      title: 'Guardians of the Galaxy', date: '2014-08-01', type: 'movie', phase: 2, main: true,  chrono: 340, era: 'miracles', setIn: '2014' },
@@ -154,7 +154,7 @@ window.MCU_TITLES = [
     { id: 's_vision',    title: 'VisionQuest', date: '2026-10-13', type: 'series', phase: 6, main: false, chrono: 880, era: 'modern', setIn: 'c. 2028' },
     { id: 'm26_dd',      title: 'Avengers: Doomsday', date: '2026-12-18', type: 'movie', phase: 6, main: true,  chrono: 895, era: 'modern', setIn: '2028', note: 'Part one of the two-film finale of the Multiverse Saga; Avengers: Secret Wars follows. Set in 2028, the MCU’s present day.' },
     { id: 'x_yfns2',     title: 'Your Friendly Neighborhood Spider-Man (Season 2)', date: '2027-01-13', type: 'animation', phase: 6, main: false, chrono: 911, era: 'alt', setIn: 'Alternate Earth' },
-    { id: 'x_dd3',       title: 'Daredevil: Born Again (Season 3)', date: '2027-03', type: 'series', phase: 6, main: false, chrono: 897, era: 'modern', setIn: 'TBA', note: 'Reported to be the final season.' },
+    { id: 'x_dd3',       title: 'Daredevil: Born Again (Season 3)', date: '2027', type: 'series', phase: 6, main: false, chrono: 897, era: 'modern', setIn: 'TBA', note: 'The third and final season.' },
     { id: 'x_mz_ws',     title: 'Marvel Zombies: The Winter Soldier', date: '2027-10', type: 'animation', phase: 6, main: false, chrono: 904, era: 'alt', setIn: 'Zombie universe', note: 'Special; Marvel plans it for Halloween 2027.' },
     { id: 'm27_sw',      title: 'Avengers: Secret Wars', date: '2027-12-17', type: 'movie', phase: 6, main: true,  chrono: 899, era: 'modern', setIn: 'TBA' },
 

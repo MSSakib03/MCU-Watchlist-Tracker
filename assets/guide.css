@@ -1,4 +1,4 @@
-/* The watch order guide (watch-order.html): a page to read, with no scripts of its own. */
+/* The watch order guide (watch-order.html): a page to read; it works without scripts. */
 .guide { padding: 14px 0 10px; line-height: 1.65; color: var(--text-2); }
 .guide h1 { font-size: clamp(1.8rem, 5.4vw, 2.6rem); line-height: 1.15; margin-bottom: 14px; color: var(--heading); }
 .guide h1 span { color: var(--gold); }
@@ -15,3 +15,11 @@
 .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
 .toc a { padding: 8px 14px; border: 1px solid var(--border-2); border-radius: 99px; text-decoration: none; font-size: .9rem; }
 .toc a:hover { background: var(--card-hov); }
+.guide ul { padding-left: 1.3em; margin-bottom: 12px; }
+/* The same text style at the foot of the other pages, set apart from the tool above it. */
+.about { margin-top: 44px; padding: 8px 20px 0; border-top: 1px solid var(--border); font-size: .95rem; }
+.about h2 { font-size: 1.2rem; margin: 26px 0 8px; }
+.about .more { margin-top: 24px; }
+@media (max-width: 520px) {
+    .about { padding: 8px 12px 0; }
+}

@@ -275,8 +275,10 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 
 .menu { position: relative; }
 .menu-panel {
-    position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; z-index: 60;
+    position: absolute; right: 0; top: calc(100% + 6px); min-width: 238px; z-index: 60;
     background: var(--panel); border: 1px solid var(--border-2); border-radius: 10px; padding: 6px; box-shadow: var(--shadow);
+    /* The toolbar stays in place while the page scrolls, so a tall menu on a short window scrolls inside. */
+    max-height: max(190px, calc(100vh - 140px)); overflow-y: auto; overscroll-behavior: contain;
 }
 .menu-panel[hidden] { display: none; }
 .menu-panel button {
@@ -688,4 +690,29 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
 }
 @media (max-width: 600px) {
     .hero-seg { margin-left: 0; }
+}
+
+/* Very short windows (a laptop zoomed to 300 - 400%, a phone on its side): the whole panel scrolls,
+   as its fixed top and foot would leave the list a line or two. */
+@media (max-height: 420px) {
+    .show-panel, .char-panel { overflow-y: auto; overscroll-behavior: contain; }
+    .show-panel .sp-scroll, .char-panel .sp-scroll { flex-shrink: 0; overflow: visible; }
+    .show-panel .sp-foot, .char-panel .sp-foot { position: sticky; bottom: 0; background: var(--panel); }
+}
+@media (max-height: 240px) { .show-panel .sp-foot, .char-panel .sp-foot { position: static; } }
+
+/* Windows high contrast drops background colours, so what is on, or how far a bar is, gets the
+   system's own highlight instead. */
+@media (forced-colors: active) {
+    .bar { border: 1px solid CanvasText; height: 7px; }
+    .bar-fill, .movie-row .action-btn[aria-pressed="true"], .toolbar .chip[aria-pressed="true"], .show-panel .chip[aria-pressed="true"], .cp-ch[aria-pressed="true"],
+    .cp-mode button[aria-pressed="true"], .ep[aria-pressed="true"], .ep-s[aria-pressed="true"], .jr-r[aria-pressed="true"], .sp-switch input:checked + .sw {
+        forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none;
+    }
+    .cp-ch[aria-pressed="true"] small, .toolbar .chip[aria-pressed="true"] .ch-n { color: inherit; }
+    .sp-switch .sw { border: 1px solid CanvasText; }
+    .sp-switch .sw::after { forced-color-adjust: none; background: CanvasText; }
+    .sp-switch input:checked + .sw::after { background: HighlightText; }
+    .movie-row.is-next { outline: 2px solid Highlight; }
+    .menu-panel button:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
 }

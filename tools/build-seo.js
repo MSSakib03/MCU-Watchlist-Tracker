@@ -3,6 +3,7 @@
  * Writes everything search engines and other readers without JavaScript need, from the site's own data:
  *   - each page's title, description, share tags, canonical address and structured data
  *   - the plain lists inside <noscript> on the tracker pages
+ *   - the text at the foot of each page (worded in seo-text.js)
  *   - watch-order.html, sitemap.xml and llms.txt
  * The site itself needs no build. Run this after changing the title data or adding a page:
  *   node tools/build-seo.js
@@ -10,13 +11,15 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const BASE = 'https://mssakib03.github.io/MCU-Watchlist-Tracker/';
+// Paste the codes Google Search Console and Bing Webmaster Tools give for the "HTML tag" check, then run this.
+const VERIFY = { 'google-site-verification': '', 'msvalidate.01': '' };
 const REPO = 'https://github.com/MSSakib03/MCU-Watchlist-Tracker';
 const NOW = new Date(), TODAY = NOW.toISOString().slice(0, 10);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const AS_OF = MONTHS[NOW.getUTCMonth()] + ' ' + NOW.getUTCFullYear();
 
 const W = {}; W.window = W; vm.createContext(W);
-['data', 'data-extended', 'data-runtime', 'data-paths'].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets', f + '.js'), 'utf8'), W));
+['data', 'data-extended', 'data-runtime', 'data-paths', 'data-charts'].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets', f + '.js'), 'utf8'), W));
 
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -47,7 +50,7 @@ const li = (t, extra) => '<li>' + esc(t.title) + ' <small>(' + (extra || when(t.
 /* ── Pages: [title, description]. The title leads with what people search for. ── */
 const PAGES = {
     'index.html': ['Marvel Movies in Order: MCU Watch Order Checklist', `Free MCU watch order checklist: every Marvel movie and series in release order, phase by phase. Tick off what you've watched. No sign-up, works offline.`],
-    'watch-order.html': ['How to Watch the Marvel Movies in Order (Full MCU List)', `All ${films.length} MCU films in release and chronological order, the essential titles, total running time, and what to watch before Avengers: Secret Wars.`],
+    'watch-order.html': ['How to Watch the Marvel Movies in Order (Full MCU List)', `All ${films.length} MCU films in release and chronological order, the essential titles, total running time, and what to watch before Avengers: Doomsday.`],
     'chronological.html': ['MCU in Chronological Order: Movies & Series Tracker', 'The whole MCU in story order, from ancient Wakanda to Avengers: Secret Wars, movies and series together. Tick off titles as you watch.'],
     'x-men.html': ['X-Men Movies in Order: Watch List & Tracker', "Fox's X-Men films, Legion, The Gifted and the X-Men cartoons in order, with the ones that tie into the MCU marked. Free checklist."],
     'spider-man.html': ['Spider-Man Movies in Order: All Universes Tracker', "Tobey Maguire, Andrew Garfield, Venom, Spider-Noir, the Spider-Verse and the cartoons in order, with the ones that tie into the MCU marked."],
@@ -95,7 +98,10 @@ function setHead(f, html) {
     });
     swap(/(<meta property="og:url" content=")[^"]*(")/, url(f));
     html = html.replace(/ *<!-- seo -->[\s\S]*?<!-- \/seo -->\n/, '');
-    const block = '    <!-- seo -->\n    <link rel="canonical" href="' + url(f) + '">\n' + (NOINDEX[f] ? '    <meta name="robots" content="noindex, follow">\n' : ld(f)) + '    <!-- /seo -->\n';
+    const block = '    <!-- seo -->\n    <link rel="canonical" href="' + url(f) + '">\n' + (NOINDEX[f] ? '    <meta name="robots" content="noindex, follow">\n' : '    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">\n' + ld(f)) +
+        (f === 'index.html' ? Object.keys(VERIFY).filter(k => VERIFY[k]).map(k => '    <meta name="' + k + '" content="' + esc(VERIFY[k]) + '">\n').join('') : '') + '    <!-- /seo -->\n';
+    // A page doesn't stay blank while Google Fonts gives no answer: after three seconds it goes on without them.
+    if (!/<!-- fonts -->/.test(html)) html = html.replace(/( *<link href="https:\/\/fonts\.googleapis\.com)/, (m) => '    <!-- fonts --><script>setTimeout(function(){var l=document.querySelector(\'link[href*="fonts.googleapis.com/css"]\');if(l&&!l.sheet){l.onload=function(){l.media=\'all\'};l.media=\'print\'}},3000)</script>\n' + m);
     return html.replace(/( *<meta name="theme-color")/, (m) => block + m);
 }
 
@@ -113,7 +119,7 @@ function plain(f) {
 function guide() {
     const path0 = k => W.MCU_PATHS.find(p => p.key === k);
     const pathList = p => '<ol>' + p.ids.map(id => li(byId[id])).join('') + '</ol>';
-    const infinity = path0('infinity'), dd = path0('doomsday'), next = films.find(t => !out(t));
+    const infinity = path0('infinity'), dd = path0('doomsday'), next = films.find(t => !out(t)), soon = films.length - filmsOut.length;
     const phases = Object.keys(W.MCU_PHASES).map(p => {
         const rows = films.filter(t => t.phase === Number(p));
         return rows.length ? '<h3>' + esc((/^Phase/.test(W.MCU_PHASES[p].label) ? 'Phase ' + p + ': ' : '') + W.MCU_PHASES[p].title) + '</h3><ol start="' + (films.indexOf(rows[0]) + 1) + '">' + rows.map(t => li(t)).join('') + '</ol>' : '';
@@ -130,7 +136,7 @@ function guide() {
         ${phases}
 
         <h2 id="story">All MCU movies in chronological order</h2>
-        <p>Follows Marvel’s own in-universe order; announced films come last until their place is known. For the series and specials in between, see the full <a href="chronological.html">story order</a> or the <a href="mcu-timeline.html">timeline map</a>.</p>
+        <p>Follows Marvel’s own in-universe order; announced films come last until their place is known. That order puts <i>Iron Man 3</i> after <i>Thor: The Dark World</i>, though it is set a little earlier. For the series and specials in between, see the full <a href="chronological.html">story order</a> or the <a href="mcu-timeline.html">timeline map</a>.</p>
         <ol>${story.map(t => li(t, setIn(t))).join('')}</ol>
 
         <h2 id="essential">Short on time: the essential titles</h2>
@@ -143,7 +149,7 @@ function guide() {
 
         <h2 id="questions">Common questions</h2>
         <h3>How many Marvel movies are there?</h3>
-        <p>${filmsOut.length} MCU films are out as of ${AS_OF}, and ${films.length - filmsOut.length} more have been announced with a date. Films such as Fox’s X-Men series and Sony’s Spider-Man and Venom films are separate from the MCU.</p>
+        <p>${filmsOut.length} MCU films are out as of ${AS_OF}${soon ? `, and ${soon} more ${soon === 1 ? 'has' : 'have'} been announced with a date` : ''}. Films such as Fox’s X-Men series and Sony’s Spider-Man and Venom films are separate from the MCU.</p>
         <h3>How long does it take to watch the whole MCU?</h3>
         <p>About ${hours(filmsOut)} hours for the films alone, and about ${hours(mcuOut)} hours with the series, specials and shorts this site lists.</p>
         <h3>Should I watch in release order or chronological order?</h3>
@@ -155,20 +161,31 @@ function guide() {
     </article>`;
     // The page takes its shell (theme script, icons, fonts, header) from a page that has all of it.
     let html = read('connections.html');
+    html = html.replace(/<!-- about -->[\s\S]*?<!-- \/about -->\n\n/, '');
     const main0 = html.indexOf('<main'), foot = html.indexOf('<footer');
     html = html.slice(0, main0) + '<main class="wrap" id="app">' + body + '\n</main>\n\n' + html.slice(foot);
     html = html.replace(/data-page="[^"]*"/, 'data-page="guide"')
         .replace(/(<footer[^>]*>\s*<div>)[\s\S]*?(<\/div>)/, '$1Made from the same data as the tracker. Release dates of announced films can still move.$2')
-        .replace(/(<\/footer>)[\s\S]*$/, '$1\n</body>\n</html>\n')
+        // The title data stays, for the site search and for reading a backup in Settings.
+        .replace(/ *<script src="assets\/extras\.js"><\/script>\n/, '')
         .replace(/ *<link rel="stylesheet" href="assets\/(?!base)[^"]*">\n/g, '')
         .replace(/( *<link rel="stylesheet" href="assets\/base.css">\n)/, '$1    <link rel="stylesheet" href="assets/tracker.css">\n    <link rel="stylesheet" href="assets/guide.css">\n');
     return html;
 }
 
+/* ── The text at the foot of a page ── */
+const TEXT = require('./seo-text.js')({ esc, li, when, out, byId, W });
+function setText(f, html) {
+    html = html.replace(/<!-- about -->[\s\S]*?<!-- \/about -->\n\n/, '');
+    if (!TEXT[f]) return html;
+    if (!/assets\/guide\.css/.test(html)) html = html.replace(/((?: *<link rel="stylesheet" href="assets\/[^"]*">\n)+)/, '$1    <link rel="stylesheet" href="assets/guide.css">\n');
+    return html.replace(/<footer/, () => '<!-- about -->\n<section class="wrap guide about" aria-label="About this page">\n' + TEXT[f] + '\n</section>\n<!-- /about -->\n\n<footer');
+}
+
 /* ── Run ── */
 write('watch-order.html', setHead('watch-order.html', guide()));
 Object.keys(PAGES).filter(f => f !== 'watch-order.html').forEach(f => {
-    let html = setHead(f, read(f));
+    let html = setText(f, setHead(f, read(f)));
     const list = plain(f);
     if (list) html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, () => '<noscript><p class="empty">Ticking titles off needs JavaScript. Here is the plain list; the <a href="watch-order.html">watch order guide</a> works without it too.</p>' + list + '</noscript>');
     // One plain link to the guide in every footer.
