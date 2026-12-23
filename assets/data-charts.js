@@ -4,7 +4,8 @@
  *
  *   lanes  Columns, left to right.
  *   rows   Rows, top to bottom (years for the timeline, release years for the flowcharts).
- *          { key, label, sub? }  sub is a small second line under the label.
+ *          { key, label, sub?, soon? }  sub is a small second line under the label; with
+ *          soon: true it shows only while a title in the row is still to come.
  *   phases true: the rows follow the MCU's phases. Each row is marked with the phases of the
  *          MCU titles in it (one row can hold the end of one phase and the start of the next),
  *          and each card shows its own phase's colour. A row's sub is added after the phase.
@@ -53,7 +54,7 @@ window.MCU_CHARTS = {
             { key: 'r2018', label: '2018' }, { key: 'r2019', label: '2019' }, { key: 'r2021', label: '2021' },
             { key: 'r2022', label: '2022' }, { key: 'r2023', label: '2023' }, { key: 'r2024', label: '2024' },
             { key: 'r2025', label: '2025' }, { key: 'r2026', label: '2026' }, { key: 'r2027', label: '2027' },
-            { key: 'r2028', label: '2028', sub: 'Announced' }
+            { key: 'r2028', label: '2028', sub: 'Announced', soon: true }
         ],
         nodes: [
             { id: 'm2', lane: 'avengers', row: 'r2008' },

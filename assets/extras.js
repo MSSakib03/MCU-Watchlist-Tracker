@@ -1090,7 +1090,9 @@
             var isNew = phs.some(function (p) { return prevPh.indexOf(p) === -1; });
             var sub = [];
             if (isNew) sub.push(phs.length === 1 ? phName(phs[0]) : 'Phase ' + phs.join(' / '));
-            if (r.sub) sub.push(r.sub);
+            // "Announced" goes once everything in the row is out.
+            var waiting = C.nodes.some(function (n) { var t = BY_ID[n.id]; return n.row === r.key && t && !released(t); });
+            if (r.sub && (!r.soon || waiting)) sub.push(r.sub);
             if (sub.length) lab.appendChild(text('small', '', sub.join(' · ')));
             if (phs.length) {
                 lab.classList.add('ph');
@@ -1212,19 +1214,47 @@
                     return c.x < x && x < c.x + c.w && c.y < bottom && top < c.y + c.h;
                 });
             }
-            var sideRoutes = [];
+            // Which side of a card each link ends at, and from where: a link that leaves by a side
+            // where others arrive starts a little lower (or higher), clear of their arrowheads.
+            var ends = {}, sideRoutes = [], around = [], placed = [], tips = [];
+            function midY(c) { return c.y + c.h / 2; }
+            function arrives(k, side, from) {
+                var p = ends[k + side] || (ends[k + side] = { above: false, below: false });
+                var dy = midY(boxes[from]) - midY(boxes[k]);
+                if (dy < -5) p.above = true;
+                if (dy > 5) p.below = true;
+            }
+            function leaveY(k, side, to) {
+                var c = boxes[k], p = ends[k + side];
+                if (!p) return midY(c);
+                var up = p.above === p.below ? midY(boxes[to]) < midY(c) : p.below;
+                return midY(c) + (up ? -1 : 1) * Math.min(14, c.h / 2 - 7);
+            }
+            function sameColumn(a, b) { return Math.abs(a.x + a.w / 2 - b.x - b.w / 2) < 12 && b.y > a.y; }
+            C.edges.forEach(function (e) {
+                var a = boxes[e[0]], b = boxes[e[1]];
+                if (!a || !b) return;
+                if (!sameColumn(a, b)) arrives(e[1], b.x > a.x ? 'L' : 'R', e[0]);
+                else if (blocked(e[0], e[1], a, b)) sideRoutes.push(e);
+            });
+            // Longer routes first, so they take the outer slots and the short ones stay close.
+            sideRoutes.sort(function (p, q) { return (boxes[q[1]].y - boxes[q[0]].y) - (boxes[p[1]].y - boxes[p[0]].y); });
+            sideRoutes = sideRoutes.map(function (e) {
+                var a = boxes[e[0]], lane = Math.round(a.x), y1 = midY(a), y2 = midY(boxes[e[1]]);
+                var kl = slot(lane + 'L', y1, y2), kr = slot(lane + 'R', y1, y2);
+                var left = kl <= kr, k = left ? kl : kr;
+                lanesUsed[lane + (left ? 'L' : 'R')].push({ k: k, y1: y1, y2: y2 });
+                arrives(e[1], left ? 'L' : 'R', e[0]);
+                return { e: e, left: left, k: k };
+            });
             C.edges.forEach(function (e) {
                 var a = boxes[e[0]], b = boxes[e[1]];
                 if (!a || !b) return;
                 var d, acx = a.x + a.w / 2, bcx = b.x + b.w / 2;
-                if (Math.abs(acx - bcx) < 12 && b.y > a.y) {
-                    if (!blocked(e[0], e[1], a, b)) {
-                        // Same column, nothing in the way: straight down.
-                        d = 'M' + acx + ' ' + (a.y + a.h) + ' L' + bcx + ' ' + (b.y - 3);
-                    } else {
-                        sideRoutes.push(e);
-                        return;
-                    }
+                if (sameColumn(a, b)) {
+                    if (blocked(e[0], e[1], a, b)) return;
+                    // Same column, nothing in the way: straight down.
+                    d = 'M' + acx + ' ' + (a.y + a.h) + ' L' + bcx + ' ' + (b.y - 3);
                 } else if (e[3] === 'v' || e[3] === 'h') {
                     // Another column, drawn with right angles so it stays clear of other cards.
                     var toRight = bcx > acx, r = 6, dx = toRight ? 1 : -1;
@@ -1235,7 +1265,7 @@
                         d = 'M' + acx + ' ' + vy + ' L' + acx + ' ' + (ty - r) + ' Q' + acx + ' ' + ty + ' ' + (acx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;
                     } else {
                         // Sideways from the card, then down (or up) beside the target.
-                        var hx = toRight ? a.x + a.w : a.x, hy = a.y + a.h / 2;
+                        var hx = toRight ? a.x + a.w : a.x, hy = leaveY(e[0], toRight ? 'R' : 'L', e[1]);
                         // Coming up from below, it goes in low on the card, clear of the arrows at its middle.
                         if (ty < hy) { ty = Math.max(ty, Math.min(hy, b.y + b.h - 12)); r = Math.min(r, (hy - ty) / 2); }
                         var gx = toRight ? b.x - 10 : b.x + b.w + 10, rv = ty < hy ? -r : r;
@@ -1245,31 +1275,149 @@
                 } else {
                     // Another column: leave from the side facing the target and come in from its side.
                     var right = bcx > acx;
-                    var sx = right ? a.x + a.w : a.x, sy = a.y + a.h / 2;
+                    var sx = right ? a.x + a.w : a.x, sy = leaveY(e[0], right ? 'R' : 'L', e[1]);
                     var ex = right ? b.x - 3 : b.x + b.w + 3, ey = b.y + b.h / 2;
                     var k = Math.max(34, Math.abs(ex - sx) / 2) * (right ? 1 : -1);
                     d = 'M' + sx + ' ' + sy + ' C' + (sx + k) + ' ' + sy + ' ' + (ex - k) + ' ' + ey + ' ' + ex + ' ' + ey;
                 }
-                addPath(d, e, nodeEl[e[0]]);
+                var path = addPath(d, e, nodeEl[e[0]]);
+                var line = flat(d);
+                // A curve that would run behind another card goes between the cards instead.
+                if (cardsHit(line, e, -1)) { around.push({ e: e, path: path, line: line }); return; }
+                placed.push(line);
+                if (!sameColumn(a, b)) tips.push({ k: e[1], p: line[line.length - 1] });
             });
-            // Longer routes first, so they take the outer slots and the short ones stay close.
-            sideRoutes.sort(function (p, q) { return (boxes[q[1]].y - boxes[q[0]].y) - (boxes[p[1]].y - boxes[p[0]].y); });
-            sideRoutes.forEach(function (e) {
-                var a = boxes[e[0]], b = boxes[e[1]];
-                var lane = Math.round(a.x);
-                var y1 = a.y + a.h / 2, y2 = b.y + b.h / 2;
-                var kl = slot(lane + 'L', y1, y2), kr = slot(lane + 'R', y1, y2);
-                var left = kl <= kr;
-                var k = left ? kl : kr;
-                lanesUsed[lane + (left ? 'L' : 'R')].push({ k: k, y1: y1, y2: y2 });
-                var off = 4 + k * 4, r = 4;
+            sideRoutes.forEach(function (s) {
+                var e = s.e, left = s.left, a = boxes[e[0]], b = boxes[e[1]];
+                var y1 = leaveY(e[0], left ? 'L' : 'R', e[1]), y2 = midY(b), off = 4 + s.k * 4;
                 var sx = left ? a.x : a.x + a.w, ex = left ? b.x - 3 : b.x + b.w + 3;
                 var gx = left ? Math.min(a.x, b.x) - off : Math.max(a.x + a.w, b.x + b.w) + off;
-                var dir = left ? -1 : 1;
-                var d = 'M' + sx + ' ' + y1 + ' L' + (gx - dir * r) + ' ' + y1 + ' Q' + gx + ' ' + y1 + ' ' + gx + ' ' + (y1 + r) +
-                    ' L' + gx + ' ' + (y2 - r) + ' Q' + gx + ' ' + y2 + ' ' + (gx - dir * r) + ' ' + y2 + ' L' + ex + ' ' + y2;
-                addPath(d, e, nodeEl[e[0]]);
+                var pts = [[sx, y1], [gx, y1], [gx, y2], [ex, y2]];
+                addPath(square(pts, 4), e, nodeEl[e[0]]);
+                placed.push(pts);
+                tips.push({ k: e[1], p: pts[3] });
             });
+            around.forEach(function (o) {
+                var pts = routeAround(o.e);
+                if (pts) o.path.setAttribute('d', square(pts, 5));
+                placed.push(pts || o.line);
+                tips.push({ k: o.e[1], p: placed[placed.length - 1].slice(-1)[0] });
+            });
+
+            // A path as straight pieces: a curve is cut into short ones.
+            function flat(d) {
+                var out = [], x = 0, y = 0;
+                d.match(/[A-Z][^A-Z]*/g).forEach(function (c) {
+                    var n = c.slice(1).trim().split(/[ ,]+/).map(Number), z = n.length;
+                    var steps = c[0] === 'C' ? Math.ceil((Math.abs(n[4] - x) + Math.abs(n[5] - y)) / 14) + 4 : 1;
+                    for (var i = 1; i <= steps; i++) {
+                        var t = i / steps, u = 1 - t;
+                        out.push(steps === 1 ? [n[z - 2], n[z - 1]] : [
+                            u * u * u * x + 3 * u * u * t * n[0] + 3 * u * t * t * n[2] + t * t * t * n[4],
+                            u * u * u * y + 3 * u * u * t * n[1] + 3 * u * t * t * n[3] + t * t * t * n[5]]);
+                    }
+                    x = n[z - 2]; y = n[z - 1];
+                });
+                return out;
+            }
+            // How many cards other than its own two a line runs behind, or passes closer than pad.
+            function cardsHit(line, e, pad) {
+                return Object.keys(boxes).filter(function (k) {
+                    if (k === e[0] || k === e[1]) return false;
+                    var c = boxes[k];
+                    for (var i = 1; i < line.length; i++) {
+                        var p = line[i - 1], q = line[i];
+                        if (Math.max(p[0], q[0]) > c.x - pad && Math.min(p[0], q[0]) < c.x + c.w + pad &&
+                            Math.max(p[1], q[1]) > c.y - pad && Math.min(p[1], q[1]) < c.y + c.h + pad) return true;
+                    }
+                    return false;
+                }).length;
+            }
+            // From the card into the space beside its column, up or down there, across at a height
+            // that is free of cards, then along the space beside the target. Of all such ways the
+            // one that keeps clearest of cards, other links and their arrowheads is taken.
+            function routeAround(e) {
+                var a = boxes[e[0]], b = boxes[e[1]], right = b.x > a.x, dir = right ? 1 : -1;
+                var gap = parseFloat(window.getComputedStyle(grid).columnGap) || 14;
+                var sx = right ? a.x + a.w : a.x, ex = right ? b.x - 3 : b.x + b.w + 3;
+                var sy = leaveY(e[0], right ? 'R' : 'L', e[1]), ey = midY(b);
+                var next = Math.abs((right ? b.x : b.x + b.w) - sx) < gap + 4;
+                var ys = [sy, ey], offs = [], best = null, low = Infinity;
+                for (var f = 3; f <= gap - 3; f += 2) offs.push(f);
+                // Only the cards in the columns between are in the way of the stretch across.
+                var x0 = Math.min(sx, ex) + gap, x1 = Math.max(sx, ex) - gap, mid = [];
+                Object.keys(boxes).forEach(function (k) { var c = boxes[k]; if (c.x < x1 && c.x + c.w > x0) mid.push(c); });
+                mid.forEach(function (c) { [4, 6, 9, 12].forEach(function (m) { ys.push(Math.round(c.y - m), Math.round(c.y + c.h + m)); }); });
+                ys = ys.filter(function (y, i) { return ys.indexOf(y) === i && !mid.some(function (c) { return y > c.y - 3 && y < c.y + c.h + 3; }); });
+                // The links already drawn, as upright [1] and level [0] stretches: [place, from, to].
+                var runs = [[], []];
+                placed.forEach(function (l) {
+                    for (var i = 1; i < l.length; i++) {
+                        var m = l[i - 1], n = l[i], v = Math.abs(m[0] - n[0]) <= Math.abs(m[1] - n[1]) ? 1 : 0;
+                        runs[v].push([(m[1 - v] + n[1 - v]) / 2, Math.min(m[v], n[v]), Math.max(m[v], n[v])]);
+                    }
+                });
+                // The easiest way first, so the rest can be passed over quickly.
+                function far(y) { return Math.abs(y - sy) + Math.abs(y - ey); }
+                ys.sort(function (p, q) { return far(p) - far(q); });
+                offs.forEach(function (oa) {
+                    (next ? [0] : offs).forEach(function (ob) {
+                        // Room for the arrowhead to point at the card.
+                        if (gap - (next ? oa : gap - ob) < 7) return;
+                        (next ? [ey] : ys).forEach(function (y) {
+                            var g1 = sx + dir * oa, g2 = next ? g1 : (right ? b.x : b.x + b.w) - dir * ob;
+                            var pts = [[sx, sy], [g1, sy], [g1, y], [g2, y], [g2, ey], [ex, ey]].filter(function (p, i, all) {
+                                return !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1];
+                            });
+                            var cost = pts.length * 4;
+                            for (var i = 1; i < pts.length; i++) cost += (Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1])) * 0.1;
+                            if (cost >= low) return;
+                            cost += cardsHit(pts, e, 2) * 1000;
+                            if (cost >= low) return;
+                            cost += tips.filter(function (t) { return t.k !== e[1] && nearLine(t.p, pts); }).length * 40;
+                            if (cost >= low) return;
+                            cost += alongside(pts, runs, (low - cost) / 2) * 2;
+                            if (cost < low) { low = cost; best = pts; }
+                        });
+                    });
+                });
+                return best;
+            }
+            function nearLine(t, pts) {
+                for (var i = 1; i < pts.length; i++) {
+                    var p = pts[i - 1], q = pts[i];
+                    if (t[0] > Math.min(p[0], q[0]) - 7 && t[0] < Math.max(p[0], q[0]) + 7 && t[1] > Math.min(p[1], q[1]) - 7 && t[1] < Math.max(p[1], q[1]) + 7) return true;
+                }
+                return false;
+            }
+            // How far a right-angled line runs right beside the ones already drawn.
+            function alongside(pts, runs, max) {
+                var sum = 0;
+                for (var i = 1; i < pts.length; i++) {
+                    var p = pts[i - 1], q = pts[i], v = p[0] === q[0] ? 1 : 0, at = p[1 - v], lo = Math.min(p[v], q[v]), hi = Math.max(p[v], q[v]), list = runs[v];
+                    for (var j = 0; j < list.length; j++) {
+                        var u = list[j];
+                        if (u[0] - at < 3 && at - u[0] < 3 && u[1] < hi && u[2] > lo) {
+                            sum += Math.min(hi, u[2]) - Math.max(lo, u[1]);
+                            if (sum >= max) return sum;
+                        }
+                    }
+                }
+                return sum;
+            }
+            // Straight pieces joined with rounded corners.
+            function square(pts, r) {
+                var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+                for (var i = 1; i < pts.length - 1; i++) {
+                    var p = pts[i - 1], c = pts[i], q = pts[i + 1];
+                    var l1 = Math.hypot(c[0] - p[0], c[1] - p[1]), l2 = Math.hypot(q[0] - c[0], q[1] - c[1]), k = Math.min(r, l1 / 2, l2 / 2);
+                    if (!k) continue;
+                    d += ' L' + (c[0] + (p[0] - c[0]) * k / l1) + ' ' + (c[1] + (p[1] - c[1]) * k / l1) +
+                        ' Q' + c[0] + ' ' + c[1] + ' ' + (c[0] + (q[0] - c[0]) * k / l2) + ' ' + (c[1] + (q[1] - c[1]) * k / l2);
+                }
+                var z = pts[pts.length - 1];
+                return d + ' L' + z[0] + ' ' + z[1];
+            }
         }
         function addPath(d, e, from) {
             var p = document.createElementNS(NS, 'path');
@@ -1278,6 +1426,7 @@
             p.setAttribute('marker-end', 'url(#arrow-' + e[2] + ')');
             if (e[2] === 'story') p.style.setProperty('--u', from.style.getPropertyValue('--u'));
             edgeLayer.appendChild(p);
+            return p;
         }
         var raf;
         function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }

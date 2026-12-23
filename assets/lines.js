@@ -313,12 +313,15 @@
                     // In the List a year's heading sits between the two rows: the mark goes above it.
                     var head = !o.h && i && ticks.filter(function (t) { return t.i === i; })[0];
                     if (head) today = Math.min(today, head.a - 25);
+                    else if (!o.h && i) today = below(all[i - 1]);
                     break;
                 }
             }
-            // Everything on the map is out: today is just past the last stop (in the List, clear of its button).
-            if (today == null && all.length) today = a[all[all.length - 1].key] + (o.h ? o.sp / 2 : Math.max(o.sp / 2, 28));
+            // Everything on the map is out: today is just past the last stop.
+            if (today == null && all.length) today = o.h ? a[all[all.length - 1].key] + o.sp / 2 : below(all[all.length - 1]);
         }
+        // The foot of a stop's row in the List, under all its words.
+        function below(s) { return a[s.key] + o.sp / 2 + (((o.grow && o.grow[s.key]) || {}).post || 0); }
         return {
             all: all, rank: rank, pts: pts, laneB: b, b0: b0, ticks: ticks, today: today,
             lenA: endA + o.endA, lenB: b0 + down * lg + o.padB2, laneGap: lg
@@ -1004,11 +1007,11 @@
             });
             if (lay.today != null) {
                 if (H) {
-                    out.push('<path class="lm-today" d="M' + f1(lay.today) + ' 26V' + f1(lay.lenB - 14) + '"/>');
+                    out.push('<path class="lm-today" d="M' + f1(lay.today) + ' 39V' + f1(lay.lenB - 14) + '"/>');
                     out.push('<text class="lm-today-t" x="' + f1(lay.today) + '" y="34">Today</text>');
                 } else {
                     out.push('<path class="lm-today" d="M0 ' + f1(lay.today) + 'H' + f1(W) + '"/>');
-                    out.push('<text class="lm-today-t v" x="' + f1(W - 8) + '" y="' + f1(lay.today - 5) + '">Today</text>');
+                    out.push('<text class="lm-today-t v" x="4" y="' + f1(lay.today - 5) + '">Today</text>');
                 }
             }
             out.push('</g>');
