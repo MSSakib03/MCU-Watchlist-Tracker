@@ -14,9 +14,8 @@
  *          give a key when the same title appears twice.
  *   edges  [from, to, kind, route?]  kind: story (same story continues), cross (a character or story
  *          crosses into another universe), cameo (a nod or brief appearance), jump (time travel).
- *          route (optional) draws a line between columns as right angles instead of a curve:
- *          'v' goes down from the card first, 'h' goes sideways first. Use it where a curve
- *          would run behind other cards.
+ *          route 'v' (optional) leaves a card from its foot and goes straight down before it
+ *          turns to the other column. All other links find their own way between the cards.
  *   legend Optional labels that replace the default legend text, by edge kind.
  *   dense  Narrower columns for a chart with many lanes.
  *   simple Optional simple version, shown with a Simple / Full chart switch:
@@ -143,10 +142,10 @@ window.MCU_CHARTS = {
             ['m9', 'm14', 'cross'], ['m11', 'm14', 'cross'], ['m12', 'm14', 'cross', 'v'], ['m13', 'm14', 'cross'], ['o2', 'm14', 'cross'],
             ['o3', 'm15', 'cross'], ['o_capmar', 'm15', 'cross'],
             ['m15', 'm16', 'cross'], ['m15', 's_wanda', 'cross'], ['m15', 's_falcon', 'cross'],
-            ['m9', 'm10', 'cross'], ['m25_ff', 'm26_dd', 'cross', 'h'], ['o_thunder', 'm26_dd', 'cross'],
+            ['m9', 'm10', 'cross'], ['m25_ff', 'm26_dd', 'cross'], ['o_thunder', 'm26_dd', 'cross'],
             // Cameos that tie the newer heroes in: Banner and Carol Danvers in Shang-Chi's end scene,
             // Bruce Banner as Jen's cousin in She-Hulk, Trevor Slattery from Iron Man 3 in Wonder Man
-            ['m15', 'o_shang', 'cameo'], ['o_capmar', 'o_shang', 'cameo'], ['m15', 's_shehulk', 'cross'], ['o1', 'c76', 'cross', 'h'],
+            ['m15', 'o_shang', 'cameo'], ['o_capmar', 'o_shang', 'cameo'], ['m15', 's_shehulk', 'cross'], ['o1', 'c76', 'cross'],
             // Captain America
             ['m1', 'm5', 'story'], ['m5', 'm9', 'story'], ['m9', 'o_bw', 'story'], ['o_bw', 'o_thunder', 'story'],
             // Yelena, from Black Widow's end scene, hunts Clint in Hawkeye
@@ -177,7 +176,7 @@ window.MCU_CHARTS = {
             // Frank breaks out of Fisk's jail at the end of Born Again Season 1; the special goes on from there
             ['s_daredevil', 'x_punisher', 'story'],
             // Frank Castle is next in Spider-Man: Brand New Day
-            ['x_punisher', 'o_sp4', 'cross', 'h'],
+            ['x_punisher', 'o_sp4', 'cross'],
             // Matt Murdock meets Jen Walters in She-Hulk
             ['c32', 's_shehulk', 'cross']
         ],

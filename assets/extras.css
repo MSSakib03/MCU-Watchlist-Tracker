@@ -60,14 +60,16 @@
 
 .chart-scroll { overflow-x: auto; margin: 0 -20px; padding: 0 20px 10px; -webkit-overflow-scrolling: touch; }
 .chart-grid {
-    position: relative; display: grid; min-width: calc(96px + var(--lanes) * 196px);
-    grid-template-columns: 96px repeat(var(--lanes), minmax(180px, 1fr)); column-gap: 16px; row-gap: 22px;
+    /* The columns and the space for links between them are set in extras.js. */
+    --lab: 104px; --card-min: 180px; position: relative; display: grid; row-gap: 22px;
 }
-.lane-bg { border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--u) 10%, transparent), color-mix(in srgb, var(--u) 3%, transparent)); border: 1px solid color-mix(in srgb, var(--u) 16%, transparent); margin: -8px -8px -12px; }
+.lane-bg { border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--u) 10%, transparent), color-mix(in srgb, var(--u) 3%, transparent)); border: 1px solid color-mix(in srgb, var(--u) 16%, transparent); margin: -8px 0 -12px; }
+/* Upright lines between the columns are links here, so the columns show no edges of their own. */
+.lane-bg { border-inline-color: transparent; border-radius: 0; }
 .lane-head { position: relative; text-align: center; padding: 6px 4px 4px; z-index: 2; }
 .lane-head b { display: block; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--u); }
 .lane-head small { display: block; font-size: 11px; color: var(--muted); }
-.row-label { grid-column: 1; align-self: center; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; line-height: 1.3; padding-right: 2px; }
+.row-label { grid-column: 1; align-self: center; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; line-height: 1.3; padding-right: 10px; }
 .chart-cell { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: stretch; align-self: center; }
 .cnode {
     display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; border-radius: 11px;
@@ -102,14 +104,25 @@
 .chart-notes p { font-size: 12.5px; color: var(--text-2); padding-left: 14px; position: relative; }
 .chart-notes p::before { content: ''; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
 @media (max-width: 640px) {
-    .chart-grid { grid-template-columns: 70px repeat(var(--lanes), minmax(170px, 1fr)); min-width: calc(70px + var(--lanes) * 182px); column-gap: 12px; }
+    .chart-grid { --lab: 76px; --card-min: 170px; }
     .row-label { font-size: 11px; }
     .chart-scroll { margin: 0 -12px; padding: 0 12px 10px; }
 }
 
 /* Charts with many columns (the MCU flowchart) */
 .wrap.xwide { max-width: 1560px; }
-.chart-grid.dense { grid-template-columns: 74px repeat(var(--lanes), minmax(132px, 1fr)); min-width: calc(74px + var(--lanes) * 144px); column-gap: 14px; row-gap: 18px; }
+.chart-grid.dense { --lab: 80px; --card-min: 132px; row-gap: 20px; }
+.chart-grid.dense.snug { --card-min: 103px; }
+.chart-grid.dense.snug .cnode { display: grid; grid-template-columns: 1fr auto; padding: 7px 6px 7px 8px; gap: 0; }
+.chart-grid.dense.snug .ph-dot { margin-right: 4px; }
+.chart-grid.dense.snug .cnode-text { display: contents; }
+.chart-grid.dense.snug .cnode-text b, .chart-grid.dense.snug .cnode-sub { grid-column: 1 / -1; }
+.chart-grid.dense.snug .cnode-text small { grid-area: 2 / 1; letter-spacing: 0; }
+.chart-grid.dense.snug .cnode .watch-btn { grid-area: 2 / 2; }
+/* On a wide screen this chart may be wider than the page's text. */
+@media (min-width: 1600px) {
+    .chart-scroll:has(> .dense) { margin-inline: calc((100% - min(100vw - 56px, 1800px)) / 2); padding-inline: 0; }
+}
 .chart-grid.dense .lane-head b { font-size: 11px; letter-spacing: 0.12em; }
 .chart-grid.dense .lane-head small { font-size: 10.5px; line-height: 1.3; }
 .chart-grid.dense .cnode { padding: 7px 7px 7px 9px; gap: 6px; }
@@ -117,11 +130,11 @@
 .chart-grid.dense .cnode-sub { font-size: 10.5px; }
 .chart-grid.dense .cnode .watch-btn { width: 24px; height: 24px; }
 .row-label small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pc, var(--gold)); }
-.row-label.ph { border-right: 3px solid color-mix(in srgb, var(--pc) 70%, transparent); padding-right: 8px; margin-right: -4px; }
+.row-label.ph { border-right: 3px solid color-mix(in srgb, var(--pc) 70%, transparent); padding-right: 8px; margin-right: 2px; }
 .row-label.ph2 { border-image: linear-gradient(color-mix(in srgb, var(--pc0) 70%, transparent) 50%, color-mix(in srgb, var(--pc) 70%, transparent) 50%) 1; }
 .ph-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pc); margin-right: 5px; vertical-align: 1px; }
 .chart-hint { display: none; text-align: center; font-size: 12px; color: var(--muted); margin: -10px 0 12px; }
-@media (max-width: 760px) { .chart-hint { display: block; } }
+.chart-full.scrolls .chart-hint { display: block; }
 
 /* ── Simple / Full chart switch ── */
 .chart-top { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 16px; }

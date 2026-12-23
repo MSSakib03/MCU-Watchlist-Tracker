@@ -1675,6 +1675,17 @@
         }
         window.addEventListener('mcu-watched', onMarks);
         window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('mcu-global-') === 0) onMarks(); });
+        // A map left open past midnight: what came out that day can be ticked, and Today moves on.
+        var day = new Date().toDateString();
+        function newDay() {
+            var d = new Date().toDateString(), l0 = scroller.scrollLeft;
+            if (d === day || !lay || !scroller.clientWidth) return;
+            day = d;
+            rebuild(false);
+            scroller.scrollLeft = l0;
+        }
+        document.addEventListener('visibilitychange', newDay);
+        setInterval(newDay, 60000);
         window.addEventListener('resize', fadeLegend);
         // The List fits its frame, so it is drawn again when that changes, also when the map was
         // out of sight at the time (another chart style was showing).
