@@ -262,6 +262,7 @@ html[data-spoilers="hide"] .lm.moving .lm-svg [data-spoil] { visibility: hidden;
     .lm-scroll { border-radius: 14px; margin: 0 -6px; }
     .lm-legend { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px 4px; scrollbar-width: none; }
     .lm-legend::-webkit-scrollbar { display: none; }
+    .lm-legend .lm-lg { scroll-margin-inline: 38px; }
     /* A soft edge where more chips wait out of sight. */
     .lm-legend.fade-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
     .lm-legend.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px); mask-image: linear-gradient(90deg, transparent, #000 36px); }

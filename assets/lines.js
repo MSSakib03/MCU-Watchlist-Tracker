@@ -427,6 +427,10 @@
         legend.setAttribute('role', 'group');
         legend.setAttribute('aria-label', 'Lines on the map. Pick any number to light them up.');
         root.appendChild(legend);
+        // On a phone the lines are one row that scrolls: the Tab key brings the whole button into view.
+        legend.addEventListener('focusin', function (e) {
+            if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
 
         var scroller = el('div', 'lm-scroll');
         scroller.tabIndex = -1;
@@ -1580,14 +1584,15 @@
             e.preventDefault();
             if (n) stepTo(n.key, !!tg);
         });
-        svg.addEventListener('focusin', function (e) {
+        // On the stage: a focus listener on the <svg> makes some browsers stop there with the Tab key.
+        stage.addEventListener('focusin', function (e) {
             var g = e.target.closest('.lm-st[data-k]'), tg = e.target.closest('[data-toggle]');
             // The hover card is for the keyboard here: a tap or a click opens the details card instead.
             if (g) { setRover(g.getAttribute('data-k')); if (g.matches(':focus-visible')) showTip(g.getAttribute('data-k')); }
             else if (tg) setRover(tg.getAttribute('data-toggle'));
         });
         // While the map is drawn again its focused stop is briefly gone; that is not leaving it.
-        svg.addEventListener('focusout', function () { if (!repainting) hideTip(); });
+        stage.addEventListener('focusout', function () { if (!repainting) hideTip(); });
         panel.tabIndex = -1;
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && !e.defaultPrevented) {

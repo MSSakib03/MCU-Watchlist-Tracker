@@ -336,7 +336,7 @@
         ops.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
         var g = node('g', {});
         ops.forEach(function (o) { g.appendChild(o.el); });
-        return { g: g, w: origin.width * sc, h: origin.height * sc };
+        return { g: g, w: origin.width * sc, h: origin.height * sc, mid: window.getComputedStyle(root).justifyContent === 'center' };
     }
 
     /* ── Fonts ─────────────────────────────────────────────── */
@@ -438,7 +438,9 @@
             svg.appendChild(s);
             var y = HEAD;
             drawn.forEach(function (d) {
-                var g = node('g', { transform: 'translate(' + PAD + ' ' + y + ')' });
+                // A centred row, such as the legend, stays in the middle of a picture wider than the window.
+                var x = d.mid ? Math.round((W - d.w) / 2) : PAD;
+                var g = node('g', { transform: 'translate(' + x + ' ' + y + ')' });
                 g.appendChild(d.g);
                 svg.appendChild(g);
                 y += d.h + GAP;

@@ -1263,8 +1263,8 @@
                 plan.need.forEach(function (w, g) { if (w > gaps[g]) { gaps[g] = w; grew = true; } });
                 if (!grew) break;
             }
-            svgEl.setAttribute('width', String(grid.scrollWidth));
-            svgEl.setAttribute('height', String(grid.scrollHeight));
+            svgEl.setAttribute('width', String(grid.offsetWidth));
+            svgEl.setAttribute('height', String(grid.offsetHeight));
             edgeLayer.innerHTML = '';
             var left = [], first = cellAt(boxes);
             for (i = 0; i <= N; i++) left.push(i ? first[i - 1].x + first[i - 1].w : first[0].x - gaps[0]);
@@ -1275,11 +1275,41 @@
             full.classList.toggle('scrolls', scroller.scrollWidth > scroller.clientWidth + 1);
             // On paper the chart keeps this size, so the links still meet their cards.
             grid.style.setProperty('--print-w', grid.offsetWidth + 'px');
-            grid.style.setProperty('--print-h', grid.offsetHeight + 'px');
+            full.style.setProperty('--print-h', grid.offsetHeight + 'px');
             grid.style.setProperty('--print-cols', window.getComputedStyle(grid).gridTemplateColumns);
             drawn = signature(boxes);
-            if (kept) { scroller.scrollLeft = kept.left || 0; kept = null; }
+            drawnSize = size();
+            aim();
         }
+        // The sideways place someone scrolled to, as a column and how far into it, so it is the same
+        // place after the phone is turned. Until then the chart opens where its first titles are.
+        var spot = (kept && kept.spot) || null, rest = -1, drawnSize = '';
+        function size() { return scroller.clientWidth + '|' + grid.offsetWidth; }
+        function columnEdges() {
+            var x = [0];
+            grid.querySelectorAll('.lane-head').forEach(function (h) { x.push(h.offsetLeft); });
+            x.push(grid.offsetWidth);
+            return x;
+        }
+        function aim() {
+            var x = columnEdges(), to = 0;
+            if (spot) to = x[spot[0]] + spot[1] * (x[spot[0] + 1] - x[spot[0]]);
+            else {
+                var first = C.nodes.filter(function (n) { return n.row === C.rows[0].key && nodeEl[n.key || n.id]; }).map(function (n) { return nodeEl[n.key || n.id].parentNode; });
+                if (first.length && !first.some(function (c) { return c.offsetLeft + c.offsetWidth <= scroller.clientWidth; })) to = first[0].offsetLeft - (scroller.clientWidth - first[0].offsetWidth) / 2;
+            }
+            if (Math.abs(scroller.scrollLeft - to) > 1) scroller.scrollLeft = to;
+            rest = scroller.scrollLeft;
+        }
+        scroller.addEventListener('scroll', function () {
+            var at = scroller.scrollLeft;
+            // Not when the chart moved by itself, here or because its size just changed.
+            if (size() !== drawnSize || Math.abs(at - rest) <= 1) return;
+            rest = -1;
+            var x = columnEdges(), i = 0;
+            while (i < x.length - 2 && x[i + 1] <= at) i++;
+            spot = [i, Math.max(0, at - x[i]) / (x[i + 1] - x[i])];
+        }, { passive: true });
         // Any one card of each column: they share their left edge and their width.
         function cellAt(boxes) {
             var out = [];
@@ -1531,14 +1561,14 @@
         }
         var raf;
         function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
-        keepUi = function () { return { left: scroller.scrollLeft }; };
+        keepUi = function () { return { spot: spot }; };
         // A sheet of paper has no sideways scrolling: a very wide chart is drawn narrower for it.
         window.addEventListener('beforeprint', function () {
             if (!C.dense || grid.offsetWidth <= 1360) return;
             scroller.style.cssText = 'width:1366px;margin:0;padding:0 20px';
             draw();
         });
-        window.addEventListener('afterprint', function () { scroller.style.cssText = ''; draw(); });
+        window.addEventListener('afterprint', function () { scroller.style.cssText = ''; draw(); if (scroller.clientWidth) aim(); });
         window.addEventListener('resize', schedule);
         window.addEventListener('load', schedule);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
@@ -1578,7 +1608,7 @@
             prog.hidden = m === 'line';
             if (dlChart) dlChart.hidden = m === 'line';
             app.querySelectorAll('.seg[aria-label="Chart style"] [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
-            if (m === 'full') schedule();
+            if (m === 'full') { schedule(); if (drawnSize && drawnSize === size()) aim(); }
             if (onPaint) onPaint();
         }
         setMode(mode, false);

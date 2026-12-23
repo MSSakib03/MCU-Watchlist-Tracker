@@ -426,14 +426,23 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 @media (forced-colors: active) {
     .cp-bar i, .mv-s-head .dot, .ph-dot { forced-color-adjust: none; }
     .cp-bar { border: 1px solid CanvasText; }
+    /* Forced colours paint even a clear border, and it would pass for a link. */
+    .lane-bg { border-inline-style: none; }
 }
 
 /* On paper a chart shows all its columns; the browser fits the page to the sheet. "contain" keeps
- * the chart in one piece, so a page break doesn't push the cards away from their links. */
+ * the chart in one piece, so a page break doesn't push the cards away from their links, and out of
+ * the flow it starts right below its legend instead of on a page of its own. */
 @media print {
-    .chart-scroll { overflow: visible; width: auto !important; margin: 0 !important; padding: 0 !important; }
+    .chart-scroll { overflow: visible; width: auto !important; margin: 0 !important; padding: 0 !important; position: relative; height: calc(var(--print-h) + 10px); }
+    .chart-scroll:has(> .dense) { height: calc(var(--print-h) * 0.8 + 10px); }
     .chart-grid { width: var(--print-w) !important; min-width: 0 !important; grid-template-columns: var(--print-cols) !important; }
-    .chart-grid { contain: size; height: var(--print-h); }
+    .chart-grid { contain: size; height: var(--print-h); position: absolute; left: 0; top: 0; }
     .chart-grid.dense { zoom: 0.8; }
     .chart-full.scrolls .chart-hint { display: none; }
 }
+
+/* What the Tab key reaches going back up the page stops below the fixed header, and a chart
+ * scrolls far enough sideways to show the title beside the button. */
+:is(main, .guide, .site-footer) :is(a, button, summary) { scroll-margin-top: 72px; }
+.cnode .watch-btn { scroll-margin-inline: 136px 14px; }
