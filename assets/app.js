@@ -178,22 +178,12 @@
     }
     function epCount(bits) { return bits.filter(Boolean).length; }
     // The journal (site.js) dates a title when it is ticked, and clears the date when it isn't.
-    // Unticking keeps what was cleared (the date and times watched) for as long as the page is
+    // It keeps what was cleared (the date and times watched, jrKept) for as long as the page is
     // open, so ticking it again, or an Undo, brings them back instead of stamping today.
     var JR = window.MCU_SITE && MCU_SITE.journal;
-    var jrKept = {};
-    function logWatch(id, on) {
-        if (shared || !window.MCU_SITE || !MCU_SITE.journal) return;
-        if (!on) {
-            var dt = store.get(key(id, 'dt')), times = store.get(key(id, 'n'));
-            if (dt || times) jrKept[id] = { dt: dt, n: times };
-        } else if (jrKept[id]) {
-            if (jrKept[id].dt && !store.get(key(id, 'dt'))) store.set(key(id, 'dt'), jrKept[id].dt);
-            if (jrKept[id].n && !store.get(key(id, 'n'))) store.set(key(id, 'n'), jrKept[id].n);
-            delete jrKept[id];
-        }
-        MCU_SITE.journal.onWatch(id, on);
-    }
+    var jrKept = JR ? JR.kept : {};
+    function forgetKept() { Object.keys(jrKept).forEach(function (id) { delete jrKept[id]; }); }
+    function logWatch(id, on) { if (!shared && JR) JR.onWatch(id, on); }
     // Undo puts a title's marks back exactly as they were, a missing date included.
     var MARKS = ['wt', 'ep', 'sk', 'dt', 'n'];
     function snapshot(id) { return { id: id, kept: jrKept[id], v: MARKS.map(function (ty) { return store.get(key(id, ty)); }) }; }
@@ -683,7 +673,13 @@
     function applySources(next, linked) {
         next = cleanSources(next);
         if (!next.length) { toast('Pick at least one thing to show.'); return; }
-        if (sameSet(next, selected) && !!linked === linkedOnly && !firstRun && !path) { closeShow(); return; }
+        if (sameSet(next, selected) && !!linked === linkedOnly && !firstRun && !path) {
+            // Saved all the same: another tab may have picked something else since.
+            saveSources(next, linked);
+            store.remove('mcu-path');
+            closeShow();
+            return;
+        }
         saveSources(next, linked);
         store.remove('mcu-path');
         try { window.sessionStorage.setItem('mcu-scroll', String(Math.min(window.scrollY, listTop()))); } catch (e) { /* ignore */ }
@@ -943,7 +939,8 @@
     var rowsById = {};
     var sections = [];
     var collapsed = uiGet('collapsed', {});
-    if (typeof collapsed !== 'object' || Array.isArray(collapsed)) collapsed = {};
+    function goodFolds(v) { return typeof v !== 'object' || Array.isArray(v) ? {} : v; }
+    collapsed = goodFolds(collapsed);
     var lastSaga = null;
     var n = 0;
 
@@ -1004,6 +1001,7 @@
             if (sec.classList.contains('peek')) { sec.classList.remove('peek'); g.unpeek = true; tog.setAttribute('aria-expanded', 'false'); return; }
             var isCollapsed = sec.classList.toggle('collapsed');
             tog.setAttribute('aria-expanded', String(!isCollapsed));
+            collapsed = goodFolds(uiGet('collapsed', {}));   // with what another tab folded since
             if (isCollapsed) collapsed[g.key] = true; else if (g.deep) collapsed[g.key] = false; else delete collapsed[g.key];
             uiSet('collapsed', collapsed);
         });
@@ -1254,7 +1252,9 @@
         note.addEventListener('change', badgeCheck);
         panel._paint = function () {
             date.max = JR.today();
-            if (document.activeElement !== note) note.value = JR.note(id);
+            // Every letter typed is saved at once, so what is saved is never behind this box; it is
+            // ahead after a change in another tab. (The saved note has no spaces at its ends.)
+            if (note.value.trim() !== JR.note(id)) note.value = JR.note(id);
             paint();
         };
         paint();
@@ -1913,7 +1913,7 @@
         'reset-wt': function () {
             if (!window.confirm('Clear every “watched” mark, episode tick and watch date? Downloads, ratings and notes are kept. This affects all views.')) return;
             progressKeys().forEach(function (k) { if (/-(wt|ep|dt|n)$/.test(k)) store.remove(k); });
-            jrKept = {};
+            forgetKept();
             refresh(); applySort(); toast('Watched marks cleared');
         },
         'reset-sk': function () {
@@ -1926,7 +1926,7 @@
         'reset-all': function () {
             if (!window.confirm('Reset ALL progress (watched, downloaded, skipped, dates, ratings and notes) in every view? Consider exporting a backup first.')) return;
             progressKeys().forEach(function (k) { store.remove(k); });
-            jrKept = {};
+            forgetKept();
             refresh(); applySort(); toast('All progress reset');
         }
     };
@@ -2001,10 +2001,11 @@
         syncFrame = window.requestAnimationFrame(function () {
             syncFrame = 0;
             refresh();
-            // An open notes panel shows what the other tab saved.
-            items.forEach(function (t) { var p = rowsById[t.id]._jr; if (p && !p.hidden && p._paint) p._paint(); });
+            paintOpenJr();
         });
     });
+    // An open notes panel shows what the other tab saved.
+    function paintOpenJr() { items.forEach(function (t) { var p = rowsById[t.id]._jr; if (p && !p.hidden && p._paint) p._paint(); }); }
     // Back or Forward can bring the page back just as it was left. Marks made meanwhile are read
     // again; a change to what the list shows, or to a setting, needs the page rebuilt.
     function listSetup() { return [SRC_KEY, 'mcu-path', 'mcu-theme', 'mcu-spoilers', 'mcu-ui-notes'].map(function (k) { return store.get(k); }).join('|'); }
@@ -2015,6 +2016,7 @@
         if (listSetup() !== leftWith) { window.location.reload(); return; }
         checkDay();
         refresh();
+        paintOpenJr();
     });
     // A mark made in the site search (site.js).
     window.addEventListener('mcu-watched', function () { refresh(); });

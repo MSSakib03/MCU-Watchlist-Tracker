@@ -450,7 +450,13 @@
         if (!b) return;
         var l = cur();
         if (b.dataset.open) { open(b.dataset.open); return; }
-        if (b.dataset.add) { toggleAdd(b.dataset.add); return; }
+        if (b.dataset.add) {
+            // The button can be behind (typing in the search box holds redrawing back): if another tab
+            // has done what it says already, only show that.
+            var inIt = !!l && l.ids.indexOf(b.dataset.add) !== -1;
+            if (inIt === (b.getAttribute('aria-pressed') === 'true')) toggleAdd(b.dataset.add); else paint('[data-add="' + b.dataset.add + '"]');
+            return;
+        }
         if (b.dataset.kind) { addKind = b.dataset.kind; addMore = false; paint('[data-kind="' + addKind + '"]'); return; }
         if (b.dataset.next) {
             var nx = b.dataset.next;

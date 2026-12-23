@@ -609,7 +609,11 @@
         if (p[0] < 1900 || d.getFullYear() !== p[0] || d.getMonth() !== p[1] - 1 || d.getDate() !== p[2]) return false;
         return v <= ymd(new Date());
     }
+    // Unticking keeps the date and count it clears for as long as the page is open, so ticking the
+    // title again brings them back instead of stamping today.
+    var kept = {};
     var journal = {
+        kept: kept,
         today: function () { return ymd(new Date()); },
         valid: goodDate,
         date: function (id) { var v = get(PREFIX + id + '-dt'); return goodDate(v) ? v : null; },
@@ -622,8 +626,15 @@
         setNote: function (id, v) { v = String(v || '').trim().slice(0, NOTE_MAX); return put(PREFIX + id + '-rv', v || null); },
         // Every place that ticks or unticks a title calls this right after.
         onWatch: function (id, on) {
-            if (on) { if (!journal.date(id)) journal.setDate(id, ymd(new Date())); }
-            else { put(PREFIX + id + '-dt', null); put(PREFIX + id + '-n', null); }
+            var dt = get(PREFIX + id + '-dt'), n = get(PREFIX + id + '-n'), k = kept[id];
+            delete kept[id];
+            if (on) {
+                if (k && k.n && !n) put(PREFIX + id + '-n', k.n);
+                if (!journal.date(id)) journal.setDate(id, k && goodDate(k.dt) ? k.dt : ymd(new Date()));
+            } else {
+                if (dt || n) kept[id] = { dt: dt, n: n };
+                put(PREFIX + id + '-dt', null); put(PREFIX + id + '-n', null);
+            }
             if (window.MCU_BADGES) setTimeout(function () { window.MCU_BADGES.check(toast); }, 0);
         }
     };
@@ -918,7 +929,10 @@
             paintSettings();
             bs[i].focus();
         });
-        document.addEventListener('mcu-theme', function () { if (st.isOpen()) paintSettings(); });
+        // Changed in another tab while this is open.
+        function again() { if (st.isOpen()) paintSettings(); }
+        document.addEventListener('mcu-theme', again);
+        window.addEventListener('storage', again);
         var sw = st.box.querySelector('#st-spoil');
         sw.addEventListener('click', function () {
             setSpoilers(!spoilOn);

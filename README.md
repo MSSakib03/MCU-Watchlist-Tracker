@@ -68,7 +68,7 @@ Both lists share one choice, made under **Showing** in the toolbar. The first ti
 | **Movies only** | The 43 Marvel Studios films, released and announced |
 | **Movies + Series** (default) | The films and the 17 live-action Disney+ seasons |
 | **Complete MCU** | Everything in the MCU: also the Defenders Saga, animation, *What If...?* and the other worlds, specials and One-Shots |
-| **Doomsday prep** | Movies + Series, plus the Fox X-Men films that *Avengers: Doomsday* builds on |
+| **Doomsday & Secret Wars prep** | Movies + Series, plus the Fox X-Men films that *Avengers: Doomsday* builds on |
 | **Every Spider-Man** | The MCU films plus every Spider-Man world |
 | **Everything** | All 168 titles, leaving out the 19 rarer ones |
 

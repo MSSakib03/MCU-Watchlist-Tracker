@@ -203,10 +203,11 @@
     var later = false;
     function repaint() {
         var a = document.activeElement;
-        if (down || a && root.contains(a) && a.tagName === 'SELECT') { later = true; return; }
+        // A picker can't be open while the window is in the background.
+        if (down || a && root.contains(a) && a.tagName === 'SELECT' && !document.hidden && document.hasFocus()) { later = true; return; }
         later = false;
         // The link or button that has focus keeps it.
-        var sel = !a || !root.contains(a) ? null : a.tagName === 'SUMMARY' ? 'summary' : a.tagName === 'BUTTON' ? '.me-all' :
+        var sel = !a || !root.contains(a) ? null : a.tagName === 'SUMMARY' ? 'summary' : a.tagName === 'SELECT' ? 'select[data-rate="' + a.dataset.rate + '"]' : a.tagName === 'BUTTON' ? '.me-all' :
             a.tagName === 'A' ? (a.closest('.me-hist') ? '.me-hist ' : a.closest('.me-top') ? '.me-top ' : '') + 'a[href="' + a.getAttribute('href') + '"]' : null;
         paint();
         var f = sel && root.querySelector(sel);
