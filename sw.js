@@ -1,7 +1,8 @@
 /* Offline copy of the site (registered by assets/site.js, only over http/https).
  *  - The site's own files, pages and scripts alike: network first, checked with the server each
- *    time (a file that hasn't changed isn't sent again), and the saved copy when offline. So a
- *    new version shows as soon as it's online, and a new page never runs with old scripts.
+ *    time (a file that hasn't changed isn't sent again), and the saved copy when offline or when
+ *    the server doesn't answer within a few seconds. So a new version shows as soon as it's
+ *    online, and a new page doesn't run with old scripts.
  *  - Google Fonts: the saved copy at once, refreshed in the background, in a cache of their own.
  *    Nothing else from other sites is kept.
  * Bump VERSION when files are added, renamed or removed; old caches are cleared on activate.
@@ -39,6 +40,11 @@ self.addEventListener('activate', function (e) {
     }).then(function () { return self.clients.claim(); }));
 });
 
+// A connection that is there but answers nothing would leave a page blank for minutes. So after
+// WAIT ms the saved copy is used, and for the next half minute straight away, so a page and its
+// scripts come from the same place. The download goes on in the background for next time.
+var WAIT = 4000, slowUntil = 0;
+
 // Saves a copy without holding the answer up.
 function keep(cacheName, key, res, e) {
     if (res && (res.status === 200 || res.type === 'opaque')) {
@@ -47,21 +53,52 @@ function keep(cacheName, key, res, e) {
     }
     return res;
 }
+// The whole file, not only its first bytes: a download can stop halfway too.
 // GitHub Pages lets a browser reuse a file for ten minutes without asking, and a tab then runs
-// an old script it still holds in memory with a new page. This has it ask here each time.
-function alwaysAsk(res) {
+// an old script it still holds in memory with a new page. "no-cache" has it ask here each time.
+function whole(res) {
     if (res.status !== 200) return res;
-    var h = new Headers(res.headers);
-    h.set('Cache-Control', 'no-cache');
-    return new Response(res.body, { status: 200, statusText: res.statusText, headers: h });
+    return res.arrayBuffer().then(function (body) {
+        var h = new Headers(res.headers);
+        h.set('Cache-Control', 'no-cache');
+        return new Response(body, { status: 200, statusText: res.statusText, headers: h });
+    });
+}
+// Passes p on, or fails after ms.
+function within(p, ms) {
+    return new Promise(function (resolve, reject) {
+        setTimeout(function () { reject(new Error('slow')); }, ms);
+        p.then(resolve, reject);
+    });
 }
 // The saved copy now, a fresh one for next time.
 function savedThenFresh(cacheName, req, e) {
     return caches.open(cacheName).then(function (c) {
         return c.match(req).then(function (hit) {
             var fresh = fetch(req).then(function (res) { return keep(cacheName, req, res, e); });
-            if (hit) { e.waitUntil(fresh.catch(function () { /* offline */ })); return hit; }
-            return fresh;
+            e.waitUntil(fresh.catch(function () { /* offline */ }));
+            // The site reads fine in the system's fonts, so a page doesn't wait long for these.
+            return hit || within(fresh, WAIT);
+        });
+    });
+}
+// Fresh from the server, or the saved copy when offline, when the server is failing or slow.
+function freshOrSaved(req, key, e) {
+    // "no-cache" asks the server whether the browser's own copy is still current.
+    var fresh = fetch(req, { cache: 'no-cache' }).then(whole).then(function (res) { return keep(VERSION, key, res, e); });
+    e.waitUntil(fresh.catch(function () { /* offline */ }));
+    function saved() { return caches.match(key); }
+    var quick = Date.now() < slowUntil ? Promise.reject(new Error('slow')) : within(fresh, WAIT);
+    return quick.then(function (res) {
+        return res.status < 500 ? res : saved().then(function (hit) { return hit || res; });
+    }, function (err) {
+        var slow = err && err.message === 'slow';
+        return saved().then(function (hit) {
+            if (hit) { if (slow && Date.now() >= slowUntil) slowUntil = Date.now() + 30000; return hit; }
+            // Nothing saved: wait for the server after all, and the start page if that fails.
+            return fresh.catch(function () {
+                return (req.mode === 'navigate' ? caches.match('index.html') : Promise.resolve(null)).then(function (home) { return home || Response.error(); });
+            });
         });
     });
 }
@@ -72,13 +109,7 @@ self.addEventListener('fetch', function (e) {
     var url = new URL(req.url);
     if (url.origin === self.location.origin) {
         // Kept under its address without ?show=… or #…, so any choice opens offline.
-        var key = url.origin + url.pathname;
-        // "no-cache" asks the server whether the browser's own copy is still current.
-        e.respondWith(fetch(req, { cache: 'no-cache' }).then(function (res) { return alwaysAsk(keep(VERSION, key, res, e)); }).catch(function () {
-            return caches.match(key).then(function (hit) {
-                return hit || (req.mode === 'navigate' ? caches.match('index.html') : null);
-            }).then(function (res) { return res ? alwaysAsk(res) : Response.error(); });
-        }));
+        e.respondWith(freshOrSaved(req, url.origin + url.pathname, e));
         return;
     }
     if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {

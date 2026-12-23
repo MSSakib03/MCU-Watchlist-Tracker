@@ -88,9 +88,9 @@
 
         // The numbers at the top.
         var html = '<section class="me-stats" aria-label="Your numbers">' +
-            '<div><b>' + mine.length + '</b><span>titles watched</span></div>' +
-            '<div><b>' + tot.hours + '</b><span>hours of watching</span></div>' +
-            '<div><b>' + rated.length + '</b><span>titles rated</span></div>' +
+            '<div><b>' + mine.length + '</b><span>' + (mine.length === 1 ? 'title' : 'titles') + ' watched</span></div>' +
+            '<div><b>' + tot.hours + '</b><span>' + (tot.hours === 1 ? 'hour' : 'hours') + ' of watching</span></div>' +
+            '<div><b>' + rated.length + '</b><span>' + (rated.length === 1 ? 'title' : 'titles') + ' rated</span></div>' +
             '<div><b>' + got.length + '<small> / ' + badges.length + '</small></b><span>badges</span></div>' +
         '</section>';
 

@@ -179,7 +179,10 @@
     function linksOf(d) { return Array.prototype.slice.call(d.querySelectorAll('.drop-link')); }
     function setDrop(d, open) {
         d.classList.toggle('open', open);
-        d.querySelector('.nav-drop-btn').setAttribute('aria-expanded', String(open));
+        // In the phone menu every list is open and its button is only a heading, out of the Tab order.
+        var b = d.querySelector('.nav-drop-btn'), heading = !!small && small.matches;
+        b.setAttribute('aria-expanded', String(open || heading));
+        if (heading) b.setAttribute('tabindex', '-1'); else b.removeAttribute('tabindex');
     }
     function closeDrops(except) {
         drops.forEach(function (d) { if (d !== except) setDrop(d, false); });
@@ -220,6 +223,7 @@
     var toggle = document.getElementById('menu-toggle');
     var navEl = document.getElementById('site-nav');
     var small = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
+    closeDrops(null);
     function menuOpen() { return header.classList.contains('nav-open'); }
     // On a phone the menu covers the page: focus moves into it, Tab stays in it (with the close
     // button), Escape closes it, and focus goes back to the menu button.
@@ -249,7 +253,7 @@
     });
     // Leaving phone size closes the phone menu.
     if (small) {
-        var wide = function () { if (!small.matches && menuOpen()) setMenu(false, false); };
+        var wide = function () { closeDrops(null); if (!small.matches && menuOpen()) setMenu(false, false); };
         if (small.addEventListener) small.addEventListener('change', wide); else if (small.addListener) small.addListener(wide);
     }
     // Back to a page the browser kept as it was: the menu a link was picked from is closed, and

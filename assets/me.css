@@ -147,7 +147,7 @@ html[data-theme="light"] .or-steps li::before { color: var(--gold-deep); }
     background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 4px 8px;
 }
 .or-title input:hover { border-color: var(--border); }
-.or-title input:focus { outline: none; border-color: rgba(var(--gold-rgb),0.6); background: var(--surface); }
+.or-title input:focus { outline: 2px solid transparent; /* shows in high-contrast modes */ border-color: rgba(var(--gold-rgb),0.6); background: var(--surface); }
 .or-title { position: relative; }
 .or-title input { padding-right: 34px; border-color: var(--border); border-style: dashed; }
 .or-title svg { position: absolute; right: 10px; top: 50%; width: 16px; height: 16px; margin-top: -8px; pointer-events: none; stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

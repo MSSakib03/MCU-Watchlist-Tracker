@@ -164,7 +164,7 @@
         return { n: ts.length, out: out.length, w: w.length, left: left, next: next };
     }
     function sumText(s) {
-        return s.n + ' title' + (s.n === 1 ? '' : 's') + ' · ' + s.w + ' of ' + s.out + ' watched' + (s.left ? ' · about ' + Math.round(s.left / 60) + 'h left' : '');
+        return s.n + ' title' + (s.n === 1 ? '' : 's') + ' · ' + s.w + ' of ' + s.out + ' watched' + (s.left ? ' · about ' + (s.left < 60 ? s.left + ' min' : Math.round(s.left / 60) + 'h') + ' left' : '');
     }
     function bar(s) {
         var pct = s.out ? Math.round(s.w / s.out * 100) : 0;
@@ -447,7 +447,15 @@
         if (b.dataset.open) { open(b.dataset.open); return; }
         if (b.dataset.add) { toggleAdd(b.dataset.add); return; }
         if (b.dataset.kind) { addKind = b.dataset.kind; addMore = false; paint('[data-kind="' + addKind + '"]'); return; }
-        if (b.dataset.next) { if (setWatched(b.dataset.next, true)) toast('Marked ' + BY[b.dataset.next].title + ' as watched'); paint(); return; }
+        if (b.dataset.next) {
+            var nx = b.dataset.next;
+            if (setWatched(nx, true)) toast('Marked ' + BY[nx].title + ' as watched');
+            paint();
+            // On to the next one's button; after the last, that title's own watched mark.
+            var nb = root.querySelector('[data-next]') || root.querySelector('.or-item[data-id="' + nx + '"] .or-wt');
+            if (nb) nb.focus({ preventScroll: true });
+            return;
+        }
         if (b.dataset.path) {
             var p = PATHS.filter(function (x) { return x.key === b.dataset.path; })[0];
             var nl = addList(p.label, p.ids.slice());
@@ -482,7 +490,11 @@
                 if (nm) { nm.focus(); nm.select(); }
                 break;
             case 'home': setCur(null); undo = null; paint('.or-card, [data-or="new"]'); break;
-            case 'more': addMore = true; paintAdd(); break;
+            case 'more':
+                addMore = true; paintAdd();
+                var first = root.querySelectorAll('.or-add-btn')[40];
+                if (first) first.focus({ preventScroll: true });
+                break;
             case 'jump':
                 var q = root.querySelector('#or-q');
                 if (q) { q.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); q.focus({ preventScroll: true }); }
@@ -493,6 +505,8 @@
                 var adds = addList_().filter(function (t) { return !have[t.id]; });
                 adds.forEach(function (t) { l.ids.push(t.id); });
                 save(); paint();
+                var kb = root.querySelector('[data-kind="' + addKind + '"]');
+                if (kb) kb.focus({ preventScroll: true });
                 toast('Added ' + adds.length + ' title' + (adds.length === 1 ? '' : 's'));
                 break;
             case 'undo':
@@ -527,7 +541,7 @@
             case 'undo-delete': if (gone) undoDelete(gone.list, gone.at); break;
             case 'share':
                 var link = shareLink(l);
-                copy(link).then(function () { toast('Share link copied. It opens “' + l.name + '” with its ' + l.ids.length + ' titles.'); },
+                copy(link).then(function () { toast('Share link copied. It opens “' + l.name + '” with its ' + (l.ids.length === 1 ? 'one title' : l.ids.length + ' titles') + '.'); },
                     function () { window.prompt('Copy the share link:', link); });
                 break;
             case 'keep':
@@ -545,7 +559,10 @@
         }
     });
     function undoDelete(list, at) {
-        if (!data.lists.some(function (x) { return x.id === list.id; })) data.lists.splice(Math.min(at, data.lists.length), 0, list);
+        if (!data.lists.some(function (x) { return x.id === list.id; })) {
+            list.name = freeName(list.name);   // its name may have gone to a new order since
+            data.lists.splice(Math.min(at, data.lists.length), 0, list);
+        }
         save();
         shared = null;
         open(list.id);
