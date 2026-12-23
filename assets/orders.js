@@ -303,6 +303,12 @@
     function say(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
 
     /* ── Changing an order ── */
+    // Moves a row up or down by title, not by number: another tab may have changed the order while
+    // this page still shows it as it was.
+    function nudge(li, by, focusSel) {
+        var l = cur(), at = l ? l.ids.indexOf(li.dataset.id) : -1;
+        if (at !== -1) move(at, at + by, focusSel);
+    }
     function move(from, to, focusSel) {
         var l = cur();
         if (!l || to < 0 || to >= l.ids.length || from === to) return;
@@ -418,8 +424,7 @@
         var g = e.target.closest && e.target.closest('.or-grip');
         if (g && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
             e.preventDefault();
-            var li = g.closest('.or-item'), i = Array.prototype.indexOf.call(li.parentNode.children, li);
-            move(i, i + (e.key === 'ArrowUp' ? -1 : 1), '.or-grip');
+            nudge(g.closest('.or-item'), e.key === 'ArrowUp' ? -1 : 1, '.or-grip');
             return;
         }
         if (e.target.id === 'or-name' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
@@ -464,8 +469,7 @@
             return;
         }
         if (b.dataset.mv) {
-            var li = b.closest('.or-item'), i = Array.prototype.indexOf.call(li.parentNode.children, li);
-            move(i, i + Number(b.dataset.mv), '[data-mv="' + b.dataset.mv + '"]');
+            nudge(b.closest('.or-item'), Number(b.dataset.mv), '[data-mv="' + b.dataset.mv + '"]');
             return;
         }
         if (b.classList.contains('or-wt')) {
@@ -476,6 +480,7 @@
         }
         if (b.classList.contains('or-rm')) {
             var rid = b.closest('.or-item').dataset.id, at = l.ids.indexOf(rid);
+            if (at === -1) { paint('.or-back'); return; }   // already taken out in another tab
             l.ids.splice(at, 1);
             undo = { id: rid, at: at, list: l.id };
             save();

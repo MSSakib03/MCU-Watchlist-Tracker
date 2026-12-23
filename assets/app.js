@@ -290,10 +290,11 @@
     }
 
     // Marks from the very first version (MCU_FIRST_KEYS in data.js), brought over only when this
-    // browser has none saved the later way, so they never bring back a mark taken off since.
+    // browser has none saved the later way, so they never bring back a mark taken off since. A mark
+    // with a watch date doesn't count: it was just made on a map or in the search, before this ran.
     function firstMarks() {
         var FIRST = window.MCU_FIRST_KEYS || {}, keys = store.keys();
-        if (keys.some(function (k) { return k && k.indexOf(PREFIX) === 0; })) return;
+        if (keys.some(function (k) { return k && k.indexOf(PREFIX) === 0 && /-(wt|dl)$/.test(k) && !store.get(k.replace(/-(wt|dl)$/, '-dt')); })) return;
         Object.keys(FIRST).forEach(function (pre) {
             var ids = FIRST[pre], map = ids;
             if (ids.rows) { map = {}; ids.rows.split(' ').forEach(function (v, i) { map[ids.row + (i + 1)] = v; }); }

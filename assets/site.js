@@ -665,7 +665,8 @@
         allKeys().forEach(function (k) {
             if (k.indexOf('mcu-') !== 0 || k.indexOf(PREFIX) === 0 || SKIP_SETTINGS[k]) return;
             var v = get(k);
-            if (v != null) out[k] = v;
+            // Only what a restore takes back: keys left by the first version of the site stay out.
+            if (v != null && goodSetting(k, v) != null) out[k] = v;
         });
         return out;
     }
