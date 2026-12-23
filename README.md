@@ -1,7 +1,7 @@
 <div align="center">
 
 # 🎬 MCU Watchlist Tracker
-**The Ultimate, Auto-Saving Marvel Cinematic Universe Database & Tracker**
+**Every Marvel movie and series in order: a free MCU watch order checklist, with timelines, flowcharts and a multiverse map**
 
 [![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)]()
 [![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)]()
@@ -10,7 +10,7 @@
 
 *Track your journey through the Multiverse. No frameworks, no build step, no account: 100% local storage, works offline once visited.*
 
-### 🚀 [CLICK HERE FOR LIVE DEMO](https://mssakib03.github.io/MCU-Watchlist-Tracker/)
+### 🚀 [Open the tracker](https://mssakib03.github.io/MCU-Watchlist-Tracker/) · [How to watch the Marvel movies in order](https://mssakib03.github.io/MCU-Watchlist-Tracker/watch-order.html)
 
 </div>
 
@@ -57,7 +57,7 @@ Your progress is saved in your browser's local storage and **shared across every
 | **My Orders** | Making your own marathon | Watch orders of your own: add titles, drag them into place, share an order as a link | [🧩 Open My Orders](https://mssakib03.github.io/MCU-Watchlist-Tracker/my-orders.html) |
 | **Classic Marvel Timeline** | Catching every comeback | The Marvel films before the MCU (Blade, Daredevil, Fantastic Four, Hulk, Punisher, Ghost Rider) as lines that run into the MCU's later comebacks | [🎞️ Open Classic Marvel Timeline](https://mssakib03.github.io/MCU-Watchlist-Tracker/classic-marvel-timeline.html) |
 
-The universe pages and Connections are under **Universes** in the site menu, and every map (the Multiverse Map and Multiverse Timeline, the MCU Timeline and Flowchart, and under *Other worlds* the X-Men Timeline, the Spider-Man Flowchart, the Marvel TV Timeline and the Classic Marvel Timeline) under **Maps**. My Profile and My Orders are under **Mine**. Each universe page also links to its own chart. The old *Movies Only* and *Completionist* links still work: they open the Watchlist with that choice already made.
+The Watch Order Guide, the universe pages and Connections are under **Universes** in the site menu, and every map (the Multiverse Map and Multiverse Timeline, the MCU Timeline and Flowchart, and under *Other worlds* the X-Men Timeline, the Spider-Man Flowchart, the Marvel TV Timeline and the Classic Marvel Timeline) under **Maps**. My Profile and My Orders are under **Mine**. Each universe page also links to its own chart. The old *Movies Only* and *Completionist* links still work: they open the Watchlist with that choice already made.
 
 ### What the Watchlist and Story Order show
 
@@ -154,7 +154,7 @@ Add any of them to the Watchlist or Story Order under **Showing**. On the Watchl
 * **🔄 Live sync between tabs:** Marks, ratings, watch orders, spoiler-free mode and the theme changed in one open tab show up in the others right away. A tab never moves you to another watch order, and waits while you're typing or dragging.
 * **🗺️ MCU flowchart:** Eight columns (street level, new heroes, Spider-Man, Captain America, Avengers, magic, cosmic, Thor & Loki), one row per release year with the phases marked, through the films announced for 2028. Lines show which story continues where, and the team-up films in the middle are where the columns meet. It scrolls sideways on phones.
 * **📱 Responsive & accessible:** Works on phones, with screen-reader labels and reduced-motion support. The header menus open with ↓ and move with the arrow keys, Escape closes them and goes back to their button; the phone menu and the dialogs keep Tab inside them and leave the page behind them out of reach until they close; the search results move with ↑ ↓ (→ reaches a title's watched mark).
-* **📶 Offline & installable:** Once the site has been opened over the web, a small service worker (`sw.js`) keeps its pages and files, so it opens without a connection; pages are fetched fresh whenever you're online. It can be installed as an app (`manifest.webmanifest`). Opened straight from a file, the site works the same, just without the offline copy.
+* **📶 Offline & installable:** Once the site has been opened over the web, a small service worker (`sw.js`) keeps its pages and files, so it opens without a connection; whenever you're online, pages and their scripts are checked for a newer version together, so an update shows on the next page you open. It can be installed as an app (`manifest.webmanifest`). Opened straight from a file, the site works the same, just without the offline copy.
 * **🖼️ Link previews:** Every page has Open Graph and Twitter card tags with a share image (`og-image.png`).
 
 ---
@@ -181,8 +181,11 @@ x-men-timeline.html   X-Men timeline chart
 spider-man-flowchart.html  Spider-Man flowchart
 profile.html          My Profile: top 10, badges, watch history
 my-orders.html        My Orders: your own watch orders
+watch-order.html      Watch Order Guide (written by tools/build-seo.js, don't edit by hand)
+sitemap.xml, llms.txt page lists for search engines and AI tools (written by tools/build-seo.js)
+tools/build-seo.js    writes the guide, the page lists and every page's title, description and plain list
 manifest.webmanifest  app name, icons and colours for installing the site
-sw.js                 service worker: the offline copy (bump VERSION when files change)
+sw.js                 service worker: the offline copy (bump VERSION when files are added, renamed or removed)
 og-image.png          the 1200×630 picture link previews show
 assets/data.js        ← every MCU title lives here (one source of truth)
 assets/data-extended.js  related universes: X-Men, Spider-Man, Classic Marvel, Marvel TV
@@ -209,9 +212,10 @@ assets/tracker.css    tracker page styles
 assets/extras.css     Connections page, chart and multiverse map styles
 assets/lines.css      line map styles
 assets/me.css         My Profile and My Orders styles
+assets/guide.css      Watch Order Guide styles
 ```
 
-**Adding or updating a title** means editing `assets/data.js` (or `assets/data-extended.js` for the related universes); every tracker view updates automatically. Each title has:
+**Adding or updating a title** means editing `assets/data.js` (or `assets/data-extended.js` for the related universes); every tracker view updates automatically. Then run `node tools/build-seo.js`, so the guide, the sitemap and the lists that search engines read match. The site works without it. Each title has:
 
 | Field | Meaning |
 | :--- | :--- |
@@ -255,7 +259,7 @@ No build step and no packages to install. The only thing loaded from elsewhere i
 
 To try the offline copy, serve the folder over http instead (for example `python3 -m http.server`), since service workers don't run on `file://` pages.
 
-The share image is linked with its full address on GitHub Pages (`https://mssakib03.github.io/MCU-Watchlist-Tracker/og-image.png`), because link previews need an absolute URL. If you host a copy elsewhere, change `og:image`, `twitter:image` and `og:url` in each page's `<head>`.
+The share image is linked with its full address on GitHub Pages (`https://mssakib03.github.io/MCU-Watchlist-Tracker/og-image.png`), because link previews need an absolute URL. If you host a copy elsewhere, change `BASE` in `tools/build-seo.js` and run it, and change `og:image` and `twitter:image` in each page's `<head>`.
 
 ---
 

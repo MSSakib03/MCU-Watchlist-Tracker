@@ -297,7 +297,7 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
     .nav-drop-btn.has-current { background: none; border-color: transparent; color: var(--muted); }
     .nav-drop-btn svg { display: none; }
     .drop-sec { padding-left: 12px; }
-    .drop-panel { display: grid; position: static; transform: none; width: auto; box-shadow: none; border: 0; padding: 0; background: none; }
+    .drop-panel, .drop-panel.wide { display: grid; position: static; transform: none; width: auto; box-shadow: none; border: 0; padding: 0; background: none; }
 }
 
 /* ── Footer ───────────────────────────────────────────────── */
@@ -306,7 +306,7 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
     font-size: 12px; padding: 40px 20px 50px; line-height: 1.8;
 }
 .site-footer a { color: var(--text-2); }
-.site-footer .disclaimer { max-width: 620px; margin: 6px auto 0; font-size: 11px; opacity: 0.8; }
+.site-footer .disclaimer { max-width: 620px; margin: 6px auto 0; font-size: 11px; }
 
 /* ── Download a map or chart (export.js) ───────────────── */
 .dl-wrap { position: relative; display: inline-flex; }
@@ -370,6 +370,7 @@ html.sx-lock { overflow: hidden; }
     background: none; border: 0; color: var(--text); font: inherit;
 }
 .sx-item.on { background: rgba(var(--ink),0.065); }
+.sx-item.on .sx-tx small { color: var(--text-2); }
 .sx-item:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .sx-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--u); flex-shrink: 0; }
 .sx-ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; color: var(--u); background: color-mix(in srgb, var(--u) 13%, transparent); margin: 0 -3px; }
@@ -431,7 +432,7 @@ html.sx-lock { overflow: hidden; }
 .st-btn.danger { color: var(--danger); }
 .st-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
 .st-btn.quiet { background: none; border-color: transparent; color: var(--muted); }
-.st-confirm { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-2); }
+.st-confirm { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-2); overflow-wrap: anywhere; }
 .st-confirm[hidden] { display: none; }
 .st-confirm > p:first-child { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--text); }
 .st-confirm b { color: var(--heading); }
@@ -484,7 +485,7 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
     .head-tools .theme-btn { width: 34px; height: 34px; }
 }
 @media (max-width: 360px) {
-    .site-header-inner { padding: 0 8px; }
+    .site-header-inner { padding: 0 8px; gap: 8px; }
     .brand-text b { font-size: 17px; }
     .head-tools { gap: 3px; }
     .head-tools .theme-btn { width: 31px; height: 31px; }

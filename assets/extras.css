@@ -241,7 +241,7 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 .mv-moon { cursor: pointer; }
 .mv-moon-disc { fill: var(--surface); stroke: var(--text-2); stroke-width: 1.4; }
 .mv-moon:hover .mv-moon-disc, .mv-moon:focus-visible .mv-moon-disc { stroke: var(--gold); fill: var(--gold-dim); }
-.mv-moon:focus-visible { outline: none; }
+.mv-moon:focus { outline: none; }
 .mv-moon-hit { fill: transparent; }
 /* On a phone the map is too small to tap a moon; the same places are listed beside the MCU. */
 @media (max-width: 700px) { .mv-moon { pointer-events: none; } }
@@ -264,7 +264,7 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 }
 
 .mv-world { --c: var(--gold); cursor: pointer; transition: opacity .3s; }
-.mv-world:focus-visible { outline: none; }
+.mv-world:focus { outline: none; }
 .mv-world .halo { fill: var(--c); opacity: 0; transition: opacity .3s; }
 .mv-world .disc { fill: var(--card); stroke: var(--c); stroke-width: 2; transition: fill .25s; }
 .mv-world.apart .disc { stroke-dasharray: 4 4; }

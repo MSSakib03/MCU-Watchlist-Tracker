@@ -177,16 +177,20 @@
         });
     }
     root.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('me-rest')) allRated = e.target.open; }, true);
+    var lastKey = null;
+    root.addEventListener('keydown', function (e) { lastKey = e.key; });
+    root.addEventListener('pointerdown', function () { lastKey = null; });
     root.addEventListener('change', function (e) {
         var id = e.target.dataset && e.target.dataset.rate;
         if (!id || !J) return;
         var was = J.rating(id), v = e.target.value ? Number(e.target.value) : 0;
         if (v === was) return;
         var inRateBox = !!e.target.closest('.me-rate');
-        J.setRating(id, v);
-        var t = TITLES.filter(function (x) { return x.id === id; })[0], name = t ? t.title : 'it';
-        if (window.MCU_SITE) MCU_SITE.toast(v ? (was ? 'Changed your rating for ' + name + ' to ' + v + ' out of 10' : 'Rated ' + name + ' ' + v + ' out of 10') : 'Took the rating off ' + name);
+        var kept = J.setRating(id, v), t = TITLES.filter(function (x) { return x.id === id; })[0], name = t ? t.title : 'it';
+        if (window.MCU_SITE) MCU_SITE.toast(!kept ? 'That rating wasn’t saved: this browser is blocking storage for the site, or it is full.' : v ? (was ? 'Changed your rating for ' + name + ' to ' + v + ' out of 10' : 'Rated ' + name + ' ' + v + ' out of 10') : 'Took the rating off ' + name);
         if (window.MCU_BADGES && window.MCU_SITE) MCU_BADGES.check(MCU_SITE.toast);
+        // The arrow keys change a closed picker one step at a time: stay on it until you leave it.
+        if (kept && lastKey && lastKey !== 'Enter' && lastKey !== ' ') { later = true; return; }
         paint();
         // Keep your place: the next title to rate, or the same title's picker wherever it went.
         var next = inRateBox ? root.querySelector('.me-rate select') : root.querySelector('select[data-rate="' + id + '"]');
@@ -199,12 +203,22 @@
     var later = false;
     function repaint() {
         var a = document.activeElement;
-        if (a && root.contains(a) && a.tagName === 'SELECT') { later = true; return; }
+        if (down || a && root.contains(a) && a.tagName === 'SELECT') { later = true; return; }
         later = false;
-        var id = a && root.contains(a) && a.dataset ? a.dataset.rate : null;
+        // The link or button that has focus keeps it.
+        var sel = !a || !root.contains(a) ? null : a.tagName === 'SUMMARY' ? 'summary' : a.tagName === 'BUTTON' ? '.me-all' :
+            a.tagName === 'A' ? (a.closest('.me-hist') ? '.me-hist ' : a.closest('.me-top') ? '.me-top ' : '') + 'a[href="' + a.getAttribute('href') + '"]' : null;
         paint();
-        if (id) { var f = root.querySelector('select[data-rate="' + id + '"]'); if (f) f.focus(); }
+        var f = sel && root.querySelector(sel);
+        if (f) f.focus({ preventScroll: true });
     }
+    // Between a press and its release nothing is redrawn either, or the click would be lost.
+    var down = false;
+    window.addEventListener('pointerdown', function () { down = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { down = false; if (later) setTimeout(repaint, 0); }, true); });
     root.addEventListener('focusout', function () { if (later) setTimeout(repaint, 0); });
+    // Marks made in the site search on this page, or while this page waited behind the Back button.
+    window.addEventListener('mcu-watched', repaint);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) repaint(); });
     window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf(PREFIX) === 0) repaint(); });
 })();

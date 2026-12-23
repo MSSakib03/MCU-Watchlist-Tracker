@@ -1,0 +1,29 @@
+# MCU Watchlist
+
+> Free, open web app for watching the Marvel Cinematic Universe in order. It lists 93 MCU titles and 94 from related Marvel universes (X-Men, Spider-Man, classic Marvel films, Marvel TV), and saves progress in the browser. No account, no ads, works offline.
+
+## Start here
+- [Watch order guide](https://mssakib03.github.io/MCU-Watchlist-Tracker/watch-order.html): all MCU films in release and chronological order, essentials, running times and common questions, as plain HTML
+
+## Checklists
+- [Marvel Movies in Order: MCU Watch Order Checklist](https://mssakib03.github.io/MCU-Watchlist-Tracker/): Free MCU watch order checklist: every Marvel movie and series in release order, phase by phase. Tick off what you've watched. No sign-up, works offline.
+- [MCU in Chronological Order: Movies & Series Tracker](https://mssakib03.github.io/MCU-Watchlist-Tracker/chronological.html): The whole MCU in story order, from ancient Wakanda to Avengers: Secret Wars, movies and series together. Tick off titles as you watch.
+- [X-Men Movies in Order: Watch List & Tracker](https://mssakib03.github.io/MCU-Watchlist-Tracker/x-men.html): Fox's X-Men films, Legion, The Gifted and the X-Men cartoons in order, with the ones that tie into the MCU marked. Free checklist.
+- [Spider-Man Movies in Order: All Universes Tracker](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man.html): Tobey Maguire, Andrew Garfield, Venom, Spider-Noir, the Spider-Verse and the cartoons in order, with the ones that tie into the MCU marked.
+- [Marvel Movies Before the MCU: Watch List](https://mssakib03.github.io/MCU-Watchlist-Tracker/classic-marvel.html): Blade, Fantastic Four, Daredevil, Elektra, Hulk, Punisher and Ghost Rider in order, and which of them return in Deadpool & Wolverine.
+- [Marvel TV Shows in Order: Agents of S.H.I.E.L.D. & More](https://mssakib03.github.io/MCU-Watchlist-Tracker/marvel-tv.html): Agents of S.H.I.E.L.D., Agent Carter, Inhumans, Runaways, Cloak & Dagger and Helstrom in order, in a free checklist.
+- [Make Your Own Marvel Watch Order & Share It](https://mssakib03.github.io/MCU-Watchlist-Tracker/my-orders.html): Make your own MCU watch order: pick titles, drag them into place, and share the order as a link. Free, no sign-up.
+
+## Maps and connections
+- [Which X-Men & Spider-Man Movies Connect to the MCU?](https://mssakib03.github.io/MCU-Watchlist-Tracker/connections.html): Which X-Men, Spider-Man and Marvel TV titles connect to the MCU, which ones you need first, and which are safe to skip.
+- [Marvel Multiverse Map: Every Universe on Screen](https://mssakib03.github.io/MCU-Watchlist-Tracker/multiverse.html): Every Marvel screen universe on one map, where each one meets the MCU, and how much of each you have watched.
+- [Marvel Multiverse Timeline: Every Universe as One Map](https://mssakib03.github.io/MCU-Watchlist-Tracker/multiverse-timeline.html): Every Marvel screen universe as one transit map: the MCU in the middle, the other worlds beside it, with branches, crossovers and time jumps.
+- [MCU Timeline Explained: The Story in One Line](https://mssakib03.github.io/MCU-Watchlist-Tracker/mcu-timeline.html): The MCU in story order as one line, with the branches, the time jumps and the parallel worlds.
+- [MCU Flowchart: How the Marvel Movies Connect](https://mssakib03.github.io/MCU-Watchlist-Tracker/flowchart.html): Every live-action MCU movie and series by release year, in eight columns of heroes, with lines that show where each story leads.
+- [X-Men Timeline Explained: Both Film Timelines](https://mssakib03.github.io/MCU-Watchlist-Tracker/x-men-timeline.html): The Fox X-Men films on one chart: the original timeline, the changed one after Days of Future Past, and where they cross into the MCU.
+- [Spider-Man Flowchart: Every Film Universe](https://mssakib03.github.io/MCU-Watchlist-Tracker/spider-man-flowchart.html): Every Spider-Man film universe side by side, by release year, and how they meet in No Way Home.
+- [Marvel TV Timeline: Netflix, ABC & Hulu Shows](https://mssakib03.github.io/MCU-Watchlist-Tracker/marvel-tv-timeline.html): The Netflix heroes and the ABC, Hulu and Freeform shows in release order, and every place they meet the MCU.
+- [Classic Marvel Timeline: Films Before the MCU](https://mssakib03.github.io/MCU-Watchlist-Tracker/classic-marvel-timeline.html): Blade, Daredevil, the Fantastic Four, Hulk, the Punisher and Ghost Rider before the MCU, and where each came back or started again.
+
+## Source
+- [GitHub repository](https://github.com/MSSakib03/MCU-Watchlist-Tracker): plain HTML, CSS and JavaScript; the title data is in assets/data.js and assets/data-extended.js

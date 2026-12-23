@@ -251,7 +251,7 @@ window.MCU_CHARTS = {
             ['xm_fc', 'dofp73', 'story'], ['dofp73', 'xm_apoc', 'story'], ['xm_apoc', 'xm_dp', 'story'],
             ['xm_dp1', 'xm_dp2', 'story'],
             ['xm_dp2', 'm23_dw', 'cross'], ['xm_logan', 'm23_dw', 'cross'],
-            ['xm_x3', 'o_marvels', 'cameo'], ['xm_x3', 'm26_dd', 'cross'],
+            ['xm_x3', 'o_marvels', 'cross'], ['xm_x3', 'm26_dd', 'cross'],
             ['o_marvels', 'm23_dw', 'story'], ['m23_dw', 'm26_dd', 'story']
         ],
         notes: [
@@ -308,7 +308,7 @@ window.MCU_CHARTS = {
             ['sp_venom1', 'sp_venom2', 'story'], ['sp_venom2', 'sp_venom3', 'story'],
             ['sp_verse1', 'sp_verse2', 'story'], ['sp_verse2', 'sp_verse3', 'story'],
             ['sp_raimi3', 'm19_nwh', 'cross'], ['sp_tasm2', 'm19_nwh', 'cross'], ['sp_venom2', 'm19_nwh', 'cross'],
-            ['m19_nwh', 'sp_venom3', 'cross'], ['m10', 'sp_morbius', 'cameo'], ['m10', 'sp_verse2', 'cameo']
+            ['m19_nwh', 'sp_venom3', 'cross'], ['m19_nwh', 'sp_morbius', 'cross'], ['m10', 'sp_verse2', 'cameo']
         ],
         notes: [
             'No Way Home is where the three live-action Spider-Man worlds meet, so Tobey Maguire’s and Andrew Garfield’s films are the ones worth watching first.',
@@ -374,9 +374,13 @@ window.MCU_MULTIVERSE = {
           about: 'The animated Spider-Verse films with Miles Morales and Gwen Stacy.',
           meets: [['sp_verse2', 'A live-action Prowler turns up: Donald Glover, Aaron Davis in Homecoming.']] },
         { key: 'cartoons', multi: true, name: 'Animated series', short: 'Cartoons', earth: 'Many Earths', color: 'var(--hue-amber)', page: 'spider-man.html',
-          src: ['xmen:animated', 'spider:toons'], kind: 'apart',
+          src: ['xmen:animated', 'spider:toons'], kind: 'nod',
           about: 'X-Men: The Animated Series, X-Men ’97 and the Spider-Man cartoons from 1967 on. Each is its own world.',
-          meets: [] },
+          meets: [
+              ['m19_nwh', 'The three Spider-Men copy the pointing scene from the 1967 cartoon.'],
+              ['m20_doc2', 'Professor X has the yellow hover-chair and theme tune of X-Men: The Animated Series.'],
+              ['s_msmarvel', 'The same X-Men theme plays in the finale.']
+          ] },
         { key: 'foxtv', multi: true, name: 'Legion & The Gifted', short: 'Legion', earth: 'Their own Earths', mini: 'Own Earths', color: 'color-mix(in srgb, var(--hue-violet) 50%, var(--hue-slate))', page: 'x-men.html',
           src: ['xmen:foxtv'], kind: 'apart',
           about: 'Fox’s two X-Men series. Each is set in a world of its own, apart from the films.',

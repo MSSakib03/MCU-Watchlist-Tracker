@@ -62,7 +62,7 @@
         countBadge('t25', '25 titles', 'Watch 25 titles', 25, 'var(--hue-blue)'),
         countBadge('t50', '50 titles', 'Watch 50 titles', 50, 'var(--hue-indigo)'),
         countBadge('t100', '100 titles', 'Watch 100 titles', 100, 'var(--hue-violet)'),
-        countBadge('t200', '200 titles', 'Watch 200 titles', 200, 'var(--hue-magenta)'),
+        countBadge('t150', '150 titles', 'Watch 150 titles', 150, 'var(--hue-magenta)'),
         hourBadge('h24', 'A day of Marvel', 'Watch 24 hours in all', 24, 'var(--hue-amber)'),
         hourBadge('h100', '100 hours', 'Watch 100 hours in all', 100, 'var(--hue-orange)'),
         hourBadge('h250', '250 hours', 'Watch 250 hours in all', 250, 'var(--hue-red)'),

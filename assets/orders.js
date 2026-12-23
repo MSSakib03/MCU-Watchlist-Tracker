@@ -38,13 +38,16 @@
         return (p[1] ? new Date(p[0], p[1], 0) : new Date(p[0], 11, 31)) < today();
     }
     function setWatched(id, on) {
-        put(PREFIX + id + '-wt', on ? 'true' : null);
+        if (!put(PREFIX + id + '-wt', on ? 'true' : null)) { toast('That mark wasn’t saved: this browser is blocking storage for the site, or it is full.'); return false; }
         put(PREFIX + id + '-ep', null);
         if (on) put(PREFIX + id + '-sk', null);
         if (window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(id, on);
+        return true;
     }
     function minutes(t) { var v = (window.MCU_RUNTIME || {})[t.id]; return v == null ? 0 : parseInt(String(v).replace('~', ''), 10) || 0; }
-    function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    function norm(s) { return (' ' + s).toLowerCase().replace(/&| and (?=.)/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    // A name cut to n characters, never through the middle of an emoji (half of one can't go in a link).
+    function clip(s, n) { return Array.from(String(s).slice(0, n)).filter(function (c) { return !/^[\uD800-\uDFFF]$/.test(c); }).join(''); }
     function sortTime(t) { var p = String(t.date).split('-').map(Number); return (p[2] ? new Date(p[0], p[1] - 1, p[2]) : p[1] ? new Date(p[0], p[1], 0) : new Date(p[0], 11, 31)).getTime(); }
     var I = {
         grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
@@ -86,7 +89,7 @@
             while (seenIds[id]) id = newId();
             seenIds[id] = 1;
             var seen = Object.create(null);
-            return { id: id, name: l.name.slice(0, 60), ids: l.ids.filter(function (x) { if (!has(x) || seen[x]) return false; seen[x] = 1; return true; }) };
+            return { id: id, name: clip(l.name, 60), ids: l.ids.filter(function (x) { if (!has(x) || seen[x]) return false; seen[x] = 1; return true; }) };
         });
         return { v: 1, lists: lists };
     }
@@ -98,9 +101,9 @@
     function cur() { return data.lists.filter(function (l) { return l.id === curId; })[0] || null; }
     function newId() { return 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
     function freeName(name, except) {
-        var base = name.trim() || 'My watch order', n = base, i = 2;
+        var base = clip(name.trim(), 60).trim() || 'My watch order', n = base, i = 2;
         var names = data.lists.filter(function (l) { return l !== except; }).map(function (l) { return l.name.toLowerCase(); });
-        while (names.indexOf(n.toLowerCase()) !== -1) n = base + ' ' + (i++);
+        while (names.indexOf(n.toLowerCase()) !== -1) { var end = ' ' + (i++); n = clip(base, 60 - end.length) + end; }
         return n;
     }
     function addList(name, ids) {
@@ -119,7 +122,7 @@
         // The titles follow the last dot; everything before it is the name.
         var m = /^#order=(.*)\.([a-z0-9_~]*)$/i.exec(window.location.hash);
         var name = '';
-        if (m) { try { name = decodeURIComponent(m[1]).slice(0, 60); } catch (e) { name = m[1].slice(0, 60); } }
+        if (m) { try { name = clip(decodeURIComponent(m[1]).trim(), 60); } catch (e) { name = clip(m[1], 60); } }
         var seen = Object.create(null);
         var ids = m ? m[2].split('~').filter(function (id) { if (!has(id) || seen[id]) return false; seen[id] = 1; return true; }) : [];
         shared = { name: name || 'Shared order', ids: ids, broken: !ids.length };
@@ -190,8 +193,8 @@
     /* ── The add panel: every title, narrowed by kind and by search ── */
     var addKind = 'films', addQ = '', addMore = false;
     function addList_() {
-        var l = cur(), n = norm(addQ), kind = KINDS.filter(function (k) { return k.key === addKind; })[0] || KINDS[0];
-        return TITLES.filter(function (t) { return kind.test(t) && (!n || norm(t.title).indexOf(n) !== -1); })
+        var n = norm(addQ), kind = KINDS.filter(function (k) { return k.key === addKind; })[0] || KINDS[0];
+        return TITLES.filter(function (t) { return kind.test(t) && (!addQ.trim() || n && norm(t.title).indexOf(n) !== -1); })
             .sort(function (a, b) { return sortTime(a) - sortTime(b); });
     }
     function addRows() {
@@ -214,8 +217,16 @@
     }
 
     /* ── Drawing ── */
-    var undo = null, gone = null;
+    var undo = null, gone = null, pickKey = '';
+    // Redraws the page. The list to add from keeps its place while it shows the same titles.
     function paint(focusSel) {
+        var pick = root.querySelector('.or-pick-list'), at = pick ? pick.scrollTop : 0, was = pickKey;
+        pickKey = [curId, addKind, addQ].join('|');
+        draw(focusSel);
+        pick = root.querySelector('.or-pick-list');
+        if (pick && at && was === pickKey) pick.scrollTop = at;
+    }
+    function draw(focusSel) {
         var html = '';
         if (shared && shared.broken) {
             root.innerHTML = '<section class="share-bar or-shared" role="alert"><div class="sb-txt"><b>This share link doesn’t work</b><span>It has no titles this site knows. It may have been cut short when it was copied; ask for the link again.</span></div>' +
@@ -255,6 +266,8 @@
             if (focusSel) { var f0 = root.querySelector(focusSel); if (f0) f0.focus(); }
             return;
         }
+        // A title that was taken out and added again has nothing left to undo.
+        if (undo && undo.id && l.ids.indexOf(undo.id) !== -1) undo = null;
         var s = stats(l.ids);
         html += '<button type="button" class="or-back" data-or="home">' + svg(I.back) + 'All orders</button>' +
             '<div class="or-title"><label class="sr-only" for="or-name">Order name (type to rename)</label><input id="or-name" type="text" maxlength="60" value="' + esc(l.name) + '" autocomplete="off" title="Type to rename">' + svg(I.pen) + '</div>' +
@@ -281,7 +294,7 @@
         root.innerHTML = html;
         if (focusSel) { var f = root.querySelector(focusSel); if (f) f.focus(); }
     }
-    function open(id) { setCur(id); undo = null; gone = null; paint('#or-name'); window.scrollTo(0, 0); }
+    function open(id) { setCur(id); undo = null; gone = null; paint('.or-back'); window.scrollTo(0, 0); }
     // Said to screen readers: where a moved title went.
     var live = document.createElement('p');
     live.className = 'sr-only';
@@ -308,11 +321,26 @@
         if (!l || !has(id)) return;
         var at = l.ids.indexOf(id);
         if (at === -1) { l.ids.push(id); toast('Added ' + BY[id].title + ' as number ' + l.ids.length); }
-        else { l.ids.splice(at, 1); toast('Took out ' + BY[id].title); }
+        else {
+            l.ids.splice(at, 1);
+            toast('Took out ' + BY[id].title, { action: 'Undo', run: function () { putBack(l.id, id, at); } });
+        }
         save();
-        var y = window.scrollY;
-        paint('[data-add="' + id + '"]');
-        window.scrollTo(0, y);
+        // The order above grows or shrinks by a row; the button just pressed stays where it was.
+        var sel = '[data-add="' + id + '"]', b = root.querySelector(sel), y = b ? b.getBoundingClientRect().top : 0;
+        paint();
+        b = root.querySelector(sel);
+        if (!b) return;
+        window.scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' });
+        b.focus({ preventScroll: true });
+    }
+    // Puts a title that was taken out back where it was.
+    function putBack(listId, id, at) {
+        var l = data.lists.filter(function (x) { return x.id === listId; })[0];
+        if (!l || l.ids.indexOf(id) !== -1) return;
+        l.ids.splice(at, 0, id);
+        save();
+        paint();
     }
 
     /* ── Dragging by the handle ── */
@@ -348,7 +376,7 @@
     }
     root.addEventListener('pointerdown', function (e) {
         var g = e.target.closest('.or-grip');
-        if (!g || e.button > 0) return;
+        if (!g || e.button > 0 || drag) return;
         var li = g.closest('.or-item'), list = li.parentNode;
         e.preventDefault();
         var items = Array.prototype.slice.call(list.children);
@@ -370,7 +398,16 @@
         if (d.raf) cancelAnimationFrame(d.raf);
         document.body.classList.remove('or-dragging');
         if (e && e.type === 'pointercancel') { paint(); runLater(); return; }
-        if (d.to !== d.from) move(d.from, d.to, '.or-grip'); else paint();
+        // By title, not by number: another tab may have changed the order during the drag.
+        var l = cur(), id = d.li.dataset.id;
+        var next = Array.prototype.filter.call(d.list.children, function (x) { return x !== d.li; })[d.to];
+        var from = l ? l.ids.indexOf(id) : -1, to = d.to;
+        if (from !== -1 && d.to !== d.from) {
+            var rest = l.ids.filter(function (x) { return x !== id; });
+            to = next ? rest.indexOf(next.dataset.id) : rest.length;
+            if (to === -1) to = Math.min(d.to, rest.length);
+        }
+        if (from !== -1 && d.to !== d.from && to !== from) move(from, to, '.or-grip'); else paint();
         runLater();
     }
     window.addEventListener('scroll', function () { if (drag) dragAt(); }, { passive: true });
@@ -410,7 +447,7 @@
         if (b.dataset.open) { open(b.dataset.open); return; }
         if (b.dataset.add) { toggleAdd(b.dataset.add); return; }
         if (b.dataset.kind) { addKind = b.dataset.kind; addMore = false; paint('[data-kind="' + addKind + '"]'); return; }
-        if (b.dataset.next) { setWatched(b.dataset.next, true); toast('Marked ' + BY[b.dataset.next].title + ' as watched'); paint(); return; }
+        if (b.dataset.next) { if (setWatched(b.dataset.next, true)) toast('Marked ' + BY[b.dataset.next].title + ' as watched'); paint(); return; }
         if (b.dataset.path) {
             var p = PATHS.filter(function (x) { return x.key === b.dataset.path; })[0];
             var nl = addList(p.label, p.ids.slice());
@@ -442,7 +479,7 @@
                 var made = addList('My watch order', []);
                 open(made.id);
                 var nm = root.querySelector('#or-name');
-                if (nm) nm.select();
+                if (nm) { nm.focus(); nm.select(); }
                 break;
             case 'home': setCur(null); undo = null; paint('.or-card, [data-or="new"]'); break;
             case 'more': addMore = true; paintAdd(); break;
@@ -461,7 +498,8 @@
             case 'undo':
                 var back = undo && undo.id;
                 if (undo && l && undo.list === l.id) {
-                    if (undo.ids) l.ids = undo.ids.filter(has);
+                    // Undoing a sort keeps what was added or taken out since.
+                    if (undo.ids) l.ids = undo.ids.filter(function (x) { return l.ids.indexOf(x) !== -1; }).concat(l.ids.filter(function (x) { return undo.ids.indexOf(x) === -1; }));
                     else if (l.ids.indexOf(undo.id) === -1) l.ids.splice(undo.at, 0, undo.id);
                     save();
                 }
@@ -484,9 +522,9 @@
                 gone = { list: l, at: at2 };
                 save();
                 paint('[data-or="undo-delete"]');
-                toast('Deleted “' + l.name + '”. Your marks stay as they are.', { action: 'Undo', run: undoDelete });
+                toast('Deleted “' + l.name + '”. Your marks stay as they are.', { action: 'Undo', run: function () { undoDelete(l, at2); } });
                 break;
-            case 'undo-delete': undoDelete(); break;
+            case 'undo-delete': if (gone) undoDelete(gone.list, gone.at); break;
             case 'share':
                 var link = shareLink(l);
                 copy(link).then(function () { toast('Share link copied. It opens “' + l.name + '” with its ' + l.ids.length + ' titles.'); },
@@ -506,24 +544,25 @@
                 break;
         }
     });
-    function undoDelete() {
-        if (!gone) return;
-        var g = gone;
-        gone = null;
-        if (!data.lists.some(function (x) { return x.id === g.list.id; })) data.lists.splice(Math.min(g.at, data.lists.length), 0, g.list);
+    function undoDelete(list, at) {
+        if (!data.lists.some(function (x) { return x.id === list.id; })) data.lists.splice(Math.min(at, data.lists.length), 0, list);
         save();
         shared = null;
-        open(g.list.id);
-        toast('“' + g.list.name + '” is back');
+        open(list.id);
+        toast('“' + list.name + '” is back');
     }
-    window.addEventListener('hashchange', function () { if (/^#order=/.test(window.location.hash)) window.location.reload(); });
+    // A share link opened here, or Back out of one.
+    window.addEventListener('hashchange', function () { if (shared || /^#order=/.test(window.location.hash)) window.location.reload(); });
     /* Changes from another tab: orders and marks show up here, but never while you are typing
        in this page or dragging a row (that would lose your text or your drag); they wait until
        you're done. Focus stays on the same control. */
-    var pending = false;
+    var pending = false, down = false;
+    // Nor between a press and its release: redrawing then would lose the click.
+    window.addEventListener('pointerdown', function () { down = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { down = false; setTimeout(runLater, 0); }, true); });
     function busy() {
         var a = document.activeElement;
-        return !!drag || (a && root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+        return !!drag || down || (a && root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
     }
     function focusKey(a) {
         if (!a || !root.contains(a)) return null;
@@ -542,12 +581,26 @@
         window.scrollTo(0, y);
     }
     root.addEventListener('focusout', function () { setTimeout(runLater, 0); });
+    function refresh() { pending = true; runLater(); }
+    function reread() {
+        var had = cur();
+        data = load();
+        if (!had || cur() || shared) return;
+        // The order open here was deleted in the other tab: back to all orders.
+        if (drag) { if (drag.raf) cancelAnimationFrame(drag.raf); drag = null; document.body.classList.remove('or-dragging'); }
+        undo = null;
+        setCur(null);
+        paint('.or-card, [data-or="new"]');
+        toast('“' + had.name + '” was deleted in another tab');
+    }
     window.addEventListener('storage', function (e) {
-        if (e.key === KEY) data = load();
-        else if (e.key && e.key.indexOf(PREFIX) !== 0) return;
-        else if (!e.key) data = load();
-        pending = true;
-        runLater();
+        if (e.key && e.key !== KEY && e.key.indexOf(PREFIX) !== 0) return;
+        if (!e.key || e.key === KEY) reread();
+        refresh();
     });
+    // Marks made in the site search on this page, and changes made while this page waited behind
+    // the Back button.
+    window.addEventListener('mcu-watched', refresh);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { reread(); refresh(); } });
     paint();
 })();

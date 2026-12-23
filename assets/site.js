@@ -124,8 +124,15 @@
         showSpoiler(s);
     }, true);
     window.addEventListener('mcu-watched', queuePaint);
+    // Back to a page the browser kept as it was: marks and settings may have changed since.
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        var hide = get(SPOIL_KEY) === 'hide';
+        if (hide !== spoilOn) { spoilOn = hide; markRoot(); fire(); }
+        try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { from: 'back' } })); } catch (err) { /* old browser */ }
+    });
     window.addEventListener('storage', function (e) {
-        if (e.key === SPOIL_KEY) { spoilOn = e.newValue === 'hide'; markRoot(); fire(); }
+        if (!e.key || e.key === SPOIL_KEY) { spoilOn = get(SPOIL_KEY) === 'hide'; markRoot(); fire(); }
         if (!e.key || e.key === SPOIL_KEY || e.key.indexOf(PREFIX) === 0) queuePaint();
     });
     function fire() { try { document.dispatchEvent(new CustomEvent('mcu-spoilers', { detail: spoilOn })); } catch (e) { /* old browser */ } }
@@ -305,10 +312,12 @@
     }
 
     /* ── Search ──────────────────────────────────────────────── */
-    function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    // "&" and "and" are the same word; bare() leaves it out, so "deadpool wolverine" is the film's name too.
+    function bare(s) { return s.replace(/ and (?=.)/g, ' '); }
+    function norm(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     // "Spider-Man: No Way Home" also answers to "nwh"; "Guardians of the Galaxy" to "gotg".
     function initials(s) {
-        return norm(s).split(' ').map(function (w) { return /^\d+$/.test(w) ? w : w.charAt(0); }).join('');
+        return norm(String(s).replace(/&/g, ' ')).split(' ').map(function (w) { return /^\d+$/.test(w) ? w : w.charAt(0); }).join('');
     }
     var INDEX = null;
     function index() {
@@ -320,7 +329,7 @@
             var keys = [initials(title)].concat(parts.length > 1 ? [initials(parts.slice(1).join(' '))] : []);
             return {
                 t: t,
-                title: norm(title),
+                title: bare(norm(title)),
                 hay: norm([title, t.label, t.short, (D.TYPES[t.type] || {}).label, U.label, String(t.date).slice(0, 4)].filter(Boolean).join(' ')) + ' ' + keys.join(' '),
                 more: norm([t.note, t.why, t.setIn].filter(Boolean).join(' '))
             };
@@ -345,7 +354,7 @@
             var only = Object.keys(us);
             return {
                 key: k, c: c, short: c.label.replace(/ \(.*\)$/, ''),
-                names: [c.label].concat(c.names || []).map(norm),
+                names: [c.label].concat(c.names || []).map(function (n) { return bare(norm(n)); }),
                 lead: c.lead, small: c.small || [],
                 // A character whose main parts are all in one other universe opens that universe's page.
                 page: only.length === 1 && only[0] !== 'mcu' ? ((D.U[only[0]] || {}).page || 'index.html').split('?')[0] : null
@@ -380,13 +389,14 @@
         return out.slice(0, 4);
     }
     function find(q) {
-        var words = norm(q).split(' ').filter(Boolean);
-        if (!words.length) return { pages: pages(), titles: [], chars: [] };
+        var words = bare(norm(q)).split(' ').filter(Boolean);
+        // Nothing typed lists the pages; text with no letters or digits it can search finds nothing.
+        if (!words.length) return { pages: String(q).trim() ? [] : pages(), titles: [], chars: [] };
         var pg = pages().filter(function (p) {
             var h = norm(p.label + ' ' + p.sub);
             return words.every(function (w) { return h.indexOf(w) !== -1; });
         });
-        var whole = norm(q), res = [];
+        var whole = bare(norm(q)), res = [];
         index().forEach(function (e) {
             var inMain = words.every(function (w) { return e.hay.indexOf(w) !== -1; });
             var inMore = false;
@@ -416,7 +426,7 @@
                 if (!e) return;
                 var small = m.ch.lead.indexOf(id) === -1;
                 // "Thor" needs no "with Thor"; "The Avengers" does.
-                var via = e.title.indexOf(norm(m.ch.short)) !== -1 ? '' : m.ch.short + (small ? ', a small part' : '');
+                var via = e.title.indexOf(bare(norm(m.ch.short))) !== -1 ? '' : m.ch.short + (small ? ', a small part' : '');
                 var score = 5 + (small ? 1 : 0) + (uni(e.t) !== 'mcu' ? 0.5 : 0) + m.score / 10;
                 var had = seen[id];
                 if (had) { if (had.score > score) { had.score = score; had.note = false; } if (!had.via) had.via = via; return; }
@@ -445,8 +455,10 @@
         sxList = sx.box.querySelector('#sx-list');
         sx.box.querySelector('.sx-x').addEventListener('click', function () { sx.close(); });
         var timer;
-        sxInput.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(renderResults, 60); });
+        sxInput.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { timer = 0; renderResults(); }, 60); });
         sxInput.addEventListener('keydown', function (e) {
+            // Enter or an arrow right after typing acts on what was typed, not on the results before it.
+            if (timer && (e.key === 'Enter' || e.key.indexOf('Arrow') === 0)) { clearTimeout(timer); timer = 0; renderResults(); }
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
                 if (!sxItems.length) return;
@@ -477,6 +489,7 @@
         });
         // Results move with marks made elsewhere on the page.
         window.addEventListener('mcu-watched', function () { if (sx.isOpen()) paintChecks(); });
+        window.addEventListener('storage', function (e) { if (sx.isOpen() && (!e.key || e.key.indexOf(PREFIX) === 0)) paintChecks(); });
     }
     function wtOf(it) { var row = it && it.parentNode, c = row && row.querySelector('.sx-wtc'); return c ? c.querySelector('.sx-wt') : null; }
     function setActive(i, noScroll, col) {
@@ -624,7 +637,7 @@
     }
     // The journal's values, checked the same way when saved and when read from a backup.
     function goodJournal(type, v) {
-        if (typeof v !== 'string') v = v == null ? '' : String(v);
+        if (typeof v !== 'string') v = typeof v === 'number' ? String(v) : '';
         if (type === 'dt') return goodDate(v) ? v : null;
         if (type === 'n') return int(v, 2, 99) ? String(int(v, 2, 99)) : null;
         if (type === 'rt') return int(v, 1, 10) ? String(int(v, 1, 10)) : null;
@@ -683,6 +696,8 @@
        name and titles this site lists, each title once; ids are unique; at most 200 lists of 1000
        titles. The open order is not part of it (each tab keeps its own). */
     var ORDER_ID = /^[A-Za-z0-9_-]{1,40}$/;
+    // Cut to n characters, never through the middle of an emoji.
+    function clip(s, n) { return Array.from(String(s).slice(0, n)).filter(function (c) { return !/^[\uD800-\uDFFF]$/.test(c); }).join(''); }
     function orderId() { return 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
     function cleanOrders(v) {
         var d;
@@ -699,7 +714,7 @@
             var id = typeof l.id === 'string' && ORDER_ID.test(l.id) && !ids[l.id] ? l.id : orderId();
             while (ids[id]) id = orderId();
             ids[id] = 1;
-            out.push({ id: id, name: l.name.trim().slice(0, 60) || 'My watch order', ids: list });
+            out.push({ id: id, name: clip(l.name.trim(), 60) || 'My watch order', ids: list });
         });
         return { v: 1, lists: out };
     }
@@ -786,13 +801,13 @@
     // and a name of its own. An order you already have (same name, same titles) is left out.
     function mergeOrders(theirs) {
         var mine = cleanOrders(get('mcu-orders') || 'null') || { v: 1, lists: [] };
-        var add = [], ids = {}, names = {};
+        var add = [], ids = Object.create(null), names = Object.create(null);
         mine.lists.forEach(function (l) { ids[l.id] = 1; names[l.name.toLowerCase()] = l; });
         (theirs ? theirs.lists : []).forEach(function (l) {
             var same = names[l.name.toLowerCase()];
             if (same && same.ids.join('~') === l.ids.join('~')) return;
             var name = l.name, i = 2;
-            while (names[name.toLowerCase()]) name = l.name.slice(0, 54) + ' (' + (i++) + ')';
+            while (names[name.toLowerCase()]) name = clip(l.name, 54) + ' (' + (i++) + ')';
             var id = l.id;
             while (ids[id]) id = orderId();
             var copy = { id: id, name: name, ids: l.ids.slice() };
@@ -800,6 +815,14 @@
             add.push(copy);
         });
         return { mine: mine, add: add };
+    }
+    // The backup's marks "Add to mine" would write: the ones you don't have. A title watched on
+    // either side is simply watched, so no skipped mark or part-ticked episodes are added to it.
+    function newMarks(b, before) {
+        return Object.keys(b.marks).filter(function (k) {
+            var m = /^(.+)-(sk|ep)$/.exec(k);
+            return !before[k] && !(m && (before[m[1] + '-wt'] || b.marks[m[1] + '-wt']));
+        });
     }
     // Every write goes through here; if one fails (storage full), everything goes back to how it was.
     function applyBackup(b, replace) {
@@ -813,10 +836,12 @@
         try {
             // Replacing writes the backup first and only then takes away the marks it doesn't have,
             // so a failed write never leaves you with less than you started with.
-            Object.keys(b.marks).forEach(function (k) {
-                if (!ok || (!replace && before[k])) return;
+            (replace ? Object.keys(b.marks) : newMarks(b, before)).forEach(function (k) {
+                if (!ok) return;
                 ok = put(PREFIX + k, b.marks[k] === true ? 'true' : b.marks[k]);
                 added++;
+                // Newly watched: your own skipped mark or episode ticks for it are done with.
+                if (ok && !replace && /-wt$/.test(k)) { put(PREFIX + k.replace(/-wt$/, '-sk'), null); put(PREFIX + k.replace(/-wt$/, '-ep'), null); }
             });
             if (ok && replace) {
                 Object.keys(b.settings).forEach(function (k) { if (ok) ok = put(k, b.settings[k]); });
@@ -944,7 +969,7 @@
         var box = st.box.querySelector('#st-confirm'), c = counts(b.marks), day = fmtDay(b.date), ns = Object.keys(b.settings).length;
         var orders = cleanOrders(b.settings['mcu-orders'] || 'null'), nOrders = orders ? orders.lists.length : 0;
         var newOrders = nOrders ? mergeOrders(orders).add.length : 0;
-        var before = myMarks(), fresh = Object.keys(b.marks).filter(function (k) { return !before[k]; }).length;
+        var before = myMarks(), fresh = newMarks(b, before).length;
         var gone = Object.keys(before).filter(function (k) { return !Object.prototype.hasOwnProperty.call(b.marks, k); }).length;
         var out = [];
         if (b.unknown) out.push(plural(b.unknown, 'mark') + ' for titles this site no longer lists');

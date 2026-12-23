@@ -7,7 +7,9 @@
     // The theme is "light", "dark", or (nothing saved) whatever the device is set to.
     var THEME_COLOR = { light: '#f3f2ef', dark: '#0a0b10' };
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+    var unsaved = null;   // the choice made here when the browser won't save it
     function savedMode() {
+        if (unsaved) return unsaved;
         var t = null;
         try { t = window.localStorage.getItem(THEME_KEY); } catch (e) { /* storage blocked */ }
         return t === 'light' || t === 'dark' ? t : 'system';
@@ -53,7 +55,8 @@
             try {
                 if (mode === 'light' || mode === 'dark') window.localStorage.setItem(THEME_KEY, mode);
                 else window.localStorage.removeItem(THEME_KEY);
-            } catch (e) { /* storage blocked: still switch for this page */ }
+                unsaved = null;
+            } catch (e) { unsaved = mode; /* storage blocked: still switch for this page */ }
             showTheme(mode === 'light' || mode === 'dark' ? mode : deviceTheme(), true);
         }
     };
@@ -93,6 +96,9 @@
     // Lists to watch from sit under Universes; every picture of the timelines sits under Maps.
     var groups = [
         { key: 'universes', label: 'Universes', icon: 'orbit', items: [
+            { sec: 'New to the MCU' },
+            { key: 'guide', href: 'watch-order.html', label: 'Watch Order Guide', sub: 'Where to start and what to watch next', color: 'var(--gold)' },
+            { sec: 'Other universes' },
             { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: 'var(--u-xmen)' },
             { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Tobey, Andrew, Tom, Miles, Venom & cartoons', color: 'var(--u-spider)' },
             { key: 'legacy', href: 'classic-marvel.html', label: 'Classic Marvel', sub: 'Fantastic Four, Blade, Daredevil & more', color: 'var(--u-legacy)', multi: true },
@@ -246,6 +252,13 @@
         var wide = function () { if (!small.matches && menuOpen()) setMenu(false, false); };
         if (small.addEventListener) small.addEventListener('change', wide); else if (small.addListener) small.addListener(wide);
     }
+    // Back to a page the browser kept as it was: the menu a link was picked from is closed, and
+    // the theme may have changed since.
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        closeDrops(null); setMenu(false, false);
+        if (root.getAttribute('data-theme') !== savedTheme()) showTheme(savedTheme(), false);
+    });
     document.addEventListener('click', function (e) {
         if (!header.contains(e.target)) { closeDrops(null); setMenu(false, false); }
     });

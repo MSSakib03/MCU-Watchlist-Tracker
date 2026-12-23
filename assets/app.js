@@ -194,6 +194,14 @@
         }
         MCU_SITE.journal.onWatch(id, on);
     }
+    // Undo puts a title's marks back exactly as they were, a missing date included.
+    var MARKS = ['wt', 'ep', 'sk', 'dt', 'n'];
+    function snapshot(id) { return { id: id, kept: jrKept[id], v: MARKS.map(function (ty) { return store.get(key(id, ty)); }) }; }
+    function putBack(s) {
+        MARKS.forEach(function (ty, i) { if (s.v[i] == null) store.remove(key(s.id, ty)); else store.set(key(s.id, ty), s.v[i]); });
+        if (s.kept) jrKept[s.id] = s.kept; else delete jrKept[s.id];
+    }
+    function undoTo(snaps) { return function () { snaps.forEach(putBack); refresh(); badgeCheck(); toast('Undone'); }; }
     function saveEp(t, bits) {
         if (shared) { toast('These are someone else’s marks. Go back to yours to make changes.'); return; }
         var was = isOn(t.id, 'wt'), done = epCount(bits);
@@ -413,10 +421,11 @@
         // A link like index.html?show=movies opens a preset (the old Movies Only and
         // Completionist pages send people here this way).
         var m = /[?&]show=([a-z]+)/.exec(window.location.search);
-        if (m && PRESET_BY[m[1]]) {
+        if (m && Object.prototype.hasOwnProperty.call(PRESET_BY, m[1])) {
             selected = cleanSources(PRESET_BY[m[1]].src);
             linkedOnly = !!PRESET_BY[m[1]].linked;
             saveSources(selected, linkedOnly);
+            store.remove('mcu-path');   // the link asks for these titles, not the path shown before
             firstRun = false;
             try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { /* ignore */ }
         }
@@ -427,7 +436,7 @@
     PATHS.forEach(function (p) { PATH_BY[p.key] = p; });
     if (view.picker) {
         var pk = store.get('mcu-path'), pm = /[?&]path=([a-z0-9-]+)/.exec(window.location.search);
-        if (pm && PATH_BY[pm[1]]) {
+        if (pm && Object.prototype.hasOwnProperty.call(PATH_BY, pm[1])) {
             pk = pm[1];
             store.set('mcu-path', pk);
             try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { /* ignore */ }
@@ -771,8 +780,8 @@
         var p = path ? null : presetOf(src, draftLinked);
         showPanel.querySelectorAll('[data-preset]').forEach(function (b) { b.setAttribute('aria-pressed', String(!!p && p.key === b.dataset.preset)); });
         var n = countFor(src, draftLinked), apply = showPanel.querySelector('[data-sp="apply"]');
-        apply.textContent = src.length ? 'Show ' + n + ' titles' : 'Pick something to show';
-        apply.disabled = !src.length;
+        apply.textContent = !src.length ? 'Pick something to show' : n ? 'Show ' + n + ' title' + (n === 1 ? '' : 's') : 'None of these link to the MCU';
+        apply.disabled = !n;
     }
     var showBtn = null;
     // A panel that drops below the toolbar can run past the bottom of the window when the page
@@ -806,6 +815,7 @@
         if (!a || a === document.body || box.contains(a)) btn.focus({ preventScroll: true });
     }
     function openShow() {
+        closeChars(); closeMenu();
         draft = selected.slice();
         draftLinked = linkedOnly;
         paintShow();
@@ -876,7 +886,7 @@
                 if (!b) return;
                 if (b.dataset.sb === 'add') {
                     var n = 0;
-                    sIds.forEach(function (t) { if (store.get(key(t.id, 'wt')) !== 'true') { storeOn(t.id, 'wt', true); if (window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(t.id, true); n++; } });
+                    sIds.forEach(function (t) { if (store.get(key(t.id, 'wt')) !== 'true') { storeOn(t.id, 'wt', true); store.remove(key(t.id, 'ep')); store.remove(key(t.id, 'sk')); if (window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(t.id, true); n++; } });
                     try { window.sessionStorage.setItem('mcu-toast', n ? 'Added ' + n + ' watched mark' + (n === 1 ? '' : 's') + ' to yours' : 'You had already watched all of these.'); } catch (err) { /* ignore */ }
                 }
                 leaveShared();
@@ -904,7 +914,7 @@
         showPanel = buildShowPanel();
         showBtn.parentNode.appendChild(showPanel);
         document.getElementById('show-name').textContent = path ? (path.short || path.label) : showName(selected, linkedOnly);
-        showBtn.title = items.length + ' titles · click to change what is shown';
+        showBtn.title = items.length + ' title' + (items.length === 1 ? '' : 's') + ' · click to change what is shown';
         showBtn.addEventListener('click', function (e) { e.stopPropagation(); if (showPanel.hidden) openShow(); else closeShow(); });
         document.addEventListener('click', function (e) { if (!showPanel.hidden && !showPanel.contains(e.target) && !showBtn.contains(e.target)) closeShow(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !showPanel.hidden) { closeShow(); showBtn.focus(); } });
@@ -972,7 +982,8 @@
         list.appendChild(sec);
 
         tog.addEventListener('click', function () {
-            sec.classList.remove('peek');
+            // Opened only by a search or the Characters filter: a click folds it, for this search.
+            if (sec.classList.contains('peek')) { sec.classList.remove('peek'); g.unpeek = true; tog.setAttribute('aria-expanded', 'false'); return; }
             var isCollapsed = sec.classList.toggle('collapsed');
             tog.setAttribute('aria-expanded', String(!isCollapsed));
             if (isCollapsed) collapsed[g.key] = true; else if (g.deep) collapsed[g.key] = false; else delete collapsed[g.key];
@@ -1133,22 +1144,13 @@
                 // Watching a skipped title takes it off the skipped list, and a whole-title
                 // mark replaces any episode ticks.
                 if (a[0] === 'wt') {
-                    var ep = store.get(key(t.id, 'ep')), sk = isOn(t.id, 'sk');
+                    var before = snapshot(t.id), ep = store.get(key(t.id, 'ep'));
                     setWatched(t.id, on);
                     refresh();
                     // Unwatching drops the watch date and count (kept for an Undo or a re-tick).
-                    if (!on && !shared) toast('Unmarked “' + t.title + '”', 'Undo', function () {
-                        setWatched(t.id, true);
-                        if (sk) storeOn(t.id, 'sk', true);
-                        refresh();
-                        toast('Undone');
-                    });
-                    else if (on && !shared && ep) toast('Marked “' + t.title + '” as watched', 'Undo', function () {
-                        setWatched(t.id, false);
-                        store.set(key(t.id, 'ep'), ep);
-                        refresh();
-                        toast('Undone');
-                    });
+                    if (!on && !shared) toast('Unmarked “' + t.title + '”', 'Undo', undoTo([before]));
+                    // Its row goes out of sight with "Hide watched" on, so that offers the way back too.
+                    else if (on && !shared && (ep || filters.hide)) toast('Marked “' + t.title + '” as watched', 'Undo', undoTo([before]));
                     return;
                 }
                 setOn(t.id, a[0], on);
@@ -1173,7 +1175,8 @@
     function paintJr(t, row) {
         var jb = row._jb;
         if (!jb) return;
-        var on = isOn(t.id, 'wt');
+        // With storage blocked or full the journal (site.js) can't keep anything, so it isn't offered.
+        var on = isOn(t.id, 'wt') && !memory;
         setHidden(jb, !on);
         if (on) {
             var sum = jrSummary(t.id);
@@ -1211,7 +1214,13 @@
             paintJr(t, row);
         }
         note.value = JR.note(id);
-        date.addEventListener('change', function () { JR.setDate(id, date.value); paint(); });
+        // A year typed digit by digit passes through dates like 0002-03-15. Those (and days still to
+        // come) are not saved; leaving the field puts the saved date back.
+        date.addEventListener('change', function () { if (date.value ? JR.valid(date.value) : !date.validity.badInput) { JR.setDate(id, date.value); paint(); } });
+        date.addEventListener('blur', function () {
+            if (date.value ? !JR.valid(date.value) : date.validity.badInput) toast(date.value > JR.today() ? 'A watch date can’t be in the future.' : 'That date isn’t valid.');
+            paint();
+        });
         panel.addEventListener('click', function (e) {
             var b = e.target.closest('button');
             if (!b) return;
@@ -1268,15 +1277,10 @@
                 var end = start + seasonsOf(t)[si], full = bits.slice(start, end).every(Boolean);
                 for (var m = start; m < end; m++) bits[m] = !full;
             } else if (b.classList.contains('ep-clear')) {
-                bits = bits.map(function () { return false; });
-                saveEp(t, bits);
+                var snap = snapshot(t.id);
+                saveEp(t, bits.map(function () { return false; }));
                 refresh();
-                var str = before.map(function (x) { return x ? '1' : '0'; }).join('');
-                toast('Cleared the episode ticks on “' + t.title + '”', 'Undo', function () {
-                    saveEp(t, str.split('').map(function (c) { return c === '1'; }));
-                    refresh();
-                    toast('Undone');
-                });
+                toast('Cleared the episode ticks on “' + t.title + '”', 'Undo', undoTo([snap]));
                 return;
             } else return;
             saveEp(t, bits);
@@ -1342,7 +1346,7 @@
     };
     function charHits(t) { return filters.chars.filter(function (k) { return charPart(k, t); }); }
 
-    function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim(); }
     // Search reads each title twice: as words ("spider man") and with the spaces and dots taken
     // out ("spiderman", "shield"), so either way of typing a name finds it. A few short names
     // people use stand for their full titles.
@@ -1368,11 +1372,13 @@
     }
     function wordHit(t, w) {
         if (t._q.indexOf(w) !== -1 || (w.length > 2 && t._qc.indexOf(w) !== -1)) return true;
-        var a = ALIAS[w];
+        var a = Object.prototype.hasOwnProperty.call(ALIAS, w) && ALIAS[w];
         return !!a && (t._q.indexOf(a) !== -1 || t._qc.indexOf(a.replace(/ /g, '')) !== -1);
     }
+    var HAS_LETTER = /[^\u0000-\u00bf\u2000-\u2bff\u3000-\u303f]/;
     function queryHit(t) {
-        if (!qWords.length) return true;
+        // Letters of a script no title uses (say, Bangla) match nothing; bare punctuation is no search.
+        if (!qWords.length) return !HAS_LETTER.test(filters.q);
         // "spider man" also matches "Spider-Man", and "spiderman" or "antman" match too.
         if (qAll.length > 2 && t._qc.indexOf(qAll) !== -1) return true;
         for (var i = 0; i < qWords.length; i++) if (!wordHit(t, qWords[i])) return false;
@@ -1440,7 +1446,7 @@
         setProp(pm, 'title', note); setProp(pa, 'title', note);
     }
 
-    var nextItem = null, nextEp = -1;
+    var nextItem = null, nextEp = -1, findSig = '';
 
     // A skipped title stays in the list, dimmed, but never comes up next and is left out of
     // the counts and the time left. A watched mark always wins over a skip.
@@ -1541,7 +1547,9 @@
 
         // Sections. While a search or the Characters filter is on, a folded section with hits
         // shows them (the fold itself is kept for later).
-        var finding = !!filters.q || filters.chars.length > 0 || forceId != null;
+        var finding = qWords.length > 0 || filters.chars.length > 0 || forceId != null;
+        var sig = [qAll, filters.chars, filters.charAll, forceId].join('|');
+        if (sig !== findSig) { findSig = sig; sections.forEach(function (g) { g.unpeek = false; }); }
         sections.forEach(function (g) {
             var total = 0, done = 0, shown = 0, shownRel = [];
             g.items.forEach(function (t) {
@@ -1554,7 +1562,7 @@
                 }
             });
             setHidden(g.el, shown === 0);
-            var peek = finding && shown > 0 && g.el.classList.contains('collapsed');
+            var peek = finding && shown > 0 && g.el.classList.contains('collapsed') && !g.unpeek;
             g.el.classList.toggle('peek', peek);
             setAttr(g.tog, 'aria-expanded', String(!g.el.classList.contains('collapsed') || peek));
             setText(g.countEl, total ? done + ' / ' + total : g.items.some(function (t) { return t._released; }) ? 'Skipped' : 'Upcoming');
@@ -1592,21 +1600,11 @@
         var allDone = target.every(function (t) { return isOn(t.id, 'wt'); });
         var gName = view.group === 'set' || g.pre ? g.title.replace(/ \(.*\)$/, '') : USECTIONS[g.key] ? g.title.replace(/ · story order$/, '') : g.label;
         if (allDone && !window.confirm('Unmark ' + target.length + ' title' + (target.length === 1 ? '' : 's') + ' in ' + gName + ' as unwatched?')) return;
-        var before = target.map(function (t) { return [t.id, isOn(t.id, 'wt'), store.get(key(t.id, 'ep')), store.get(key(t.id, 'dt')), store.get(key(t.id, 'n'))]; });
+var before = target.map(function (t) { return snapshot(t.id); });
         target.forEach(function (t) { setWatched(t.id, !allDone); });
         refresh();
         var what = target.length + ' title' + (target.length === 1 ? '' : 's') + (filtered ? ' shown' : '') + ' in ' + gName;
-        toast((allDone ? 'Unmarked ' : 'Marked ') + what, 'Undo', function () {
-            before.forEach(function (b) {
-                setOn(b[0], 'wt', b[1]);
-                if (shared) return;
-                if (b[2]) store.set(key(b[0], 'ep'), b[2]);
-                // The dates and counts come back as they were.
-                ['dt', 'n'].forEach(function (ty, i) { if (b[3 + i]) store.set(key(b[0], ty), b[3 + i]); else store.remove(key(b[0], ty)); });
-            });
-            refresh();
-            toast('Undone');
-        });
+        toast((allDone ? 'Unmarked ' : 'Marked ') + what, 'Undo', undoTo(before));
     }
 
     // Release state and countdowns are worked out for the day the page was opened. If the
@@ -1701,8 +1699,8 @@
                 var all = [c.label].concat(c.names || []).map(function (n) { return n.toLowerCase(); });
                 var hay = ' ' + all.join(' ').replace(/[^a-z0-9' ]/g, ' ');
                 var qn = q.replace(/[^a-z0-9]/g, '');
-                var ok = !q || hay.indexOf(' ' + q) !== -1 ||
-                    all.some(function (n) { return n.replace(/[^a-z0-9]/g, '').indexOf(qn) === 0; });
+                var ok = !q && !HAS_LETTER.test(find.value) || !!q && (hay.indexOf(' ' + q) !== -1 ||
+                    all.some(function (n) { return n.replace(/[^a-z0-9]/g, '').indexOf(qn) === 0; }));
                 b.hidden = !ok;
                 if (ok) shown++;
             });
@@ -1747,6 +1745,7 @@
         chPanel.querySelector('[data-cp="clear"]').disabled = !filters.chars.length;
     }
     function openChars() {
+        closeShow(); closeMenu();
         if (!chPanel.firstChild) buildChars();
         paintCharPanel();
         chPanel.hidden = false;
@@ -1779,24 +1778,24 @@
 
     document.getElementById('next-btn').addEventListener('click', function () {
         if (!nextItem) return;
-        var t = nextItem;
+        var t = nextItem, before = snapshot(t.id);
         if (nextEp >= 0) {
             var bits = epBits(t), name = epName(t, nextEp);
             bits[nextEp] = true;
             saveEp(t, bits);
             refresh();
-            toast(epCount(bits) === bits.length ? 'That was the last episode: “' + t.title + '” is watched' : 'Ticked ' + name.charAt(0).toLowerCase() + name.slice(1) + ' of “' + t.title + '”');
+            toast(epCount(bits) === bits.length ? 'That was the last episode: “' + t.title + '” is watched' : 'Ticked ' + name.charAt(0).toLowerCase() + name.slice(1) + ' of “' + t.title + '”', 'Undo', undoTo([before]));
             return;
         }
         setWatched(t.id, true);
         refresh();
-        toast('Marked “' + t.title + '” as watched');
+        toast('Marked “' + t.title + '” as watched', 'Undo', undoTo([before]));
     });
     document.getElementById('skip-btn').addEventListener('click', function () { if (nextItem) skip(nextItem, true); });
     document.getElementById('next-title').addEventListener('click', function () {
         if (!nextItem) return;
         var row = rowsById[nextItem.id], sec = row.closest('.section');
-        if (sec.classList.contains('collapsed')) sec.querySelector('.section-toggle').click();
+        if (sec.classList.contains('collapsed') && !sec.classList.contains('peek')) sec.querySelector('.section-toggle').click();
         row.scrollIntoView({ behavior: 'smooth', block: 'center' });
         row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
     });
@@ -1809,6 +1808,7 @@
     menuBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         var open = panel.hidden;
+        if (open) { closeShow(); closeChars(); }
         panel.hidden = !open;
         menuBtn.setAttribute('aria-expanded', String(open));
         if (open) panel.querySelector('button').focus();
@@ -1835,6 +1835,7 @@
         var b = e.target.closest('button[data-act]');
         if (!b) return;
         closeMenu();
+        menuBtn.focus({ preventScroll: true });
         ACTIONS[b.dataset.act](b);
     });
 
@@ -1891,7 +1892,8 @@
         'reset-wt': function () {
             if (!window.confirm('Clear every “watched” mark, episode tick and watch date? Downloads, ratings and notes are kept. This affects all views.')) return;
             progressKeys().forEach(function (k) { if (/-(wt|ep|dt|n)$/.test(k)) store.remove(k); });
-            refresh(); toast('Watched marks cleared');
+            jrKept = {};
+            refresh(); applySort(); toast('Watched marks cleared');
         },
         'reset-sk': function () {
             var n = progressKeys().filter(function (k) { return /-sk$/.test(k); });
@@ -1903,7 +1905,8 @@
         'reset-all': function () {
             if (!window.confirm('Reset ALL progress (watched, downloaded, skipped, dates, ratings and notes) in every view? Consider exporting a backup first.')) return;
             progressKeys().forEach(function (k) { store.remove(k); });
-            refresh(); toast('All progress reset');
+            jrKept = {};
+            refresh(); applySort(); toast('All progress reset');
         }
     };
 
@@ -1938,6 +1941,8 @@
             });
             toastEl.appendChild(b);
         }
+        // The site's own toast (a badge, say) sits above this one, so an Undo here stays in reach.
+        document.body.style.setProperty('--toast-up', (toastEl.offsetHeight + 10) + 'px');
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(hideToast, actionLabel ? 6000 : 2600);
@@ -1946,6 +1951,7 @@
     function hideToast() {
         clearTimeout(toastTimer);
         toastEl.classList.remove('show');
+        document.body.style.removeProperty('--toast-up');
         toastTimer = setTimeout(function () {
             var b = toastEl.querySelector('.toast-action');
             if (b && !toastEl.classList.contains('show')) b.remove();
@@ -1971,7 +1977,23 @@
     window.addEventListener('storage', function (e) {
         if (e.key && e.key.indexOf(PREFIX) !== 0) return;
         if (syncFrame) return;
-        syncFrame = window.requestAnimationFrame(function () { syncFrame = 0; refresh(); });
+        syncFrame = window.requestAnimationFrame(function () {
+            syncFrame = 0;
+            refresh();
+            // An open notes panel shows what the other tab saved.
+            items.forEach(function (t) { var p = rowsById[t.id]._jr; if (p && !p.hidden && p._paint) p._paint(); });
+        });
+    });
+    // Back or Forward can bring the page back just as it was left. Marks made meanwhile are read
+    // again; a change to what the list shows, or to a setting, needs the page rebuilt.
+    function listSetup() { return [SRC_KEY, 'mcu-path', 'mcu-theme', 'mcu-spoilers', 'mcu-ui-notes'].map(function (k) { return store.get(k); }).join('|'); }
+    var leftWith = '';
+    window.addEventListener('pagehide', function () { leftWith = listSetup(); });
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        if (listSetup() !== leftWith) { window.location.reload(); return; }
+        checkDay();
+        refresh();
     });
     // A mark made in the site search (site.js).
     window.addEventListener('mcu-watched', function () { refresh(); });
@@ -1999,6 +2021,7 @@
         }
         // forceId keeps it in sight, even in a folded section (which stays folded for later).
         forceId = id;
+        findSig = '';
         refresh();
         row.scrollIntoView({ behavior: 'smooth', block: 'center' });
         row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash', 'found');

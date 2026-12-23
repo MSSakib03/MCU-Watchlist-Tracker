@@ -210,6 +210,16 @@
         return ops;
     }
 
+    // A dot or bar drawn with ::before and placed by its edges, such as a stop on the steps chart.
+    function pseudoOps(e, R, op, defs) {
+        var cs = window.getComputedStyle(e, '::before');
+        if (!cs.content || cs.content === 'none' || cs.position !== 'absolute' || !(px(cs.width) > 0) || !(px(cs.height) > 0)) return [];
+        var own = window.getComputedStyle(e);
+        var w = px(cs.width), h = px(cs.height);
+        if (cs.boxSizing !== 'border-box') { w += px(cs.borderLeftWidth) + px(cs.borderRightWidth); h += px(cs.borderTopWidth) + px(cs.borderBottomWidth); }
+        return boxOps(cs, { x: R.x + px(own.borderLeftWidth) + px(cs.left) + px(cs.marginLeft), y: R.y + px(own.borderTopWidth) + px(cs.top) + px(cs.marginTop), w: w, h: h }, op, defs);
+    }
+
     // The text of one text node, line by line as the page wrapped it.
     // spoil: the words are blurred on screen, so they go in as dots. fit: the fonts are not in the
     // file, so each line is held to the width it has on screen whatever font draws it.
@@ -298,6 +308,7 @@
             }
             if (tag === 'img' || tag === 'video' || tag === 'canvas' || tag === 'iframe' || tag === 'script' || tag === 'style') return;
             if (R.w > 0 && R.h > 0 && e !== root) boxOps(cs, R, o2, defs).forEach(function (n) { push(z, n); });
+            pseudoOps(e, R, o2, defs).forEach(function (n) { push(z + (parseInt(window.getComputedStyle(e, '::before').zIndex, 10) || 0), n); });
             var c2 = clipR;
             if (e !== root && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) c2 = inter(clipR, R);
             for (var k = e.firstChild; k; k = k.nextSibling) {
@@ -338,7 +349,10 @@
             var list = Object.keys(faces).map(function (k) { return faces[k]; });
             if (!list.length) return fallback;
             return Promise.all(list.map(function (f) {
-                return fetch(f.url).then(function (r) { if (!r.ok) throw new Error('font'); return r.blob(); }).then(toDataUrl).then(function (data) {
+                return fetch(f.url).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) {
+                    // Named as a font here: a wrong type from the server would leave the picture in Arial.
+                    return toDataUrl(new Blob([buf], { type: 'font/woff2' }));
+                }).then(function (data) {
                     var w = f.w.length ? Math.min.apply(null, f.w) + (f.w.length > 1 ? ' ' + Math.max.apply(null, f.w) : '') : '400';
                     return "@font-face{font-family:'" + f.fam + "';font-style:" + f.sty + ';font-weight:' + w + ";src:url(" + data + ") format('woff2');}";
                 });
@@ -417,10 +431,10 @@
     function toPng(pic) {
         // Phones and tablets refuse big canvases (an iPhone draws nothing past about 16.7 million
         // pixels, and many Android phones stop well short of a desktop's limit), so a touch screen
-        // or a device with little memory gets a smaller cap. If drawing still fails, it tries again smaller.
+        // or a device with little memory gets a smaller cap on its area. If drawing still fails, it tries again smaller.
         var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
         var small = ios || navigator.maxTouchPoints > 0 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
-        var max = small ? 8192 : 16000, area = small ? 16e6 : 60e6;
+        var max = small ? 16384 : 16000, area = small ? 16e6 : 60e6;
         var scale = Math.min(2, max / pic.w, max / pic.h, Math.sqrt(area / (pic.w * pic.h)));
         return new Promise(function (ok, no) {
             var img = new Image();
@@ -496,7 +510,7 @@
         function open(on) { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); }
         btn.addEventListener('click', function () { open(menu.hidden); if (!menu.hidden) menu.querySelector('button').focus(); });
         document.addEventListener('click', function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); open(false); btn.focus(); } });
         wrap.appendChild(btn);
         wrap.appendChild(menu);
         return wrap;

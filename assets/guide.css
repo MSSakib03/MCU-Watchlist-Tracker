@@ -1,0 +1,17 @@
+/* The watch order guide (watch-order.html): a page to read, with no scripts of its own. */
+.guide { padding: 14px 0 10px; line-height: 1.65; color: var(--text-2); }
+.guide h1 { font-size: clamp(1.8rem, 5.4vw, 2.6rem); line-height: 1.15; margin-bottom: 14px; color: var(--heading); }
+.guide h1 span { color: var(--gold); }
+.guide h2 { font-size: 1.45rem; line-height: 1.25; color: var(--heading); margin: 38px 0 10px; scroll-margin-top: 84px; }
+.guide h3 { font-size: 1rem; color: var(--heading); margin: 20px 0 6px; }
+.guide p { margin-bottom: 12px; }
+.guide .lead { font-size: 1.08rem; }
+.guide b { color: var(--heading); }
+.guide a { color: var(--gold); }
+.guide ol { padding-left: 2.4em; margin-bottom: 12px; }
+.guide li { padding: 3px 0; color: var(--text); }
+.guide li::marker { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.guide li small { color: var(--text-2); font-size: .86em; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.toc a { padding: 8px 14px; border: 1px solid var(--border-2); border-radius: 99px; text-decoration: none; font-size: .9rem; }
+.toc a:hover { background: var(--card-hov); }

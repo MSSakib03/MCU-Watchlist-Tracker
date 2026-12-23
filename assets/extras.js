@@ -66,6 +66,8 @@
     // Same as the Watchlist: a partial date (YYYY-MM or YYYY) sorts at the end of its month or year.
     function sortTime(t) { var p = parts(t); return (p.d ? new Date(p.y, p.m - 1, p.d) : p.m ? new Date(p.y, p.m, 0) : new Date(p.y, 11, 31)).getTime(); }
 
+    // True while spoiler-free mode hides what is said about this title.
+    function hush(id) { return !!(window.MCU_SITE && MCU_SITE.hidden && MCU_SITE.hidden([id])); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
     function text(tag, cls, s) { var e = el(tag, cls); e.textContent = s; return e; }
     var EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -145,7 +147,7 @@
         /* Below the map: every world in one tidy index, grouped by how it meets the MCU.
          * One row per world: its name and Earth, how much is watched, the titles where it
          * meets the MCU (each with its own watched toggle) and a link to its full list. */
-        var rows = [];
+        var rows = [], meetTips = [];
         var index = el('section', 'mv-index');
         index.setAttribute('aria-labelledby', 'mv-index-h');
         var ih = el('header', 'mv-index-head');
@@ -195,7 +197,7 @@
                         var t = m[0];
                         var li = el('li', 'mv-m' + (released(t) ? '' : ' upcoming'));
                         li.dataset.holder = '';
-                        li.title = m[1];
+                        meetTips.push({ el: li, id: t.id, text: m[1] });
                         li.appendChild(watchBtn(t));
                         var tx = el('span', 'mv-m-t');
                         tx.appendChild(text('b', '', t.title));
@@ -213,9 +215,12 @@
             index.appendChild(grp);
         });
         app.appendChild(index);
+        document.addEventListener('mcu-spoilers', function () { onPaint(); });
 
         onPaint = function () {
             cosmos.paint();
+            // What happens where two worlds meet stays out of the tooltip in spoiler-free mode.
+            meetTips.forEach(function (x) { if (hush(x.id)) x.el.removeAttribute('title'); else x.el.title = x.text; });
             rows.forEach(function (x) {
                 var s = stats(x.pool), f = s.total ? Math.round(s.done / s.total * 100) : 0;
                 var left = hours(s.left, s.approx);
@@ -388,9 +393,6 @@
         function paintMotionBtn() {
             // Off means fully still: no slow turn, no swing to a chosen world, no glide after a drag.
             motionBtn.innerHTML = moving ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop spinning' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg>Spin';
-            // A toggle: pressed while the map spins. Its name stays the same as its words change.
-            motionBtn.setAttribute('aria-pressed', String(moving));
-            motionBtn.setAttribute('aria-label', 'Spin the map');
             motionBtn.title = moving ? 'Hold the map still. You can still drag it round.' : 'Let the map turn slowly. Without it, the map stays put and only turns while you drag it.';
         }
         paintMotionBtn();
@@ -495,21 +497,24 @@
         });
         // Places the MCU itself visits: small moons between the years and the worlds.
         var gMoons = node('g', { class: 'mv-moons' }, svg);
-        var moons = (M.center.visits || []).map(function (v, i) {
+        var moons = (M.center.visits || []).map(function (v) {
             var t = BY_ID[v[0]];
             if (!t) return null;
-            var g = node('g', { class: 'mv-moon', tabindex: '0', role: 'button', 'aria-label': (v[2] || v[1]) + ': ' + v[1] + ', in ' + t.title }, gMoons);
+            var g = node('g', { class: 'mv-moon', tabindex: '0', role: 'button' }, gMoons);
+            function moonTip() {
+                return '<b>' + esc(v[2] || v[1]) + '</b><small>' + (hush(v[0]) ? '' : esc(v[1]) + '. ') + 'The MCU goes there in ' + esc(t.title) + '.</small>';
+            }
             var line = node('line', { class: 'mv-moon-line' }, gMoons);
             gMoons.insertBefore(line, gMoons.firstChild);
             node('circle', { r: 12, class: 'mv-moon-hit' }, g);
             node('circle', { r: 6, class: 'mv-moon-disc' }, g);
             g.addEventListener('click', function () { if (!justDragged) select('mcu'); });
             g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select('mcu'); } });
-            g.addEventListener('focus', function () { showTip(g, '<b>' + esc(v[2] || v[1]) + '</b><small>' + esc(v[1]) + '. The MCU goes there in ' + esc(t.title) + '.</small>'); });
+            g.addEventListener('focus', function () { showTip(g, moonTip()); });
             g.addEventListener('blur', hideTip);
-            g.addEventListener('pointerenter', function () { showTip(g, '<b>' + esc(v[2] || v[1]) + '</b><small>' + esc(v[1]) + '. The MCU goes there in ' + esc(t.title) + '.</small>'); });
+            g.addEventListener('pointerenter', function () { showTip(g, moonTip()); });
             g.addEventListener('pointerleave', hideTip);
-            return { g: g, line: line, ang: angOfYear(yearOf(t)), r: RM };
+            return { g: g, line: line, ang: angOfYear(yearOf(t)), r: RM, v: v, t: t };
         }).filter(Boolean);
 
         var threads = [];
@@ -530,7 +535,7 @@
         items.forEach(function (it) {
             var g = node('g', { class: 'mv-world ' + it.kind + (it.multi ? ' multi' : ''), tabindex: '0', role: 'button', 'data-k': it.w.key }, gWorlds);
             g.style.setProperty('--c', it.w.color);
-            g.setAttribute('aria-label', it.w.name + ', ' + (it.multi ? 'a group of several worlds, ' : '') + KIND[it.kind]);
+            g.setAttribute('aria-label', it.w.short + ' ' + (it.w.mini || it.w.earth) + ': ' + it.w.name + ', ' + (it.multi ? 'a group of several worlds, ' : '') + KIND[it.kind]);
             node('circle', { r: it.size + 16, class: 'halo' }, g);
             // A group of several worlds is drawn as a cluster: smaller worlds peeking out behind.
             if (it.multi) {
@@ -542,7 +547,7 @@
             node('circle', { r: it.size + 6, class: 'track' }, g);
             var arc = node('circle', { r: it.size + 6, class: 'arc', transform: 'rotate(-90)' }, g);
             var nm = node('text', { class: 'mv-wname', y: 4 }, g);
-            nm.textContent = it.w.short;
+            nm.textContent = it.w.short + ' ';   // the space keeps the two lines apart when read as one
             var er = node('text', { class: 'mv-wearth', y: it.size + 24 }, g);
             er.textContent = it.w.mini || it.w.earth;
             it.g = g; it.arc = arc; it.len = 2 * Math.PI * (it.size + 6);
@@ -553,8 +558,8 @@
         node('circle', { r: R0 + 8, class: 'track' }, gCore);
         var coreArc = node('circle', { r: R0 + 8, class: 'arc', transform: 'rotate(-90)' }, gCore);
         var coreLen = 2 * Math.PI * (R0 + 8);
-        var cn = node('text', { class: 'mv-cname', y: -2 }, gCore); cn.textContent = 'MCU';
-        var ce = node('text', { class: 'mv-cearth', y: 20 }, gCore); ce.textContent = M.center.earth;
+        var cn = node('text', { class: 'mv-cname', y: -2 }, gCore); cn.textContent = 'MCU ';
+        var ce = node('text', { class: 'mv-cearth', y: 20 }, gCore); ce.textContent = M.center.earth + ' ';
         var cc = node('text', { class: 'mv-ccount', y: 40 }, gCore);
         bindWorld(gCore, 'mcu');
 
@@ -567,8 +572,9 @@
                 t.line.setAttribute('x2', f1(p2[0])); t.line.setAttribute('y2', f1(p2[1]));
                 if (t.label) { var pl = polar(RY + 24, a); t.label.setAttribute('x', f1(pl[0])); t.label.setAttribute('y', f1(pl[1] + 4)); }
             });
-            var pt = polar(RY - 22, -90 + rot);
-            yTitle.setAttribute('x', f1(pt[0])); yTitle.setAttribute('y', f1(pt[1] + 4));
+            // Larger type (a phone) sits further in, so its ends stay clear of the years.
+            var pt = polar(RY - 22 - 28 * Math.min(1, (textK - 1) / 1.2), -90 + rot);
+            yTitle.setAttribute('x', f1(pt[0])); yTitle.setAttribute('y', f1(pt[1] + 3.4 * textK));
             var tr0 = rot > 90 && rot < 270 ? rot - 180 : rot;
             yTitle.setAttribute('transform', 'rotate(' + f1(tr0) + ' ' + f1(pt[0]) + ' ' + f1(pt[1]) + ')');
             dots.forEach(function (d) { var p = polar(RY, d.ang + rot); d.el.setAttribute('cx', f1(p[0])); d.el.setAttribute('cy', f1(p[1])); });
@@ -692,7 +698,8 @@
             g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(key); } });
             g.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch' && !dragging) { lightUp(key); showTip(g, tipFor(key)); } });
             g.addEventListener('pointerleave', function () { lightUp(null); hideTip(); });
-            g.addEventListener('focus', function () { lightUp(key); });
+            // For the keyboard: a tap leaves the focus behind, and the map would stay dimmed.
+            g.addEventListener('focus', function () { if (g.matches(':focus-visible')) lightUp(key); });
             g.addEventListener('blur', function () { lightUp(null); });
         }
         function tipFor(key) {
@@ -777,7 +784,9 @@
                     var tx = el('div', 'mv-meet-text');
                     tx.appendChild(text('b', '', t.title));
                     tx.appendChild(text('small', '', fmt(t)));
-                    tx.appendChild(text('p', '', m[1]));
+                    var why = text('p', '', m[1]);
+                    why.dataset.spoil = m[0];
+                    tx.appendChild(why);
                     li.appendChild(tx);
                     li.appendChild(watchBtn(t));
                     ol.appendChild(li);
@@ -798,6 +807,7 @@
             coreArc.style.strokeDasharray = (f0 * coreLen) + ' ' + coreLen;
             coreArc.style.opacity = f0 ? 1 : 0;
             cc.textContent = s0.done + ' / ' + s0.total;
+            gCore.setAttribute('aria-label', 'MCU ' + M.center.earth + ' ' + s0.done + ' / ' + s0.total + ' watched');
             items.forEach(function (it) {
                 var s = stats(it.o.pool), f = s.total ? s.done / s.total : 0;
                 it.arc.style.strokeDasharray = (f * it.len) + ' ' + it.len;
@@ -809,6 +819,7 @@
                 d.el.classList.toggle('w', out && watched(d.t.id));
                 d.el.classList.toggle('soon', !out);
             });
+            moons.forEach(function (m) { m.g.setAttribute('aria-label', (m.v[2] || m.v[1]) + (hush(m.v[0]) ? '' : ': ' + m.v[1]) + ', in ' + m.t.title); });
             threads.forEach(function (th) { th.g.classList.toggle('w', released(th.m.t) && watched(th.m.t.id)); });
             if (selected) {
                 var sw = side.querySelector('.mv-s-statwrap');
@@ -826,6 +837,10 @@
             textK = k;
             svg.style.setProperty('--k', String(k));
             svg.style.setProperty('--kn', String(k / nodeScale));
+            // The MCU's own three lines spread out as their type grows, so they don't run together.
+            var grow = Math.min(1, (k - 1) / 1.3);
+            yTitle.style.letterSpacing = k > 1.3 ? '.04em' : '';
+            cn.setAttribute('y', f1(-2 - 14 * grow)); ce.setAttribute('y', f1(20 - 2 * grow)); cc.setAttribute('y', f1(40 + 7 * grow));
             // The width of each world's name, for keeping the year labels clear of it.
             items.forEach(function (it) { try { it.nameW = it.g.querySelector('.mv-wname').getBBox().width; } catch (e) { it.nameW = 0; } });
             place();
@@ -1055,6 +1070,9 @@
         });
         // A chart by phase marks each row with the phases of the MCU titles in it, taken from the
         // titles themselves: a year can end one phase and start the next.
+        var PH = window.MCU_PHASES || {};
+        // What comes after Secret Wars has no phase number yet; the data names it instead.
+        function phName(p) { var l = (PH[p] || {}).label; return l && !/^Phase/.test(l) ? l : 'Phase ' + p; }
         var prevPh = [];
         C.rows.forEach(function (r, i) {
             var lab = text('div', 'row-label', r.label);
@@ -1068,7 +1086,7 @@
             }
             var isNew = phs.some(function (p) { return prevPh.indexOf(p) === -1; });
             var sub = [];
-            if (isNew) sub.push('Phase ' + phs.join(' / '));
+            if (isNew) sub.push(phs.length === 1 ? phName(phs[0]) : 'Phase ' + phs.join(' / '));
             if (r.sub) sub.push(r.sub);
             if (sub.length) lab.appendChild(text('small', '', sub.join(' · ')));
             if (phs.length) {
@@ -1122,15 +1140,16 @@
             if (C.phases && !t.universe && t.phase) {
                 var pd = el('i', 'ph-dot');
                 pd.style.setProperty('--pc', 'var(--ph-' + t.phase + ')');
-                pd.title = 'Phase ' + t.phase;
+                pd.title = phName(t.phase);
                 sm.insertBefore(pd, sm.firstChild);
-                sm.appendChild(text('span', 'sr-only', ', Phase ' + t.phase));
+                sm.appendChild(text('span', 'sr-only', ', ' + phName(t.phase)));
             }
             tx.appendChild(sm);
             if (n.sub) { var ns = text('span', 'cnode-sub', n.sub); ns.dataset.spoil = n.id; tx.appendChild(ns); }
             if (essential) tx.appendChild(text('span', 'sr-only', t.link === 'needed' ? 'Needed for the MCU.' : 'Essential.'));
             var lt = linksText(n.key || n.id);
-            if (lt) { var ls = text('span', 'sr-only', lt + '.'); ls.dataset.spoil = n.id; tx.appendChild(ls); }
+            // role: it can't be seen, so while hidden it only goes quiet and is no stop for the Tab key.
+            if (lt) { var ls = text('span', 'sr-only', lt + '.'); ls.dataset.spoil = n.id; ls.setAttribute('role', 'note'); tx.appendChild(ls); }
             card.appendChild(tx);
             card.appendChild(watchBtn(t));
             cell.appendChild(card);
