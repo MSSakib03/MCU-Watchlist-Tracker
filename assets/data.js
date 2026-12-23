@@ -197,6 +197,29 @@ window.MCU_LEGACY_IDS = {
 };
 
 /*
+ * The very first version (March 2026) kept marks for each page on their own, as `mcu-<page>-<id>-<dl|wt>`,
+ * and two pages numbered their rows. What each old id stood for, so those marks can be brought over once
+ * (app.js). In a numbered list, row 1 is `cr1` (or `c1`), and "+" joins the titles of a combined row.
+ */
+window.MCU_FIRST_KEYS = {
+    'mcu-ultimate-': {},
+    'mcu-movies-': {
+        m17_nwh: 'm19_nwh', m18_dw: 'm23_dw', m19_ff: 'm25_ff', m20_dd: 'm26_dd', m21_sw: 'm27_sw',
+        o_ant3: 'm21_ant3', o_cap4: 'm24_cap4', o_doc2: 'm20_doc2'
+    },
+    'mcu-chrono2-': { row: 'cr', rows: 'c68 m1 c8 m25_ff o_capmar m2 o_im2 o_hulk c5 m3 c4 m4 c10 o_thor2 o1 c12 m5 m6 c55+x_groot2 o2 c16 ' +
+        'c17 m7 m8 c20 c21 c23+c24 m9 c69 o_bw m13 m10 c28 m11 c29+c30+c31 c32 m12 c34+c35 o3 m14 m15 ' +
+        's_loki1+s_loki2 c46+c64+x_whatif3+c70 s_wanda m23_dw o_shang s_falcon m16 o_eternals m19_nwh ' +
+        'm20_doc2 s_hawkeye s_moon o_bp2 s_echo+s_shehulk+s_msmarvel o_thor4 c74+c76+c58 m21_ant3 o_gotg3 ' +
+        's_secret+s_agatha o_marvels s_daredevil m24_cap4+o_thunder m26_dd m27_sw' },
+    'mcu-comp-': { row: 'c', rows: 'm2 o_hulk o_im2 c4 c5 m3 m1 c8 m4 c10 o1 c12 o_thor2 m5 m6 c16 c17 m7 m8 c20 c21 m9 c23 c24 m11 m10 ' +
+        'o2 c28 c29 c30 c31 c32 m12 c34 c35 m13 m14 o3 o_capmar m15 m16 s_wanda s_falcon s_loki1 o_bw c46 ' +
+        'o_shang o_eternals s_hawkeye m19_nwh s_moon m20_doc2 s_msmarvel o_thor4 c55+x_groot2 s_shehulk o_bp2 ' +
+        'c58 m21_ant3 o_gotg3 s_secret s_loki2 o_marvels c64 s_echo m23_dw s_agatha c68 c69 c70 s_daredevil ' +
+        'm24_cap4 o_thunder c74 m25_ff c76 m26_dd o_sp4 m27_sw' }
+};
+
+/*
  * Share links ("Copy share link") store watched marks as one bit per title, in this order.
  * The order must never change: add new ids at the END only. An id left out still works,
  * because share links spell out any id that isn't in this list.

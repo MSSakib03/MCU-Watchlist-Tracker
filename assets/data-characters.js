@@ -348,7 +348,7 @@ window.MCU_CHARACTERS = {
     },
     'bullseye': {
         label: 'Bullseye', names: ['Dex', 'Benjamin Poindexter'],
-        lead: ['lg_dd', 'c32', 's_daredevil', 's_dd2', 'x_dd3'],
+        lead: ['lg_dd', 'c32', 's_daredevil', 's_dd2'],
         small: []
     },
     'kingpin': {

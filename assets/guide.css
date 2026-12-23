@@ -27,3 +27,6 @@
 @media (max-width: 520px) {
     .about { padding: 0 12px; }
 }
+@media print {
+    .about:not([open]) { display: none; }
+}

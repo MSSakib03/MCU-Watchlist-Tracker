@@ -31,7 +31,9 @@ all.forEach(t => { byId[t.id] = t; });
 // A year or a month alone counts as out once it is over, as on the site.
 const out = t => (t.date.length === 4 ? t.date + '-12-31' : t.date.length === 7 ? t.date + '-31' : t.date) <= TODAY;
 const when = d => { const p = d.split('-'); return p.length === 1 ? p[0] : MONTHS[p[1] - 1] + (p[2] ? ' ' + Number(p[2]) + ',' : '') + ' ' + p[0]; };
-const byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+// A date given only as a year or month sorts at the end of it, as in the lists (app.js).
+const full = d => d + '-12-31'.slice(d.length - 4);
+const byDate = (a, b) => full(a.date) < full(b.date) ? -1 : full(a.date) > full(b.date) ? 1 : 0;
 const byStory = (a, b) => a.chrono - b.chrono;
 const mins = t => Number(String(W.MCU_RUNTIME[t.id] || 0).replace('~', ''));
 const hours = list => Math.round(list.reduce((n, t) => n + mins(t), 0) / 60);
@@ -176,7 +178,7 @@ function guide() {
 
 /* ── The text at the foot of a page: folded, so the tool stays in front. Keep it a <details> that anyone can
    open; text hidden from people but not from search engines breaks Google's rules. ── */
-const TEXT = require('./seo-text.js')({ esc, li, when, out, byId, W });
+const TEXT = require('./seo-text.js')({ esc, li, when, out, byId, byDate, W });
 function setText(f, html) {
     html = html.replace(/<!-- about -->[\s\S]*?<!-- \/about -->\n\n/, '');
     if (!TEXT[f]) return html;

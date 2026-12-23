@@ -289,6 +289,22 @@
         (LEGACY[old] || []).forEach(function (id) { if (id !== old && !has(id, type)) set(id, type); });
     }
 
+    // Marks from the very first version (MCU_FIRST_KEYS in data.js), brought over only when this
+    // browser has none saved the later way, so they never bring back a mark taken off since.
+    function firstMarks() {
+        var FIRST = window.MCU_FIRST_KEYS || {}, keys = store.keys();
+        if (keys.some(function (k) { return k && k.indexOf(PREFIX) === 0; })) return;
+        Object.keys(FIRST).forEach(function (pre) {
+            var ids = FIRST[pre], map = ids;
+            if (ids.rows) { map = {}; ids.rows.split(' ').forEach(function (v, i) { map[ids.row + (i + 1)] = v; }); }
+            keys.forEach(function (k) {
+                var m = k && k.indexOf(pre) === 0 && /^(.+)-(dl|wt)$/.exec(k.slice(pre.length));
+                if (!m || store.get(k) !== 'true') return;
+                (map[m[1]] || m[1]).split('+').forEach(function (id) { if (KNOWN[id] === true) storeOn(id, m[2], true); });
+            });
+        });
+    }
+
     // One-time migration (per browser) of ids that older page versions used for combined rows.
     // Only an old id that is no longer a title of its own (c38) is spread: most old ids are
     // live titles again, and a mark on one of those means that title only. That keeps it safe
@@ -296,6 +312,7 @@
     (function migrate() {
         var FLAG = 'mcu-migrated-v2';
         if (store.get(FLAG)) return;
+        firstMarks();
         Object.keys(LEGACY).forEach(function (old) {
             if (KNOWN[old]) return;
             ['dl', 'wt'].forEach(function (type) {

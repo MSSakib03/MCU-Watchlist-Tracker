@@ -5,9 +5,8 @@
  * data-spoil="<title ids>", so spoiler-free mode blurs it like everywhere else on the site.
  */
 module.exports = function (x) {
-    const { esc, li, when, out, byId, W } = x;
+    const { esc, li, when, out, byId, byDate, W } = x;
     const ext = (u, g) => W.MCU_EXTENDED.filter(t => t.universe === u && (!g || [].concat(g).includes(t.group)));
-    const byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
     const byStory = (a, b) => a.chrono - b.chrono;
     const ol = (list, extra) => '<ol>' + list.map(t => li(t, extra && extra(t))).join('') + '</ol>';
     const names = list => list.map(t => '<i>' + esc(t.title) + '</i>').join(', ');
