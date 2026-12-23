@@ -404,6 +404,10 @@
             });
             chips.appendChild(b);
         });
+        // On a phone the chips are one row that scrolls: the Tab key brings the whole chip into view.
+        chips.addEventListener('focusin', function (e) {
+            if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
         bar.appendChild(chips);
         var tools = el('div', 'mv-tools');
         var motionBtn = el('button', 'mv-tool');
@@ -1283,7 +1287,7 @@
         }
         // The sideways place someone scrolled to, as a column and how far into it, so it is the same
         // place after the phone is turned. Until then the chart opens where its first titles are.
-        var spot = (kept && kept.spot) || null, rest = -1, drawnSize = '';
+        var spot = (kept && kept.spot) || null, rest = -9, drawnSize = '';
         function size() { return scroller.clientWidth + '|' + grid.offsetWidth; }
         function columnEdges() {
             var x = [0];
@@ -1305,7 +1309,7 @@
             var at = scroller.scrollLeft;
             // Not when the chart moved by itself, here or because its size just changed.
             if (size() !== drawnSize || Math.abs(at - rest) <= 1) return;
-            rest = -1;
+            rest = -9;
             var x = columnEdges(), i = 0;
             while (i < x.length - 2 && x[i + 1] <= at) i++;
             spot = [i, Math.max(0, at - x[i]) / (x[i + 1] - x[i])];

@@ -416,7 +416,7 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 @media (max-width: 520px) {
     .mv-filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 0 12px 2px; scrollbar-width: none; }
     .mv-filter::-webkit-scrollbar { display: none; }
-    .mv-chip { flex-shrink: 0; }
+    .mv-chip { flex-shrink: 0; scroll-margin-inline: 14px; }
 }
 
 /* Cards stand off the page: a soft shadow in light mode, a faint top light in dark. */
@@ -440,6 +440,9 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
     .chart-grid { contain: size; height: var(--print-h); position: absolute; left: 0; top: 0; }
     .chart-grid.dense { zoom: 0.8; }
     .chart-full.scrolls .chart-hint { display: none; }
+    /* A page break falls between two entries of a list, not through one or right after its heading. */
+    .link-item, .mv-row, .mv-meet, .simple-stops > li { break-inside: avoid; }
+    .link-head, .links-h, .links-lead, .simple-head { break-inside: avoid; break-after: avoid; }
 }
 
 /* What the Tab key reaches going back up the page stops below the fixed header, and a chart
