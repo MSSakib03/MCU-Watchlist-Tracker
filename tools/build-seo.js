@@ -44,7 +44,8 @@ const essentials = W.MCU_TITLES.filter(t => t.main).sort(byDate);
 const essOut = essentials.filter(out);
 
 // "2012" → "set in 2012"; a phrase stands alone; no date yet falls back to the release date.
-const setIn = t => !t.setIn || t.setIn === 'TBA' ? '' : /^(c\. )?\d|^[A-Z][a-z]{2} \d/.test(t.setIn) ? 'set in ' + t.setIn : t.setIn;
+const setIn = t => !t.setIn || t.setIn === 'TBA' ? '' : /^(c\. )?\d|^[A-Z][a-z]{2} \d/.test(t.setIn) ? 'set in ' + t.setIn.replace(/ \((.*)\)$/, ', $1')
+    : t.setIn.replace(/^(Years|Months|Before|After) /, w => 'set ' + w.toLowerCase());
 const li = (t, extra) => '<li>' + esc(t.title) + ' <small>(' + (extra || when(t.date)) + (out(t) ? '' : ', not out yet') + ')</small></li>';
 
 /* ── Pages: [title, description]. The title leads with what people search for. ── */
@@ -144,7 +145,7 @@ function guide() {
         <ol>${essentials.map(t => li(t)).join('')}</ol>
 
         <h2 id="doomsday">What to watch before Avengers: Doomsday</h2>
-        <p>Where the <i>Doomsday</i> cast was last seen, plus the X-Men films that bring Fox’s team in. The <a href="connections.html">connections page</a> explains why each one matters.</p>
+        <p>Where the <i>Doomsday</i> cast was last seen, plus the X-Men films that bring Fox’s team in. The <a href="connections.html">connections page</a> explains why those X-Men films matter.</p>
         ${pathList({ ids: dd.ids.filter(id => id !== 'm26_dd') })}
 
         <h2 id="questions">Common questions</h2>

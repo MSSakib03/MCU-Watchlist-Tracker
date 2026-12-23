@@ -9,6 +9,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A newer push replaces a run still waiting for the older version, which will never go live.
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
 jobs:
   indexnow:
     runs-on: ubuntu-latest
@@ -21,7 +25,11 @@ jobs:
       - name: Wait until GitHub Pages serves this version
         run: |
           for i in $(seq 1 40); do
-            if curl -fsS "${SITE}sitemap.xml?$i" | cmp -s - sitemap.xml && curl -fsS "${SITE}${KEY}.txt" | grep -q "$KEY"; then exit 0; fi
+            live=yes
+            for f in "$KEY.txt" sitemap.xml *.html; do
+              curl -fsS "${SITE}$f?$i" | cmp -s - "$f" || { live=; break; }
+            done
+            if [ "$live" ]; then exit 0; fi
             sleep 15
           done
           echo "The new version is not live yet" >&2; exit 1

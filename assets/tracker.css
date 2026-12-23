@@ -262,7 +262,7 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
         border-radius: 16px 16px 0 0; border-bottom: 0;
     }
     /* Same as the character sheet below: the backdrop sits in the page's layer, under the sheet. */
-    body.show-open .wrap { z-index: 111; }
+    body.show-open .wrap:not(.about) { z-index: 111; }
     body.show-open .show-wrap::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 59; }
     .sp-mcu { grid-template-columns: 1fr; }
 }
@@ -481,7 +481,7 @@ html[data-theme="light"] .movie-row.is-watched .row-meta, html[data-theme="light
     }
     /* The sheet and its dimmed backdrop live inside the page's own layer, which is lifted above the
        header while the sheet is open, so a tap on the sheet always reaches the sheet. */
-    body.chars-open .wrap { z-index: 111; }
+    body.chars-open .wrap:not(.about) { z-index: 111; }
     body.chars-open .char-wrap::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 59; }
 }
 
@@ -637,6 +637,7 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
     .section-title { font-size: 13px; }
     .multi-pill { display: none; }
     .row-meta { gap: 4px 8px; font-size: 12px; }
+    .row-meta .set { white-space: normal; }
     .row-meta .badge { letter-spacing: 0.04em; padding: 1px 6px; }
     .section-line { min-width: 8px; }
 }
@@ -647,7 +648,6 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
     .toolbar .chip .lbl-s { font-size: 9.5px; letter-spacing: 0; }
     .row-meta .when-group { gap: 6px; flex-wrap: wrap; }
     .section-label { letter-spacing: 0.06em; }
-    .row-meta .set { white-space: normal; }
 }
 
 .empty { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }

@@ -16,7 +16,9 @@
 .toc a { padding: 8px 14px; border: 1px solid var(--border-2); border-radius: 99px; text-decoration: none; font-size: .9rem; }
 .toc a:hover { background: var(--card-hov); }
 .guide ul { padding-left: 1.3em; margin-bottom: 12px; }
-/* The same text style at the foot of the other pages, set apart from the tool above it. */
+/* The same text style at the foot of the other pages, set apart from the tool above it,
+   and layered under it, so the tool's menus open over this text. */
+.wrap.about { z-index: 0; }
 .about { margin-top: 44px; padding: 8px 20px 0; border-top: 1px solid var(--border); font-size: .95rem; }
 .about h2 { font-size: 1.2rem; margin: 26px 0 8px; }
 .about .more { margin-top: 24px; }

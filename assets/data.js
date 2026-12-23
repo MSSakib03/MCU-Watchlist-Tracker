@@ -149,7 +149,7 @@ window.MCU_TITLES = [
     { id: 'c70',         title: 'Marvel Zombies', date: '2025-09-24', type: 'animation', phase: 6, main: false, chrono: 903, era: 'alt', setIn: 'Zombie universe', note: 'Follows the What If...? zombie episode.' },
     { id: 'c76',         title: 'Wonder Man', date: '2026-01-27', type: 'series', phase: 6, main: false, chrono: 865, era: 'modern', setIn: 'Post-Blip' },
     { id: 's_dd2',       title: 'Daredevil: Born Again (Season 2)', date: '2026-03-24', type: 'series', phase: 6, main: false, chrono: 870, era: 'modern', setIn: 'After Born Again S1' },
-    { id: 'x_punisher',  title: 'The Punisher: One Last Kill', date: '2026-05-12', type: 'special', phase: 6, main: false, chrono: 872, era: 'modern', setIn: 'After Born Again S2' },
+    { id: 'x_punisher',  title: 'The Punisher: One Last Kill', date: '2026-05-12', type: 'special', phase: 6, main: false, chrono: 872, era: 'modern', setIn: 'Before and during Born Again S2' },
     { id: 'o_sp4',       title: 'Spider-Man: Brand New Day', date: '2026-07-31', type: 'movie', phase: 6, main: false, chrono: 875, era: 'modern', setIn: 'Years after No Way Home' },
     { id: 's_vision',    title: 'VisionQuest', date: '2026-10-13', type: 'series', phase: 6, main: false, chrono: 880, era: 'modern', setIn: 'c. 2028' },
     { id: 'm26_dd',      title: 'Avengers: Doomsday', date: '2026-12-18', type: 'movie', phase: 6, main: true,  chrono: 895, era: 'modern', setIn: '2028', note: 'Part one of the two-film finale of the Multiverse Saga; Avengers: Secret Wars follows. Set in 2028, the MCU’s present day.' },
