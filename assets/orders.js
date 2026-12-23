@@ -487,10 +487,20 @@
         if (b.classList.contains('or-rm')) {
             var rid = b.closest('.or-item').dataset.id, at = l.ids.indexOf(rid);
             if (at === -1) { paint('.or-back'); return; }   // already taken out in another tab
+            var row = b.closest('.or-item'), old = row.getBoundingClientRect().top, after = row.nextElementSibling;
+            if (!after && row.previousElementSibling) old = row.previousElementSibling.getBoundingClientRect().top;
             l.ids.splice(at, 1);
             undo = { id: rid, at: at, list: l.id };
             save();
-            paint('[data-or="undo"]');
+            paint();
+            // The rows stay where they were on the screen, so several can be taken out in a row; the
+            // Undo above the list may be out of sight, so the message has one too.
+            var near = root.querySelector('.or-item[data-id="' + (l.ids[at] || l.ids[at - 1]) + '"]');
+            if (near) {
+                window.scrollBy({ top: near.getBoundingClientRect().top - old, behavior: 'instant' });
+                near.querySelector('.or-rm').focus({ preventScroll: true });
+            } else root.querySelector('[data-or="undo"]').focus();
+            toast('Took out ' + BY[rid].title, { action: 'Undo', run: function () { putBack(l.id, rid, at); } });
             return;
         }
         switch (b.dataset.or) {

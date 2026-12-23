@@ -182,6 +182,7 @@ spider-man-flowchart.html  Spider-Man flowchart
 profile.html          My Profile: top 10, badges, watch history
 my-orders.html        My Orders: your own watch orders
 watch-order.html      Watch Order Guide (written by tools/build-seo.js, don't edit by hand)
+404.html              shown for an address that doesn't exist
 sitemap.xml, llms.txt page lists for search engines and AI tools (written by tools/build-seo.js)
 LICENSE               MIT license
 .github/workflows/indexnow.yml  tells Bing and others when the site changes

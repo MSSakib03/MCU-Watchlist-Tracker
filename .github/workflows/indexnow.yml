@@ -27,6 +27,7 @@ jobs:
           for i in $(seq 1 40); do
             live=yes
             for f in "$KEY.txt" sitemap.xml *.html; do
+              [ "$f" = 404.html ] && continue   # may answer with a "not found" status
               curl -fsS "${SITE}$f?$i" | cmp -s - "$f" || { live=; break; }
             done
             if [ "$live" ]; then exit 0; fi
