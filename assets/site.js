@@ -168,15 +168,23 @@
             b.className = 'toast-act';
             b.textContent = opt.action;
             b.addEventListener('click', function () {
-                toastEl.classList.remove('show');
-                clearTimeout(toastTimer);
+                hideToast();
                 if (opt.run) opt.run();
             });
             toastEl.appendChild(b);
         }
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, opt && opt.action ? 8000 : 3200);
+        toastTimer = setTimeout(hideToast, opt && opt.action ? 8000 : 3200);
+    }
+    // A faded toast keeps no button that Tab could still reach.
+    function hideToast() {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove('show');
+        toastTimer = setTimeout(function () {
+            var b = toastEl.querySelector('.toast-act');
+            if (b) b.remove();
+        }, 300);
     }
 
     /* ── Storage running out ──────────────────────────────────── */

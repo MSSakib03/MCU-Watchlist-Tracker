@@ -475,6 +475,8 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
 .spoil-on { filter: blur(5px); cursor: pointer; user-select: none; -webkit-user-select: none; transition: filter .2s; }
 .spoil-on:hover { filter: blur(3.5px); }
 .spoil-on:focus-visible { filter: blur(3.5px); outline: 2px solid var(--gold); outline-offset: 3px; }
+/* What the Tab key reaches going back up the page stops below the fixed header. */
+:is(main, .guide, .site-footer) :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin-top: 72px; }
 /* A highlighted row after a search result opens it. */
 .movie-row.found { box-shadow: 0 0 0 2px var(--gold) inset; }
 

@@ -221,6 +221,11 @@
     root.addEventListener('focusout', function () { if (later) setTimeout(repaint, 0); });
     // Marks made in the site search on this page, or while this page waited behind the Back button.
     window.addEventListener('mcu-watched', repaint);
+    // A page left open past midnight: badges count what came out that day.
+    var day = new Date().toDateString();
+    function newDay() { var d = new Date().toDateString(); if (d !== day) { day = d; repaint(); } }
+    document.addEventListener('visibilitychange', newDay);
+    setInterval(newDay, 60000);
     window.addEventListener('pageshow', function (e) { if (e.persisted) repaint(); });
     window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf(PREFIX) === 0) repaint(); });
 })();

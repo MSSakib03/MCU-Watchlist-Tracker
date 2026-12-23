@@ -684,9 +684,12 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
 .to-top.show { opacity: 1; pointer-events: auto; }
 .to-top svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Keyboard focus in the list stops clear of the toolbar (on phones: of the header), and above the to-top button. */
+.list :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin: 130px 0 68px; }
 /* On phones a sticky toolbar eats too much of the screen. */
 @media (max-width: 640px) {
     .toolbar { position: static; margin: 0 0 6px; backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
+    .list :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin-top: 72px; }
 }
 @media (max-width: 520px) {
     .hero { margin-bottom: 10px; }
