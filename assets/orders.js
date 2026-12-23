@@ -626,6 +626,11 @@
         if (!e.key || e.key === KEY) reread();
         refresh();
     });
+    // A page left open past midnight: what came out that day can be ticked now.
+    var day = today().getTime();
+    function newDay() { if (today().getTime() !== day) { day = today().getTime(); refresh(); } }
+    document.addEventListener('visibilitychange', newDay);
+    setInterval(newDay, 60000);
     // Marks made in the site search on this page, and changes made while this page waited behind
     // the Back button.
     window.addEventListener('mcu-watched', refresh);

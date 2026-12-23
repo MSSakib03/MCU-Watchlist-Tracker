@@ -182,7 +182,6 @@
     // open, so ticking it again, or an Undo, brings them back instead of stamping today.
     var JR = window.MCU_SITE && MCU_SITE.journal;
     var jrKept = JR ? JR.kept : {};
-    function forgetKept() { Object.keys(jrKept).forEach(function (id) { delete jrKept[id]; }); }
     function logWatch(id, on) { if (!shared && JR) JR.onWatch(id, on); }
     // Undo puts a title's marks back exactly as they were, a missing date included.
     var MARKS = ['wt', 'ep', 'sk', 'dt', 'n'];
@@ -191,7 +190,18 @@
         MARKS.forEach(function (ty, i) { if (s.v[i] == null) store.remove(key(s.id, ty)); else store.set(key(s.id, ty), s.v[i]); });
         if (s.kept) jrKept[s.id] = s.kept; else delete jrKept[s.id];
     }
-    function undoTo(snaps) { return function () { snaps.forEach(putBack); refresh(); badgeCheck(); toast('Undone'); }; }
+    // Called right after the change. A title changed again since (a new date, a mark on another page
+    // or in another tab) is left as it is now, so an Undo clicked late never loses the newer change.
+    function undoTo(snaps) {
+        function now(s) { return snapshot(s.id).v.join('|'); }
+        var after = snaps.map(now);
+        return function () {
+            var same = snaps.filter(function (s, i) { return now(s) === after[i]; }), left = snaps.length - same.length;
+            same.forEach(putBack);
+            refresh(); badgeCheck();
+            toast(!left ? 'Undone' : same.length ? 'Undone, except for ' + left + ' title' + (left === 1 ? '' : 's') + ' changed since' : 'Nothing undone: it was changed again since.');
+        };
+    }
     function saveEp(t, bits) {
         if (shared) { toast('These are someone else’s marks. Go back to yours to make changes.'); return; }
         var was = isOn(t.id, 'wt'), done = epCount(bits);
@@ -721,7 +731,11 @@
             b.type = 'button';
             b.title = p.tip + ' (' + p.ids.length + ' titles)';
             b.setAttribute('aria-pressed', String(!!path && path.key === p.key));
-            b.addEventListener('click', function () { if (path && path.key === p.key) closeShow(); else pickPath(p.key); });
+            b.addEventListener('click', function () {
+                if (!path || path.key !== p.key) { pickPath(p.key); return; }
+                store.set('mcu-path', p.key);   // another tab may have left the path since
+                closeShow();
+            });
             pathBox.appendChild(b);
         });
 
@@ -1111,10 +1125,9 @@
             });
         }
         if (viewKey === 'chrono') {
-            if (t.setIn) { meta.appendChild(el('span', 'sep')); meta.appendChild(text('span', 'set', 'Set: ' + t.setIn)); }
+            if (t.setIn) meta.appendChild(text('span', 'set dotted', 'Set: ' + t.setIn));
             if (isMcu(t)) {
-                meta.appendChild(el('span', 'sep'));
-                var ph = text('span', 'phase', PHASES[t.phase] && t.phase > 6 ? 'After Secret Wars' : 'Phase ' + t.phase);
+                var ph = text('span', 'phase dotted', PHASES[t.phase] && t.phase > 6 ? 'After Secret Wars' : 'Phase ' + t.phase);
                 ph.style.color = 'var(--ph-' + t.phase + ')';
                 meta.appendChild(ph);
             }
@@ -1606,6 +1619,8 @@
         var foot = document.getElementById('total-count');
         if (foot) setText(foot, String(items.length));
         if (window.MCU_SITE) { MCU_SITE.paint(); if (fNotes) paintNotes(); }
+        // In spoiler-free mode an open Characters panel counts with marks from another tab too.
+        if (chPanel && !chPanel.hidden) paintCharPanel();
     }
 
     // Marks (or unmarks) only the released titles currently shown in the section, so the
@@ -1630,7 +1645,13 @@
     // page stays open past midnight, reload it so new releases unlock and countdowns move.
     var loadedDay = today().getTime();
     // With storage blocked a reload would lose the marks, so the page is left as it is.
-    function checkDay() { if (!memory && today().getTime() !== loadedDay) window.location.reload(); }
+    // Nor in the middle of typing, or with a panel or dialog open: that waits until it's done.
+    var lastInput = 0;
+    ['keydown', 'input'].forEach(function (n) { document.addEventListener(n, function () { lastInput = Date.now(); }, true); });
+    function inUse() {
+        return Date.now() - lastInput < 30000 || (showPanel && !showPanel.hidden) || !chPanel.hidden || document.documentElement.classList.contains('sx-lock');
+    }
+    function checkDay() { if (!memory && today().getTime() !== loadedDay && !inUse()) window.location.reload(); }
     document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDay(); });
     setInterval(checkDay, 60000);
 
@@ -1913,8 +1934,8 @@
         'reset-wt': function () {
             if (!window.confirm('Clear every “watched” mark, episode tick and watch date? Downloads, ratings and notes are kept. This affects all views.')) return;
             progressKeys().forEach(function (k) { if (/-(wt|ep|dt|n)$/.test(k)) store.remove(k); });
-            forgetKept();
-            refresh(); applySort(); toast('Watched marks cleared');
+            if (JR) JR.forget();
+            refresh(); applySort(); badgeCheck(); toast('Watched marks cleared');
         },
         'reset-sk': function () {
             var n = progressKeys().filter(function (k) { return /-sk$/.test(k); });
@@ -1926,8 +1947,8 @@
         'reset-all': function () {
             if (!window.confirm('Reset ALL progress (watched, downloaded, skipped, dates, ratings and notes) in every view? Consider exporting a backup first.')) return;
             progressKeys().forEach(function (k) { store.remove(k); });
-            forgetKept();
-            refresh(); applySort(); toast('All progress reset');
+            if (JR) JR.forget();
+            refresh(); applySort(); badgeCheck(); toast('All progress reset');
         }
     };
 

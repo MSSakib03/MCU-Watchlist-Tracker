@@ -610,10 +610,12 @@
         return v <= ymd(new Date());
     }
     // Unticking keeps the date and count it clears for as long as the page is open, so ticking the
-    // title again brings them back instead of stamping today.
-    var kept = {};
+    // title again brings them back instead of stamping today. A reset or a restore forgets them, on
+    // every open page: it changes CLEARED, and what was kept before that no longer counts.
+    var kept = {}, CLEARED = 'mcu-cleared';
     var journal = {
         kept: kept,
+        forget: function () { Object.keys(kept).forEach(function (id) { delete kept[id]; }); put(CLEARED, Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); },
         today: function () { return ymd(new Date()); },
         valid: goodDate,
         date: function (id) { var v = get(PREFIX + id + '-dt'); return goodDate(v) ? v : null; },
@@ -628,11 +630,12 @@
         onWatch: function (id, on) {
             var dt = get(PREFIX + id + '-dt'), n = get(PREFIX + id + '-n'), k = kept[id];
             delete kept[id];
+            if (k && k.at !== get(CLEARED)) k = null;
             if (on) {
                 if (k && k.n && !n) put(PREFIX + id + '-n', k.n);
                 if (!journal.date(id)) journal.setDate(id, k && goodDate(k.dt) ? k.dt : ymd(new Date()));
             } else {
-                if (dt || n) kept[id] = { dt: dt, n: n };
+                if (dt || n) kept[id] = { dt: dt, n: n, at: get(CLEARED) };
                 put(PREFIX + id + '-dt', null); put(PREFIX + id + '-n', null);
             }
             if (window.MCU_BADGES) setTimeout(function () { window.MCU_BADGES.check(toast); }, 0);
@@ -875,6 +878,7 @@
             toast('This browser’s storage is full, so nothing from the backup was saved. Your marks are as they were.');
             return;
         }
+        if (replace) journal.forget();
         var msg = replace ? 'Restored the backup: ' + summary(counts(b.marks)) + '.' :
             added || addedOrders ? 'Added ' + [added ? plural(added, 'mark') : '', addedOrders ? plural(addedOrders, 'watch order') : ''].filter(Boolean).join(' and ') + ' from the backup.' : 'Nothing new in that backup: every mark is already here.';
         try { window.sessionStorage.setItem('mcu-site-toast', msg); } catch (e) { /* ignore */ }
