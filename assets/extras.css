@@ -305,6 +305,7 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 .mv-s-prog { height: 6px; border-radius: 99px; background: rgba(var(--ink),0.08); overflow: hidden; }
 .mv-s-prog i { display: block; height: 100%; border-radius: inherit; background: var(--u); transition: width .5s; }
 .mv-s-stats { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.mv-s-stats em { font-style: normal; }
 .mv-s-stats b { color: var(--heading); }
 .mv-s-stats span { color: var(--muted); }
 .mv-s-stats span::before { content: '·'; margin-right: 12px; }
@@ -405,3 +406,9 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 
 /* Cards stand off the page: a soft shadow in light mode, a faint top light in dark. */
 .sum-card, .link-card, .simple-col, .mv-side, .mv-row, .seg { box-shadow: var(--shadow-card); }
+
+/* High contrast: keep the progress bars and the world's own colour. */
+@media (forced-colors: active) {
+    .cp-bar i, .mv-s-head .dot, .ph-dot { forced-color-adjust: none; }
+    .cp-bar { border: 1px solid CanvasText; }
+}

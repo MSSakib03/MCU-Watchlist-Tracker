@@ -145,19 +145,21 @@ window.MCU_CHARTS = {
             ['m9', 'm10', 'cross'], ['m25_ff', 'm26_dd', 'cross', 'h'], ['o_thunder', 'm26_dd', 'cross'],
             // Cameos that tie the newer heroes in: Banner and Carol Danvers in Shang-Chi's end scene,
             // Bruce Banner as Jen's cousin in She-Hulk, Trevor Slattery from Iron Man 3 in Wonder Man
-            ['m15', 'o_shang', 'cameo'], ['o_capmar', 'o_shang', 'cameo'], ['m15', 's_shehulk', 'cross'], ['o1', 'c76', 'cross', 'v'],
+            ['m15', 'o_shang', 'cameo'], ['o_capmar', 'o_shang', 'cameo'], ['m15', 's_shehulk', 'cross'], ['o1', 'c76', 'cross', 'h'],
             // Captain America
             ['m1', 'm5', 'story'], ['m5', 'm9', 'story'], ['m9', 'o_bw', 'story'], ['o_bw', 'o_thunder', 'story'],
             // Yelena, from Black Widow's end scene, hunts Clint in Hawkeye
             ['o_bw', 's_hawkeye', 'cross'],
-            ['s_falcon', 'm24_cap4', 'story'], ['m24_cap4', 'o_thunder', 'story'],
+            ['s_falcon', 'm24_cap4', 'story'],
+            // Ross and the Leader return from The Incredible Hulk; the Celestial from Eternals is what they fight over
+            ['o_hulk', 'm24_cap4', 'cross'], ['o_eternals', 'm24_cap4', 'cross'], ['m24_cap4', 'o_thunder', 'story'],
             // Spider-Man
             ['m10', 'm16', 'story'], ['m16', 'm19_nwh', 'story'], ['m19_nwh', 'o_sp4', 'story'],
             // Magic
-            ['m11', 'm20_doc2', 'story'], ['s_wanda', 'm20_doc2', 'story'], ['m11', 'o_shang', 'cross'], ['s_wanda', 's_agatha', 'story'], ['s_wanda', 's_vision', 'story'],
+            ['m11', 'm20_doc2', 'story'], ['m19_nwh', 'm20_doc2', 'cross'], ['s_wanda', 'm20_doc2', 'story'], ['m11', 'o_shang', 'cross'], ['s_wanda', 's_agatha', 'story'], ['s_wanda', 's_vision', 'story'],
             // Thor, Loki and the TVA
             ['m3', 'o_thor2', 'story'], ['o_thor2', 'm12', 'story'], ['m12', 'o_thor4', 'story'],
-            ['s_loki1', 's_loki2', 'story'], ['s_loki2', 'm23_dw', 'story'],
+            ['m15', 's_loki1', 'cross'], ['s_loki1', 's_loki2', 'story'], ['s_loki2', 'm23_dw', 'story'],
             // Cosmic
             ['m6', 'o2', 'story'], ['o2', 'c58', 'story'], ['c58', 'o_gotg3', 'story'],
             ['o_capmar', 'o_marvels', 'story'], ['s_msmarvel', 'o_marvels', 'story'], ['o_capmar', 's_secret', 'story'],
@@ -166,16 +168,18 @@ window.MCU_CHARTS = {
             // Street level
             ['c16', 'c20', 'story'], ['c20', 'c24', 'story'], ['c17', 'c24', 'story'], ['c21', 'c24', 'story'], ['c23', 'c24', 'story'], ['c24', 'c32', 'story'],
             ['c17', 'c29', 'story'], ['c29', 'c35', 'story'], ['c21', 'c30', 'story'], ['c23', 'c31', 'story'],
-            ['c20', 'c28', 'story'], ['c28', 'c34', 'story'],
-            ['c32', 's_daredevil', 'story'], ['s_hawkeye', 's_echo', 'story'], ['s_echo', 's_daredevil', 'story'],
-            ['s_daredevil', 's_dd2', 'story'], ['s_dd2', 'x_punisher', 'story'], ['s_dd2', 'x_dd3', 'story'],
+            ['c20', 'c28', 'story'], ['c28', 'c34', 'story'], ['c34', 'x_punisher', 'story'],
+            ['c32', 's_daredevil', 'story'], ['c32', 's_hawkeye', 'story'], ['s_hawkeye', 's_echo', 'story'], ['s_echo', 's_daredevil', 'story'],
+            ['s_daredevil', 's_dd2', 'story'], ['s_dd2', 'x_dd3', 'story'],
+            // Frank breaks out of Fisk's jail at the end of Born Again Season 1; the special goes on from there
+            ['s_daredevil', 'x_punisher', 'story'],
             // Matt Murdock meets Jen Walters in She-Hulk
             ['c32', 's_shehulk', 'cross']
         ],
         notes: [
             'Each column follows one group of heroes, by release year. The coloured dot on a card shows its phase; a year that holds the end of one phase and the start of the next is marked with both. The thick accent-coloured lines show where one column leads into another, and the team-up films in the middle are where the columns meet.',
             'Essential titles have a glowing edge. Cards with a dashed edge are not out yet.',
-            'Eternals, Moon Knight, Werewolf by Night, X-Men and Ghost Rider have no link to another title on this chart yet.',
+            'Moon Knight, Werewolf by Night, X-Men and Ghost Rider have no link to another title on this chart yet.',
             'Animation and the One-Shots are left off to keep the chart readable. You can track them in the Watchlist under “Complete MCU”.',
             'Crossovers with other Marvel universes are on the X-Men Timeline, the Spider-Man Flowchart and MCU Connections.'
         ]
@@ -196,7 +200,7 @@ window.MCU_CHARTS = {
                 { label: 'Wade and Logan', sub: 'Their own stories', color: 'var(--hue-magenta)', stops: [
                     { id: 'xm_dp1' }, { id: 'xm_dp2' }, { id: 'xm_logan', sub: 'set in 2029' }] },
                 { label: 'Into the MCU', sub: 'Where the X-Men cross over', color: 'var(--u-mcu)', stops: [
-                    { id: 'm23_dw' }, { id: 'm26_dd' }] }
+                    { id: 'o_marvels', sub: 'Beast in the end scene' }, { id: 'm23_dw' }, { id: 'm26_dd' }] }
             ],
             note: 'The New Mutants, the animated shows, Legion and The Gifted stand on their own, so they are left out.'
         },
@@ -394,7 +398,9 @@ window.MCU_MULTIVERSE = {
           about: 'Agents of S.H.I.E.L.D., Agent Carter and the Hulu and Freeform shows. They began in the MCU’s world, but Marvel no longer counts them.',
           meets: [
               ['o_thor2', 'Agents of S.H.I.E.L.D. cleans up after the battle in London.'],
-              ['m5', 'Agents of S.H.I.E.L.D. lives through the fall of S.H.I.E.L.D. from this film.']
+              ['m5', 'Agents of S.H.I.E.L.D. lives through the fall of S.H.I.E.L.D. from this film.'],
+              ['m7', 'Fury’s helicarrier comes from Coulson’s secret project in Agents of S.H.I.E.L.D.'],
+              ['m20_doc2', 'Anson Mount, Black Bolt in Inhumans, plays another version of him on Earth-838.']
           ] },
         { key: 'alt', multi: true, name: 'What If & other worlds', short: 'What If', earth: 'MCU branches', mini: 'Branches',  color: 'var(--hue-cyan)', page: 'chronological.html',
           src: ['mcu:alt'], kind: 'branch',

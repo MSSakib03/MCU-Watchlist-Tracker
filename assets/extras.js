@@ -743,7 +743,7 @@
         function statLine(pool) {
             var s = stats(pool), left = hours(s.left, s.approx), f = s.total ? Math.round(s.done / s.total * 100) : 0;
             return '<div class="mv-s-prog"><i style="width:' + f + '%"></i></div>' +
-                '<p class="mv-s-stats"><b>' + s.done + '</b> of ' + s.total + ' watched' +
+                '<p class="mv-s-stats"><em><b>' + s.done + '</b> of ' + s.total + ' watched</em>' +
                 (left && s.done < s.total ? '<span>' + left + ' left</span>' : s.total && s.done === s.total ? '<span>All done</span>' : '') +
                 (s.coming ? '<span>' + s.coming + ' coming</span>' : '') + '</p>';
         }
@@ -909,8 +909,8 @@
             var ids = Object.keys(targets).filter(function (id) { return BY_ID[id]; })
                 .sort(function (a, b) { return sortTime(BY_ID[a]) - sortTime(BY_ID[b]); });
             var sec1 = el('section', 'links-section');
-            sec1.appendChild(text('h2', 'links-h', 'Watch these before…'));
-            sec1.appendChild(text('p', 'links-lead', 'Each MCU title below brings back a character or story from another universe. “Needed” means you will miss who someone is without it; “Linked” is a nod or a shared setting.'));
+            sec1.appendChild(text('h2', 'links-h', 'What to watch with each MCU title'));
+            sec1.appendChild(text('p', 'links-lead', 'Each MCU title below brings back a character or story from another universe. “Needed” means you will miss who someone is without it; “Linked” is a nod or a shared setting. “Watch after” marks the ones that follow on from the MCU title instead.'));
             ids.forEach(function (id) {
                 var m = BY_ID[id];
                 var card = el('article', 'link-card');
@@ -923,8 +923,10 @@
                 head.appendChild(watchBtn(m));
                 card.appendChild(head);
                 var list = el('ul', 'link-list');
-                targets[id].sort(function (a, b) { return (a.link === b.link ? 0 : a.link === 'needed' ? -1 : 1) || (sortTime(a) - sortTime(b)); })
-                    .forEach(function (t) { list.appendChild(item(t)); });
+                // A title that came out later picks up from this one, so it goes last and says so.
+                var after = function (t) { return sortTime(t) > sortTime(m); };
+                targets[id].sort(function (a, b) { return after(a) - after(b) || (a.link === b.link ? 0 : a.link === 'needed' ? -1 : 1) || (sortTime(a) - sortTime(b)); })
+                    .forEach(function (t) { list.appendChild(item(t, false, after(t))); });
                 card.appendChild(list);
                 sec1.appendChild(card);
             });
@@ -959,12 +961,13 @@
             paintToggles();
         }
 
-        function item(t, plain) {
+        function item(t, plain, after) {
             var li = el('li', 'link-item');
             li.setAttribute('data-holder', '');
             var main = el('div', 'link-main');
             var top = el('div', 'link-top');
             if (!plain) top.appendChild(text('span', 'badge ' + (t.link === 'needed' ? 'key' : 'link'), t.link === 'needed' ? 'Needed' : 'Linked'));
+            if (after) top.appendChild(text('span', 'badge opt', 'Watch after'));
             var ub = text('span', 'badge universe', UNIVERSES[t.universe].label);
             ub.style.setProperty('--u', UNIVERSES[t.universe].color);
             top.appendChild(ub);

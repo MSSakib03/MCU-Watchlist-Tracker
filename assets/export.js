@@ -408,6 +408,17 @@
             svg.appendChild(t);
             var s = node('text', { x: W - PAD, y: 40, style: 'fill:' + normColor(rootCs.getPropertyValue('--muted').trim() || bodyCs.color) + ";font-family:'DM Sans', system-ui, sans-serif;font-size:12px;text-anchor:end" });
             s.textContent = SITE + (job.note ? ' · ' + job.note : '');
+            // On a narrow picture the two would run into each other, so the site's name goes under the title.
+            var mc = document.createElement('canvas').getContext('2d');
+            if (mc) {
+                mc.font = "700 28px 'Cormorant Garamond', Georgia, serif";
+                var tw = mc.measureText(title).width;
+                mc.font = "12px 'DM Sans', system-ui, sans-serif";
+                if (tw + mc.measureText(s.textContent).width + 16 > W - PAD * 2) {
+                    t.setAttribute('y', 30); s.setAttribute('x', PAD); s.setAttribute('y', 50);
+                    s.style.textAnchor = 'start';
+                }
+            }
             svg.appendChild(s);
             var y = HEAD;
             drawn.forEach(function (d) {

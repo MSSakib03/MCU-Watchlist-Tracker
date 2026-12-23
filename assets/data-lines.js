@@ -137,7 +137,7 @@ window.MCU_LINES = {
             ['m19_nwh', 'sp_morbius', 'cross', 'The Vulture lands here'],
             ['m10', 'sp_verse2', 'nod', 'Donald Glover’s Prowler'],
             ['sp_tv67', 'm19_nwh', 'nod', 'The pointing meme, live'],
-            ['xm_dofp', 'xm_fc', 'jump', 'Logan is sent back to 1973'],
+            ['xm_dofp', 'xm_fc', 'jump', 'Logan is sent back to the younger cast, in 1973'],
             ['xm_x3', 'o_marvels', 'cross', 'Beast greets Monica'],
             ['xm_x3', 'm26_dd', 'cross', 'The original cast returns'],
             ['xm_logan', 'm23_dw', 'cross', 'Logan’s grave, and Laura'],
@@ -189,6 +189,7 @@ window.MCU_LINES = {
     },
 
     xmen: {
+        // Deadpool & Wolverine opens in 2024 on Wade's Earth, but follows The Marvels as in data.js.
         axis: 'story', tick: 'year', essential: false,
         lines: [
             { key: 'new', name: 'The changed timeline', short: 'Changed timeline', color: 'var(--hue-blue)', side: 0, ids: [
@@ -205,7 +206,7 @@ window.MCU_LINES = {
                 { key: 'dofp23', id: 'xm_dofp', at: 2023, label: 'Days of Future Past (2023)' }
               ], fork: { from: 'dofp73', label: 'Before Logan changes 1973' }, end: { stop: 'Erased' }, spoil: true },
             { key: 'mcu', name: 'The MCU', short: 'MCU', color: 'var(--u-mcu)', side: 1, ids: [
-                { id: 'm23_dw', at: 2024.5 }, { id: 'o_marvels', at: 2026.5 }, { id: 'm26_dd', at: 2028.5 }
+                { id: 'o_marvels', at: 2026.5 }, { id: 'm23_dw', at: 2026.6, tick: '2024 (Earth-10005)' }, { id: 'm26_dd', at: 2028.5 }
               ], origin: 'Earth-616' }
         ],
         events: [

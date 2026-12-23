@@ -265,3 +265,9 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
     .lm.exporting .lm-legend { flex-wrap: wrap; overflow: visible; margin: 0 0 10px; padding: 0; }
     .lm-panel { bottom: 8px; border-radius: 16px; }
 }
+
+/* High contrast: the browser drops backgrounds, but these colours are the key to the lines. */
+@media (forced-colors: active) {
+    .lm-lg i, .lm-chip i, .lm-p-line i, .lm-prog .cp-bar i { forced-color-adjust: none; }
+    .lm-prog .cp-bar { border: 1px solid CanvasText; }
+}

@@ -610,7 +610,7 @@
                     grow = more;
                     continue;
                 }
-                if (!labelMiss.length || tries >= 24) break;
+                if (!labelMiss.length || tries >= 40) break;
                 labelMiss.forEach(function (k) { grow[k] = (grow[k] || 0) + 1; });
             }
             if (essSeg) essSeg.mark(essential ? 'ess' : 'all');
@@ -665,7 +665,7 @@
         // gathered by stop for the List, which has no room to write them on the lines.
         var NOTE_FONT = 'italic 500 10.5px "DM Sans", system-ui', JUMP_FONT = '600 10.5px "DM Sans", system-ui';
         // How often the Map opens up before a name may cover another stop's dot.
-        var ROOM_TRIES = 9;
+        var ROOM_TRIES = 24;
         function listNotes() {
             var n = {};
             function add(k, txt, ids) {
@@ -689,7 +689,8 @@
             });
             return n;
         }
-        function noteLines(nt, room) { return nt ? wrapN(nt.t.join(' · '), room, NOTE_FONT, 3) : []; }
+        // Every note in full, each sign kept on the line of the words it belongs to.
+        function noteLines(nt, room) { return nt ? wrapN(nt.t.map(function (x) { return x.replace(' ', '\u00a0'); }).join(' · '), room, NOTE_FONT, 12) : []; }
         function listRoom() {
             var c = listCols(), g = {}, any = false, notes = listNotes();
             lay.all.forEach(function (s) {
@@ -882,7 +883,7 @@
                     stubSpots(g).some(function (c) {
                         var x0 = c[0] > 0 ? g.ea + 6 : g.ea - 6 - w, y0 = g.eb + c[1];
                         var tr = [[x0, y0 - 7], [x0 + w, y0 - 7], [x0 + w, y0 + 5], [x0, y0 + 5]];
-                        if (y0 < 30 || y0 > lay.lenB - 8) return false;
+                        if (x0 < 4 || y0 < 30 || y0 > lay.lenB - 8) return false;
                         if (keep.hits(tr) || rects.hits(tr)) return false;
                         rects.push(tr); stubRectsAll.push(tr);
                         got = { side: c[0], dy: c[1] };
@@ -1211,7 +1212,7 @@
                     var out1 = released(s.t), w = out1 && watched(s.id);
                     var meta = [released(s.t) ? (spec.axis === 'release' ? String(parts(s.t).y) : (s.t.setIn || String(parts(s.t).y))) : fmt(s.t)];
                     if (v.side !== 0 || vis.lines.length > 1) meta.push(v.def.short || v.def.name);
-                    if (s === v.stops[0] && v.origin) meta.push(v.origin);
+                    if (s === v.stops[0] && v.origin && v.origin !== meta[0]) meta.push(v.origin);
                     if (inter[s.key]) meta.push(inter[s.key] + ' lines meet');
                     var dim = dimLine(v.key) ? ' dim' : '';
                     // Rows are taller on a narrow screen, so a long title can take two lines.
