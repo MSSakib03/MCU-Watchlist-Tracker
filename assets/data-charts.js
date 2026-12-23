@@ -155,8 +155,10 @@ window.MCU_CHARTS = {
             ['o_hulk', 'm24_cap4', 'cross'], ['o_eternals', 'm24_cap4', 'cross'], ['m24_cap4', 'o_thunder', 'story'],
             // Spider-Man
             ['m10', 'm16', 'story'], ['m16', 'm19_nwh', 'story'], ['m19_nwh', 'o_sp4', 'story'],
+            // Jean Grey, first seen in Brand New Day, goes on to the X-Men film
+            ['o_sp4', 'x_xmen28', 'cross'],
             // Magic
-            ['m11', 'm20_doc2', 'story'], ['m19_nwh', 'm20_doc2', 'cross'], ['s_wanda', 'm20_doc2', 'story'], ['m11', 'o_shang', 'cross'], ['s_wanda', 's_agatha', 'story'], ['s_wanda', 's_vision', 'story'],
+            ['m11', 'm20_doc2', 'story'], ['m19_nwh', 'm20_doc2', 'cross'], ['s_wanda', 'm20_doc2', 'story'], ['m11', 'o_shang', 'cross'], ['s_wanda', 's_agatha', 'story'], ['s_wanda', 's_vision', 'story'], ['s_agatha', 's_vision', 'story'],
             // Thor, Loki and the TVA
             ['m3', 'o_thor2', 'story'], ['o_thor2', 'm12', 'story'], ['m12', 'o_thor4', 'story'],
             ['m15', 's_loki1', 'cross'], ['s_loki1', 's_loki2', 'story'], ['s_loki2', 'm23_dw', 'story'],
@@ -173,13 +175,15 @@ window.MCU_CHARTS = {
             ['s_daredevil', 's_dd2', 'story'], ['s_dd2', 'x_dd3', 'story'],
             // Frank breaks out of Fisk's jail at the end of Born Again Season 1; the special goes on from there
             ['s_daredevil', 'x_punisher', 'story'],
+            // Frank Castle is next in Spider-Man: Brand New Day
+            ['x_punisher', 'o_sp4', 'cross', 'h'],
             // Matt Murdock meets Jen Walters in She-Hulk
             ['c32', 's_shehulk', 'cross']
         ],
         notes: [
             'Each column follows one group of heroes, by release year. The coloured dot on a card shows its phase; a year that holds the end of one phase and the start of the next is marked with both. The thick accent-coloured lines show where one column leads into another, and the team-up films in the middle are where the columns meet.',
             'Essential titles have a glowing edge. Cards with a dashed edge are not out yet.',
-            'Moon Knight, Werewolf by Night, X-Men and Ghost Rider have no link to another title on this chart yet.',
+            'Moon Knight, Werewolf by Night and Ghost Rider have no link to another title on this chart yet.',
             'Animation and the One-Shots are left off to keep the chart readable. You can track them in the Watchlist under “Complete MCU”.',
             'Crossovers with other Marvel universes are on the X-Men Timeline, the Spider-Man Flowchart and MCU Connections.'
         ]
@@ -256,7 +260,7 @@ window.MCU_CHARTS = {
             ['xm_dp1', 'xm_dp2', 'story'],
             ['xm_dp2', 'm23_dw', 'cross'], ['xm_logan', 'm23_dw', 'cross'],
             ['xm_x3', 'o_marvels', 'cross'], ['xm_x3', 'm26_dd', 'cross'],
-            ['o_marvels', 'm23_dw', 'story'], ['m23_dw', 'm26_dd', 'story']
+            ['m23_dw', 'm26_dd', 'story']
         ],
         notes: [
             'X-Men: The Animated Series and X-Men ’97 are their own universe, and so are Legion and The Gifted, so they are not on this chart.',

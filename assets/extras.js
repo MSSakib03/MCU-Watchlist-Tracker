@@ -1234,11 +1234,11 @@
                         var vy = a.y + a.h;
                         d = 'M' + acx + ' ' + vy + ' L' + acx + ' ' + (ty - r) + ' Q' + acx + ' ' + ty + ' ' + (acx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;
                     } else {
-                        // Sideways from the card, then down beside the target.
+                        // Sideways from the card, then down (or up) beside the target.
                         var hx = toRight ? a.x + a.w : a.x, hy = a.y + a.h / 2;
-                        var gx = toRight ? b.x - 10 : b.x + b.w + 10;
-                        d = 'M' + hx + ' ' + hy + ' L' + (gx - dx * r) + ' ' + hy + ' Q' + gx + ' ' + hy + ' ' + gx + ' ' + (hy + r) +
-                            ' L' + gx + ' ' + (ty - r) + ' Q' + gx + ' ' + ty + ' ' + (gx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;
+                        var gx = toRight ? b.x - 10 : b.x + b.w + 10, rv = ty < hy ? -r : r;
+                        d = 'M' + hx + ' ' + hy + ' L' + (gx - dx * r) + ' ' + hy + ' Q' + gx + ' ' + hy + ' ' + gx + ' ' + (hy + rv) +
+                            ' L' + gx + ' ' + (ty - rv) + ' Q' + gx + ' ' + ty + ' ' + (gx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;
                     }
                 } else {
                     // Another column: leave from the side facing the target and come in from its side.

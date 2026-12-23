@@ -128,9 +128,13 @@ window.MCU_LINES = {
             ['m15', 'm1', 'jump', 'Steve goes back to Peggy'],
             ['c32', 's_hawkeye', 'cross', 'Kingpin turns up in Hawkeye'],
             ['c32', 'm19_nwh', 'nod', 'Matt Murdock is Peter’s lawyer'],
+            ['c32', 's_shehulk', 'cross', 'Daredevil meets She-Hulk'],
             ['s_echo', 's_daredevil', 'cross', 'Kingpin heads home'],
             ['m1', 'tv_carter1', 'nod', 'Peggy Carter after the war'],
+            ['o_thor2', 'tv_aos1', 'nod', 'Cleaning up after Greenwich'],
             ['tv_aos1', 'm5', 'nod', 'Lives through the fall of S.H.I.E.L.D.'],
+            ['tv_aos2', 'm7', 'cross', 'The helicarrier from the Theta Protocol'],
+            ['tv_inhumans', 'm20_doc2', 'nod', 'Anson Mount plays Black Bolt again'],
             ['c46', 'm20_doc2', 'cross', 'Captain Carter in live action'],
             ['sp_venom2', 'm19_nwh', 'cross', 'Eddie is pulled into the MCU'],
             ['m19_nwh', 'sp_venom3', 'cross', 'Eddie is sent home'],
@@ -142,6 +146,7 @@ window.MCU_LINES = {
             ['xm_x3', 'm26_dd', 'cross', 'The original cast returns'],
             ['xm_logan', 'm23_dw', 'cross', 'Logan’s grave, and Laura'],
             ['xm_tas', 'm20_doc2', 'nod', 'Professor X’s theme'],
+            ['xm_tas', 's_msmarvel', 'nod', 'The theme plays again in the finale'],
             ['lg_ff1', 'm23_dw', 'cross', 'Johnny Storm in the Void']
         ]
     },

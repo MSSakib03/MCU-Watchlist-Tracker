@@ -1589,6 +1589,10 @@
                 else if (anyFocus()) setFocus(null);
             }
         });
+        // Tabbing on to the links at the foot of the page puts the card away, or it would cover them.
+        document.addEventListener('focusin', function (e) {
+            if (!panel.hidden && e.target.matches(':focus-visible') && e.target.closest('.about, .site-footer')) closePanel();
+        });
         // Drag to pan the Map with a mouse: sideways in its frame, and up and down the page when
         // the map is taller than the window.
         var drag = null;
