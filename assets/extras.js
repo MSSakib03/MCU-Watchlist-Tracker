@@ -1236,6 +1236,8 @@
                     } else {
                         // Sideways from the card, then down (or up) beside the target.
                         var hx = toRight ? a.x + a.w : a.x, hy = a.y + a.h / 2;
+                        // Coming up from below, it goes in low on the card, clear of the arrows at its middle.
+                        if (ty < hy) { ty = Math.max(ty, Math.min(hy, b.y + b.h - 12)); r = Math.min(r, (hy - ty) / 2); }
                         var gx = toRight ? b.x - 10 : b.x + b.w + 10, rv = ty < hy ? -r : r;
                         d = 'M' + hx + ' ' + hy + ' L' + (gx - dx * r) + ' ' + hy + ' Q' + gx + ' ' + hy + ' ' + gx + ' ' + (hy + rv) +
                             ' L' + gx + ' ' + (ty - rv) + ' Q' + gx + ' ' + ty + ' ' + (gx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;

@@ -316,8 +316,8 @@
                     break;
                 }
             }
-            // Everything on the map is out: today is just past the last stop.
-            if (today == null && all.length) today = a[all[all.length - 1].key] + o.sp / 2;
+            // Everything on the map is out: today is just past the last stop (in the List, clear of its button).
+            if (today == null && all.length) today = a[all[all.length - 1].key] + (o.h ? o.sp / 2 : Math.max(o.sp / 2, 28));
         }
         return {
             all: all, rank: rank, pts: pts, laneB: b, b0: b0, ticks: ticks, today: today,
@@ -589,7 +589,7 @@
         function rebuild(animate, resetScroll) {
             var before = lay ? lay.pts : null;
             // A move still under way was heading for the old places.
-            if (anim) { cancelAnimationFrame(anim); anim = null; }
+            if (anim) { cancelAnimationFrame(anim); anim = null; root.classList.remove('moving'); }
             if (!tip.hidden) hideTip();
             lastW = scroller.clientWidth;
             vis = visible(model, on, essential);
@@ -649,8 +649,13 @@
                 // A frame this slow means a big map on a slow device: go straight to the end
                 // rather than redraw it many more times.
                 if (performance.now() - t0 > 28) k = 1;
-                if (k < 1) anim = requestAnimationFrame(step); else { anim = null; paint(target, 1); }
+                if (k < 1) { anim = requestAnimationFrame(step); return; }
+                paint(target, 1);
+                anim = requestAnimationFrame(function () { anim = requestAnimationFrame(function () { anim = null; root.classList.remove('moving'); }); });
             }
+            // Spoiler-free mode blurs a new text one frame after it is drawn, so while the map moves
+            // the texts it may hide are left out (see lines.css).
+            root.classList.add('moving');
             anim = requestAnimationFrame(step);
         }
 

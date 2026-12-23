@@ -156,7 +156,7 @@ window.MCU_CHARTS = {
             // Spider-Man
             ['m10', 'm16', 'story'], ['m16', 'm19_nwh', 'story'], ['m19_nwh', 'o_sp4', 'story'],
             // Jean Grey, first seen in Brand New Day, goes on to the X-Men film
-            ['o_sp4', 'x_xmen28', 'cross'],
+            ['o_sp4', 'x_xmen28', 'cross', 'v'],
             // Magic
             ['m11', 'm20_doc2', 'story'], ['m19_nwh', 'm20_doc2', 'cross'], ['s_wanda', 'm20_doc2', 'story'], ['m11', 'o_shang', 'cross'], ['s_wanda', 's_agatha', 'story'], ['s_wanda', 's_vision', 'story'], ['s_agatha', 's_vision', 'story'],
             // Thor, Loki and the TVA

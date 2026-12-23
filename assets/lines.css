@@ -181,6 +181,12 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-svg.hl .lm-ev.lit { opacity: 1; stroke-width: 3.2; }
 .lm-svg.hl .lm-row:not(.lit) { opacity: .45; }
 
+/* While the map moves its stops, spoiler-free mode has no time to blur each frame's texts. */
+html[data-spoilers="hide"] .lm.moving .lm-svg [data-spoil] { visibility: hidden; }
+
+/* A redrawn text is blurred at once: fading the blur in would leave it readable for a moment. */
+.lm .spoil-on { transition: none; }
+
 /* While the map is saved as a picture nothing on it may be half way through a fade. */
 .lm.exporting * { transition: none !important; animation: none !important; }
 
