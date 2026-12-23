@@ -1696,8 +1696,21 @@
         // out of sight at the time (another chart style was showing).
         function onWidth() {
             var w = scroller.clientWidth;
-            if (w && w !== lastW) { if (orient === 'v') rebuild(false); else lastW = w; }
+            if (!w || w === lastW) return;
+            if (orient === 'v') { rebuild(false); return; }
+            lastW = w;
+            if (place != null) scroller.scrollLeft = place;
+            rest = scroller.scrollLeft;
         }
+        // The Map's sideways place. Turning a phone can push a map near its end to the left; turning
+        // it back brings the place back, unless the map was moved in between.
+        var place = null, rest = -9;
+        scroller.addEventListener('scroll', function () {
+            var at = scroller.scrollLeft;
+            if (orient !== 'h' || scroller.clientWidth !== lastW || Math.abs(at - rest) <= 1) return;
+            rest = -9;
+            place = at;
+        }, { passive: true });
         if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(onWidth); }).observe(scroller);
         else window.addEventListener('resize', onWidth);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
