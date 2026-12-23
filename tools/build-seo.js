@@ -12,7 +12,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const BASE = 'https://mssakib03.github.io/MCU-Watchlist-Tracker/';
 // Paste the codes Google Search Console and Bing Webmaster Tools give for the "HTML tag" check, then run this.
-const VERIFY = { 'google-site-verification': '', 'msvalidate.01': '' };
+const VERIFY = { 'google-site-verification': 'LCpnE72WsLwp25UQZnQ-J1ABQf4Je0deIoV0GP9GLks', 'msvalidate.01': '' };
 const REPO = 'https://github.com/MSSakib03/MCU-Watchlist-Tracker';
 const NOW = new Date(), TODAY = NOW.toISOString().slice(0, 10);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
