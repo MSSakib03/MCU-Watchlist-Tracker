@@ -950,6 +950,7 @@
             var f = file.files && file.files[0];
             file.value = '';
             if (!f) return;
+            st.box.querySelector('#st-confirm').hidden = true;   // the plan for a file picked before this one
             // Without the title list every mark in the file would look unknown, and replacing would lose yours.
             if (!window.MCU_TITLES || !window.MCU_EXTENDED || !data().list.length) { DATA = null; toast('The list of titles didn’t load, so a backup can’t be read right now. Reload the page and try again.'); return; }
             // A backup is a few hundred KB at most; anything far bigger is not one.

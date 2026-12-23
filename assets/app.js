@@ -675,7 +675,7 @@
         var mcu = src.filter(function (s) { return s.indexOf('mcu:') === 0; });
         var mcuName = sameSet(mcu, MCU_ALL) ? 'Complete MCU' : sameSet(mcu, ['mcu:film', 'mcu:series']) ? 'Movies + Series'
             : sameSet(mcu, ['mcu:film']) ? 'MCU films' : mcu.length ? 'MCU (' + mcu.length + ' parts)' : '';
-        var others = UKEYS.filter(function (u) { return u !== 'mcu' && uniSources(u).some(function (s) { return src.indexOf(s) !== -1; }); })
+        var others = UKEYS.filter(function (u) { return u !== 'mcu' && src.some(function (s) { return s.indexOf(u + ':') === 0; }); })
             .map(function (u) { return UNIVERSES[u].label; });
         var name = [mcuName].concat(others).filter(Boolean).join(' + ');
         return name.length > 44 ? (mcuName || 'Custom') + ' + ' + others.length + ' more' : name;

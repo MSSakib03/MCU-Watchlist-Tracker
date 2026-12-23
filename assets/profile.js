@@ -79,7 +79,7 @@
         var m = list.reduce(function (n, t) { return n + minutes(t) * Math.max(1, J ? J.times(t.id) : 1); }, 0);
         return { list: list, count: list.length, minutes: m, hours: Math.floor(m / 60) };
     }
-    var allRated = false;
+    var allRated = false, allHist = false;   // the parts opened here stay open when the page is redrawn
     function paint() {
         var tot = numbers(), mine = tot.list;
         var rated = TITLES.filter(function (t) { return J && J.rating(t.id); });
@@ -152,7 +152,7 @@
             var month = '', shown = 0;
             html += '<div class="me-hist">';
             dated.forEach(function (t) {
-                var d = J.date(t.id), m = d.slice(0, 7), hide = shown >= 20 ? ' hidden' : '';
+                var d = J.date(t.id), m = d.slice(0, 7), hide = shown >= 20 && !allHist ? ' hidden' : '';
                 if (m !== month) {
                     if (month) html += '</ul>';
                     html += '<h3 class="me-month"' + hide + '>' + monthName(d) + '</h3><ul' + hide + '>';
@@ -164,7 +164,7 @@
                 shown++;
             });
             html += '</ul></div>';
-            if (dated.length > 20) html += '<button type="button" class="mini-btn me-all">Show all ' + dated.length + '</button>';
+            if (dated.length > 20 && !allHist) html += '<button type="button" class="mini-btn me-all">Show all ' + dated.length + '</button>';
             if (undated) html += '<p class="me-more">' + undated + ' watched title' + (undated === 1 ? ' has' : 's have') + ' no date.</p>';
         }
         html += '</section>' +
@@ -172,6 +172,7 @@
         root.innerHTML = html;
         var all = root.querySelector('.me-all');
         if (all) all.addEventListener('click', function () {
+            allHist = true;
             root.querySelectorAll('.me-hist [hidden]').forEach(function (n) { n.hidden = false; });
             all.remove();
         });
