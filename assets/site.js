@@ -138,11 +138,12 @@
     function fire() { try { document.dispatchEvent(new CustomEvent('mcu-spoilers', { detail: spoilOn })); } catch (e) { /* old browser */ } }
     function setSpoilers(on) {
         spoilOn = !!on;
-        put(SPOIL_KEY, spoilOn ? 'hide' : null);
+        var kept = put(SPOIL_KEY, spoilOn ? 'hide' : null);
         if (!spoilOn) shown = {};
         markRoot();
         paintSpoilers();
         fire();
+        return kept;
     }
 
     /* ── Small helpers: toast and dialogs ─────────────────────── */
@@ -853,7 +854,10 @@
         allKeys().forEach(function (k) { if (k.indexOf('mcu-') === 0) snap[k] = get(k); });
         function rollback() {
             allKeys().forEach(function (k) { if (k.indexOf('mcu-') === 0 && !Object.prototype.hasOwnProperty.call(snap, k)) put(k, null); });
-            Object.keys(snap).forEach(function (k) { if (get(k) !== snap[k]) put(k, snap[k]); });
+            // What the backup changed is cleared first, so there is room for every old value.
+            var changed = Object.keys(snap).filter(function (k) { return get(k) !== snap[k]; });
+            changed.forEach(function (k) { put(k, null); });
+            changed.forEach(function (k) { put(k, snap[k]); });
         }
         var before = myMarks(), added = 0, addedOrders = 0, ok = true;
         try {
@@ -883,7 +887,7 @@
         } catch (e) { ok = false; }
         if (!ok) {
             rollback();
-            toast('This browser’s storage is full, so nothing from the backup was saved. Your marks are as they were.');
+            toast('This browser is blocking storage for the site, or it is full, so nothing from the backup was saved. Your marks are as they were.');
             return;
         }
         if (replace) journal.forget();
@@ -947,9 +951,9 @@
         window.addEventListener('storage', again);
         var sw = st.box.querySelector('#st-spoil');
         sw.addEventListener('click', function () {
-            setSpoilers(!spoilOn);
+            var kept = setSpoilers(!spoilOn);
             paintSettings();
-            toast(spoilOn ? 'Spoiler-free mode is on' : 'Spoiler-free mode is off');
+            toast(!spoilOn ? 'Spoiler-free mode is off' : kept ? 'Spoiler-free mode is on' : 'Spoiler-free mode is on for this page only: this browser is blocking storage for the site, or it is full.');
         });
         st.box.querySelector('#st-backup').addEventListener('click', backup);
         var file = st.box.querySelector('#st-file');

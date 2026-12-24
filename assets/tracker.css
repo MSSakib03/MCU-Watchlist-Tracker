@@ -54,7 +54,7 @@
 .dash-cell { padding: 11px 14px; min-width: 0; border-left: 1px solid var(--border); }
 .dash-cell:first-child { border-left: 0; }
 .dash-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
-.dash-k { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted); line-height: 1.35; }
+.dash-k { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
 .dash-k.gold { color: var(--gold); }
 .dash-k .k-short { display: none; }
 .dash-k.a2 { color: var(--a2); }
@@ -134,7 +134,7 @@ button.v:hover { color: var(--gold-2); }
 html[data-theme="light"] .setup { background: var(--card); border-color: var(--border); border-left: 3px solid var(--gold); box-shadow: var(--shadow-card); }
 .setup-q { font-weight: 600; color: var(--heading); font-size: 13.5px; }
 .setup-opts { display: flex; flex-wrap: wrap; gap: 6px; }
-.setup-opts .chip { padding: 5px 10px; font-size: 12px; border-radius: 99px; }
+.setup-opts .chip { padding: 5px 10px; font-size: 12px; border-radius: 99px; white-space: normal; text-align: left; }
 .setup-opts .chip.is-default { border-color: rgba(var(--gold-rgb),0.45); color: var(--gold-2); }
 .setup-hint { font-size: 12px; color: var(--muted); flex: 1 1 auto; }
 .setup .sp-x { margin-left: auto; }
@@ -240,6 +240,9 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 .sp-switch input:checked + .sw::after { transform: translateX(13px); }
 .sp-switch input:focus-visible + .sw { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sp-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
+
+/* Text so large that the header takes two rows (base.css): so may the filters. */
+body:has(.site-header.two-rows) .toolbar { flex-wrap: wrap; }
 
 /* Phones: the filter buttons show a short word under their icon, and the menu becomes a bottom sheet. */
 @media (max-width: 640px) {
@@ -637,6 +640,8 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
     .row-actions { gap: 4px; }
     .action-btn { width: 36px; height: 36px; }
     .action-btn[data-type="sk"] { width: 28px; }
+    /* Every button's name ends at its right edge, so none reaches past the screen when text is larger. */
+    .row-actions .action-btn::after { left: auto; right: 0; transform: none; }
     .section-all .lbl { display: none; }
     .section-head, .section-toggle { gap: 8px; }
     .section-label { letter-spacing: 0.1em; white-space: normal; }

@@ -1915,6 +1915,12 @@
         panel.querySelectorAll('[data-sort]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.sort === sortKey)); });
     }
 
+    // A reset clears what the browser has saved too, when newer marks are only in memory (storage
+    // full); otherwise the old marks would be back with the next page.
+    function wipe(k) {
+        store.remove(k);
+        if (memory) { try { window.localStorage.removeItem(k); } catch (e) { /* blocked: nothing saved */ } }
+    }
     var ACTIONS = {
         sort: function (b) {
             sortKey = b.dataset.sort;
@@ -1945,7 +1951,7 @@
         },
         'reset-wt': function () {
             if (!window.confirm('Clear every “watched” mark, episode tick and watch date? Downloads, ratings and notes are kept. This affects all views.')) return;
-            progressKeys().forEach(function (k) { if (/-(wt|ep|dt|n)$/.test(k)) store.remove(k); });
+            progressKeys().forEach(function (k) { if (/-(wt|ep|dt|n)$/.test(k)) wipe(k); });
             if (JR) JR.forget();
             refresh(); applySort(); badgeCheck(); toast('Watched marks cleared');
         },
@@ -1953,12 +1959,12 @@
             var n = progressKeys().filter(function (k) { return /-sk$/.test(k); });
             if (!n.length) { toast('Nothing is skipped.'); return; }
             if (!window.confirm('Bring back all ' + n.length + ' skipped title' + (n.length === 1 ? '' : 's') + '? This affects all views.')) return;
-            n.forEach(function (k) { store.remove(k); });
+            n.forEach(wipe);
             refresh(); toast('Skipped titles are back');
         },
         'reset-all': function () {
             if (!window.confirm('Reset ALL progress (watched, downloaded, skipped, dates, ratings and notes) in every view? Consider exporting a backup first.')) return;
-            progressKeys().forEach(function (k) { store.remove(k); });
+            progressKeys().forEach(wipe);
             if (JR) JR.forget();
             refresh(); applySort(); badgeCheck(); toast('All progress reset');
         }

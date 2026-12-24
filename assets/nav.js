@@ -224,6 +224,23 @@
     var navEl = document.getElementById('site-nav');
     var small = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
     closeDrops(null);
+    // Larger text (a browser setting) can make the links run into the name and the buttons. They get
+    // a row of their own then. The widths compared don't depend on which way it is shown.
+    function fitNav() {
+        var inner = header.querySelector('.site-header-inner'), cs = window.getComputedStyle(inner);
+        var room = inner.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        var need = header.querySelector('.brand').offsetWidth + header.querySelector('.head-tools').offsetWidth + 4 * (navEl.children.length - 1);
+        Array.prototype.forEach.call(navEl.children, function (n) { need += n.offsetWidth; });
+        var two = !(small && small.matches) && need > room;
+        if (two === header.classList.contains('two-rows')) return;
+        header.classList.toggle('two-rows', two);
+        // The lists' own bar sticks right under the header (app.js sets this too).
+        root.style.setProperty('--header-h', (header.offsetHeight + 8) + 'px');
+    }
+    if (window.ResizeObserver) {
+        var fit = new ResizeObserver(fitNav);
+        [header, header.querySelector('.brand'), header.querySelector('.head-tools')].concat(Array.prototype.slice.call(navEl.children)).forEach(function (n) { fit.observe(n); });
+    }
     function menuOpen() { return header.classList.contains('nav-open'); }
     // On a phone the menu covers the page: focus moves into it, Tab stays in it (with the close
     // button), Escape closes it, and focus goes back to the menu button.

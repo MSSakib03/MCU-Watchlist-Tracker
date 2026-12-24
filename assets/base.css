@@ -280,10 +280,21 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
 .theme-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .menu-toggle { display: none; }
 
+/* Larger text (a browser setting) can make the links too wide for one row: nav.js then gives them
+   a row of their own. */
+@media (min-width: 900.02px) {
+    .site-header.two-rows .site-header-inner { height: auto; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; padding-top: 9px; padding-bottom: 9px; }
+    .site-header.two-rows .site-nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
+    .site-header.two-rows .drop-panel { max-height: calc(100vh - 150px); overflow-y: auto; }
+}
+
 @media (max-width: 900px) {
     .site-header-inner { padding: 0 12px; height: 52px; justify-content: space-between; }
     .brand-mark { width: 30px; height: 30px; }
     .brand-text b { font-size: 19px; }
+    /* With the browser's text made larger the name is cut short, so the buttons stay on the screen. */
+    .brand { flex-shrink: 1; min-width: 0; }
+    .brand-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .menu-toggle { display: grid; }
     .site-nav {
         display: none; position: absolute; top: 100%; left: 0; right: 0;
@@ -488,7 +499,7 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
     .head-tools .theme-btn { width: 34px; height: 34px; }
 }
 @media (max-width: 360px) {
-    .site-header-inner { padding: 0 8px; gap: 8px; }
+    .site-header-inner { padding: 0 8px; gap: 6px; }
     .brand-text b { font-size: 17px; }
     .head-tools { gap: 3px; }
     .head-tools .theme-btn { width: 31px; height: 31px; }
