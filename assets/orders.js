@@ -30,7 +30,8 @@
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     // While the orders can't be saved (storage blocked or full), every message says so.
     var NOT_SAVED = 'This browser is not saving your orders: they go when you close the page.', unsaved = false;
-    function toast(m, opt) { if (window.MCU_SITE) MCU_SITE.toast(!unsaved || m === NOT_SAVED ? m : m.replace(/\.$/, '') + '. ' + NOT_SAVED, opt); }
+    var said = '', offer = null;
+    function toast(m, opt) { said = m; offer = opt; if (window.MCU_SITE) MCU_SITE.toast(!unsaved || m === NOT_SAVED ? m : m.replace(/\.$/, '') + '. ' + NOT_SAVED, opt); }
     function watched(id) { return get(PREFIX + id + '-wt') === 'true'; }
     function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function released(t) {
@@ -575,7 +576,12 @@
             case 'sort':
                 var before = l.ids.slice();
                 l.ids.sort(function (a, c) { return sortTime(BY[a]) - sortTime(BY[c]) || (BY[a].chrono || 0) - (BY[c].chrono || 0); });
-                if (before.join() === l.ids.join()) { toast('Already in release order'); break; }
+                if (before.join() === l.ids.join()) {
+                    // Nothing changed, so an Undo still on the screen stays with its message.
+                    var same = 'Already in release order', waits = document.querySelector('.site-toast.show .toast-act');
+                    if (waits && offer) MCU_SITE.toast(same + '. ' + said, offer); else toast(same);
+                    break;
+                }
                 undo = { ids: before, list: l.id };
                 save(); paint('[data-or="undo"]');
                 break;

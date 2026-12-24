@@ -693,7 +693,7 @@
     }
     function applySources(next, linked) {
         next = cleanSources(next);
-        if (!next.length) { toast('Pick at least one thing to show.'); return; }
+        if (!next.length) { nothing('Pick at least one thing to show.'); return; }
         if (sameSet(next, selected) && !!linked === linkedOnly && !firstRun && !path) {
             // Saved all the same: another tab may have picked something else since.
             saveSources(next, linked);
@@ -1276,7 +1276,7 @@
         // come) are not saved; leaving the field puts the saved date back.
         date.addEventListener('change', function () { if (date.value ? JR.valid(date.value) : !date.validity.badInput) { JR.setDate(id, date.value); paint(); } });
         date.addEventListener('blur', function () {
-            if (date.value ? !JR.valid(date.value) : date.validity.badInput) toast(date.value > JR.today() ? 'A watch date can’t be in the future.' : 'That date isn’t valid.');
+            if (date.value ? !JR.valid(date.value) : date.validity.badInput) nothing(date.value > JR.today() ? 'A watch date can’t be in the future.' : 'That date isn’t valid.');
             paint();
         });
         panel.addEventListener('click', function (e) {
@@ -1976,21 +1976,25 @@
         };
     }
     function cleared(msg, undo) { toast(msg, undo ? 'Undo' : null, undo); }
-    // Nothing to clear: an Undo still on the screen from the last reset stays.
-    function nothing(msg) { if (!toastEl.classList.contains('show') || !toastEl.querySelector('.toast-action')) toast(msg); }
+    // For a click that changed nothing: an Undo still on the screen stays, and this is said above it.
+    function nothing(msg) {
+        var waits = toastEl.classList.contains('show') && toastEl.querySelector('.toast-action');
+        if (waits && window.MCU_SITE) MCU_SITE.toast(msg); else toast(msg);
+    }
     var ACTIONS = {
         sort: function (b) {
+            var same = sortKey === b.dataset.sort;
             sortKey = b.dataset.sort;
             uiSet('sort', sortKey);
             applySort();
-            toast(sortKey === 'list' ? 'Back to ' + SORTS[0].label.toLowerCase() : 'Each section sorted by ' + b.textContent.replace(/,.*$/, '').toLowerCase());
+            (same ? nothing : toast)(sortKey === 'list' ? 'Back to ' + SORTS[0].label.toLowerCase() : 'Each section sorted by ' + b.textContent.replace(/,.*$/, '').toLowerCase());
         },
         // Backups live in site.js, so the Settings button in the header does the same on every page.
         export: function () { if (window.MCU_SITE) MCU_SITE.backup(); },
         import: function () { if (window.MCU_SITE) MCU_SITE.restore(menuBtn); },
         link: function () {
             var ids = TITLES.filter(function (t) { return isOn(t.id, 'wt'); }).map(function (t) { return t.id; });
-            if (!ids.length) { toast('Mark a title as watched first, then share your progress.'); return; }
+            if (!ids.length) { nothing('Mark a title as watched first, then share your progress.'); return; }
             var url = new URL('index.html', window.location.href);
             url.search = ''; url.hash = 'share=' + encodeShare(ids);
             var s = url.toString();
@@ -2190,7 +2194,7 @@
                 try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#c=' + k); } catch (e) { /* ignore */ }
                 window.location.reload();
             });
-        } else if (CH_KEYS.indexOf(k) === -1) toast('None of the titles with ' + charShort(k) + ' are on this page.');
+        } else if (CH_KEYS.indexOf(k) === -1) nothing('None of the titles with ' + charShort(k) + ' are on this page.');
     }
     window.addEventListener('hashchange', hashJump);
 
