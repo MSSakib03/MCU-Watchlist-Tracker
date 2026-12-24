@@ -595,7 +595,7 @@
         }
 
         function rebuild(animate, resetScroll) {
-            var before = lay ? lay.pts : null;
+            var before = lay ? lay.pts : null, today0 = lay ? lay.today : null;
             // A move still under way was heading for the old places.
             if (anim) { cancelAnimationFrame(anim); anim = null; root.classList.remove('moving'); }
             if (!tip.hidden) hideTip();
@@ -632,6 +632,8 @@
             // The card names only the stops that are on the map, so its links always lead somewhere.
             else if (selected) openPanel(selected, false, true);
             paintLegend();
+            // Other lines picked: today can be somewhere else now, and the Map stays where it is.
+            if (animate && atToday && Math.abs(lay.today - today0) > 1) atToday = false;
             if (animate && before && !reduceMotion) tween(before);
             else paint(lay.pts, 1);
             if (resetScroll) {

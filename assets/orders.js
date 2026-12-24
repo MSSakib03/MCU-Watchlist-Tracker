@@ -568,6 +568,8 @@
                     save();
                 }
                 undo = null;
+                // In place of "Took out …", whose own Undo has nothing left to do.
+                if (back) toast('Put back ' + BY[back].title);
                 paint(back ? '.or-item[data-id="' + back + '"] .or-rm' : '.or-list .or-grip');
                 break;
             case 'sort':

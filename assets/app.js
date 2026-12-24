@@ -1976,6 +1976,12 @@
         };
     }
     function cleared(msg, undo) { toast(msg, undo ? 'Undo' : null, undo); }
+    // Nothing to clear: an Undo still on the screen from the last reset stays.
+    function nothing(keys) {
+        if (keys.length || memory) return false;
+        if (!toastEl.classList.contains('show') || !toastEl.querySelector('.toast-action')) toast('There is nothing to clear.');
+        return true;
+    }
     var ACTIONS = {
         sort: function (b) {
             sortKey = b.dataset.sort;
@@ -2005,8 +2011,10 @@
             copy(msg).then(function () { toast('Copied: ' + msg); }, function () { window.prompt('Copy your summary:', msg); });
         },
         'reset-wt': function () {
+            var keys = progressKeys().filter(function (k) { return /-(wt|ep|dt|n)$/.test(k); });
+            if (nothing(keys)) return;
             if (!window.confirm('Clear every “watched” mark, episode tick and watch date? Downloads, ratings and notes are kept. This affects all views.')) return;
-            var undo = clear(progressKeys().filter(function (k) { return /-(wt|ep|dt|n)$/.test(k); }), true);
+            var undo = clear(keys, true);
             refresh(); applySort(); badgeCheck(); cleared('Watched marks cleared', undo);
         },
         'reset-sk': function () {
@@ -2017,6 +2025,7 @@
             refresh(); cleared('Skipped titles are back', undo);
         },
         'reset-all': function () {
+            if (nothing(progressKeys())) return;
             if (!window.confirm('Reset ALL progress (watched, downloaded, skipped, dates, ratings and notes) in every view? Consider exporting a backup first.')) return;
             var undo = clear(progressKeys(), true);
             refresh(); applySort(); badgeCheck(); cleared('All progress reset', undo);
