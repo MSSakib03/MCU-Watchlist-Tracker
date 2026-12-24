@@ -303,6 +303,9 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
     /* With the browser's text made larger the name is cut short, so the buttons stay on the screen. */
     .brand { flex-shrink: 1; min-width: 0; }
     .brand-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .snug .site-header-inner { gap: 6px; }
+    .snug .brand { gap: 7px; }
+    .snug .brand-text b { font-size: 16px; letter-spacing: 0; }
     .menu-toggle { display: grid; }
     .site-nav {
         display: none; position: absolute; top: 100%; left: 0; right: 0;
@@ -503,6 +506,7 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
     .sx-back { padding: 8px; }
     .sx { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
     .sx-foot { display: none; }
+    .sx-tx b, .sx-tx small { white-space: normal; overflow-wrap: anywhere; }
     .head-tools { gap: 4px; }
     .head-tools .theme-btn { width: 34px; height: 34px; }
 }

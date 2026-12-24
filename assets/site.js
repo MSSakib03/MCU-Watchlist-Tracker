@@ -624,7 +624,18 @@
     var kept = {}, CLEARED = 'mcu-cleared';
     var journal = {
         kept: kept,
-        forget: function () { Object.keys(kept).forEach(function (id) { delete kept[id]; }); put(CLEARED, Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); },
+        // Returns what brings them back (a reset undone), unless there was another reset since.
+        forget: function () {
+            var had = {}, was = get(CLEARED), mark = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+            Object.keys(kept).forEach(function (id) { had[id] = kept[id]; delete kept[id]; });
+            put(CLEARED, mark);
+            return function () {
+                if (get(CLEARED) !== mark) return;
+                Object.keys(kept).forEach(function (id) { kept[id].at = was; });
+                Object.keys(had).forEach(function (id) { if (!kept[id]) kept[id] = had[id]; });
+                put(CLEARED, was);
+            };
+        },
         today: function () { return ymd(new Date()); },
         valid: goodDate,
         date: function (id) { var v = get(PREFIX + id + '-dt'); return goodDate(v) ? v : null; },
@@ -896,6 +907,8 @@
         try { window.sessionStorage.setItem('mcu-site-toast', msg); } catch (e) { /* ignore */ }
         window.location.reload();
     }
+    function pickTheme(mode) { if (!window.MCU_THEME.set(mode)) themeUnsaved(); }
+    function themeUnsaved() { toast('This theme is for this page only: this browser is blocking storage for the site, or it is full.'); }
     var THEMES = [['system', 'Device'], ['light', 'Light'], ['dark', 'Dark']];
     function buildSettings() {
         st = modal('sx-settings', 'Settings');
@@ -931,7 +944,7 @@
         seg.addEventListener('click', function (e) {
             var b = e.target.closest('[data-theme-mode]');
             if (!b || !window.MCU_THEME) return;
-            window.MCU_THEME.set(b.getAttribute('data-theme-mode'));
+            pickTheme(b.getAttribute('data-theme-mode'));
             paintSettings();
         });
         // Arrow keys move along the three choices, as in any radio group.
@@ -941,7 +954,7 @@
             e.preventDefault();
             var bs = Array.prototype.slice.call(seg.querySelectorAll('[data-theme-mode]'));
             var i = (bs.indexOf(document.activeElement) + dir + bs.length) % bs.length;
-            window.MCU_THEME.set(bs[i].getAttribute('data-theme-mode'));
+            pickTheme(bs[i].getAttribute('data-theme-mode'));
             paintSettings();
             bs[i].focus();
         });
@@ -1103,6 +1116,7 @@
         backup: backup,
         journal: journal,
         toast: toast,
+        themeUnsaved: themeUnsaved,
         restore: function (from) { openSettings(from, true); },
         search: function (from, q) { openSearch(from, q); }
     };

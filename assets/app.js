@@ -1949,6 +1949,33 @@
         store.remove(k);
         if (memory) { try { window.localStorage.removeItem(k); } catch (e) { /* blocked: nothing saved */ } }
     }
+    // Clears the saved keys given and returns an Undo for them, or nothing while marks are only in
+    // memory. A title marked again since (here or in another tab) keeps its newer marks.
+    function clear(keys, forget) {
+        var old = {}, after = {}, both = !!memory, badges = store.get('mcu-badges-seen');
+        function split(k) { var m = /^(.+)-([a-z]+)$/.exec(k.slice(PREFIX.length)); return m && MARKS.indexOf(m[2]) !== -1 ? m[1] : null; }
+        function now(id) { return snapshot(id).v.join('|'); }
+        keys.forEach(function (k) { old[k] = store.get(k); wipe(k); });
+        keys.forEach(function (k) { var id = split(k); if (id) after[id] = now(id); });
+        var recall = forget && JR ? JR.forget() : null;
+        if (both || memory) return null;
+        return function () {
+            var left = {};
+            Object.keys(after).forEach(function (id) { if (now(id) !== after[id]) left[id] = 1; });
+            keys.forEach(function (k) {
+                var id = split(k);
+                if (id ? left[id] : store.get(k) != null) return;
+                if (old[k] != null) store.set(k, old[k]);
+            });
+            if (recall) recall();
+            // The badges that come back were announced before.
+            if (badges != null) store.set('mcu-badges-seen', badges);
+            var n = Object.keys(left).length;
+            refresh(); applySort(); badgeCheck(); paintOpenJr();
+            toast('Undone' + (n ? ', except for ' + n + ' title' + (n === 1 ? '' : 's') + ' changed since' : ''));
+        };
+    }
+    function cleared(msg, undo) { toast(msg, undo ? 'Undo' : null, undo); }
     var ACTIONS = {
         sort: function (b) {
             sortKey = b.dataset.sort;
@@ -1979,22 +2006,20 @@
         },
         'reset-wt': function () {
             if (!window.confirm('Clear every “watched” mark, episode tick and watch date? Downloads, ratings and notes are kept. This affects all views.')) return;
-            progressKeys().forEach(function (k) { if (/-(wt|ep|dt|n)$/.test(k)) wipe(k); });
-            if (JR) JR.forget();
-            refresh(); applySort(); badgeCheck(); toast('Watched marks cleared');
+            var undo = clear(progressKeys().filter(function (k) { return /-(wt|ep|dt|n)$/.test(k); }), true);
+            refresh(); applySort(); badgeCheck(); cleared('Watched marks cleared', undo);
         },
         'reset-sk': function () {
             var n = progressKeys().filter(function (k) { return /-sk$/.test(k); });
             if (!n.length) { toast('Nothing is skipped.'); return; }
             if (!window.confirm('Bring back all ' + n.length + ' skipped title' + (n.length === 1 ? '' : 's') + '? This affects all views.')) return;
-            n.forEach(wipe);
-            refresh(); toast('Skipped titles are back');
+            var undo = clear(n);
+            refresh(); cleared('Skipped titles are back', undo);
         },
         'reset-all': function () {
             if (!window.confirm('Reset ALL progress (watched, downloaded, skipped, dates, ratings and notes) in every view? Consider exporting a backup first.')) return;
-            progressKeys().forEach(wipe);
-            if (JR) JR.forget();
-            refresh(); applySort(); badgeCheck(); toast('All progress reset');
+            var undo = clear(progressKeys(), true);
+            refresh(); applySort(); badgeCheck(); cleared('All progress reset', undo);
         }
     };
 
@@ -2016,8 +2041,9 @@
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
     document.body.appendChild(toastEl);
-    var toastTimer;
+    var toastTimer, toastWaited = false;
     function toast(msg, actionLabel, onAction) {
+        toastWaited = false;
         toastEl.textContent = msg;
         if (actionLabel) {
             var b = el('button', 'toast-action');
@@ -2033,7 +2059,16 @@
         document.body.style.setProperty('--toast-up', (toastEl.offsetHeight + 10) + 'px');
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(hideToast, actionLabel ? 6000 : 2600);
+        toastTimer = setTimeout(actionLabel ? expire : hideToast, actionLabel ? 6000 : 2600);
+    }
+    // Settings or the site search (site.js) covers it: an Undo waits there, and stays a few seconds
+    // more once that is closed.
+    function expire() {
+        var covered = document.documentElement.classList.contains('sx-lock');
+        toastWaited = covered || toastWaited;
+        if (covered) toastTimer = setTimeout(expire, 250);
+        else if (toastWaited) { toastWaited = false; toastTimer = setTimeout(expire, 5000); }
+        else hideToast();
     }
     // A hidden toast keeps no button that Tab could still reach.
     function hideToast() {
