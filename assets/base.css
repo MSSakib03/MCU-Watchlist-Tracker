@@ -286,7 +286,7 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
     .site-header.two-rows .site-header-inner { height: auto; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; padding-top: 9px; padding-bottom: 9px; }
     .site-header.two-rows .site-nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
     /* A list taller than the window (a zoomed-in laptop) scrolls: the header stays put, so the page can't. */
-    .drop-panel { max-height: calc(100vh - 72px); overflow-y: auto; }
+    .drop-panel { max-height: calc(100vh - 72px); overflow-y: auto; overscroll-behavior: contain; }
     .site-header.two-rows .drop-panel { max-height: calc(100vh - 150px); }
     /* The last one could reach past the right edge. */
     .site-header.two-rows .nav-drop:last-child .drop-panel { left: auto; right: 0; transform: none; }
@@ -308,7 +308,7 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
         display: none; position: absolute; top: 100%; left: 0; right: 0;
         flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 12px 14px;
         background: var(--panel); border-bottom: 1px solid var(--border-2); box-shadow: var(--shadow);
-        max-height: calc(100vh - 52px); overflow-y: auto;
+        max-height: calc(100vh - 52px); max-height: calc(100dvh - 52px); overflow-y: auto; overscroll-behavior: contain;
     }
     .site-header.nav-open .site-nav { display: flex; }
     .nav-link { padding: 10px 12px; font-size: 14.5px; }
@@ -495,7 +495,7 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
 .spoil-on:hover { filter: blur(3.5px); }
 .spoil-on:focus-visible { filter: blur(3.5px); outline: 2px solid var(--gold); outline-offset: 3px; }
 /* What the Tab key reaches going back up the page stops below the fixed header. */
-:is(main, .guide, .site-footer) :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin-top: 72px; }
+:is(main, .guide, .site-footer) :is(a, button, summary, input, select, textarea, .spoil-on, .lm-st, .vtog) { scroll-margin-top: max(72px, calc(var(--header-h, 0px) + 6px)); }
 /* A highlighted row after a search result opens it. */
 .movie-row.found { box-shadow: 0 0 0 2px var(--gold) inset; }
 
@@ -556,6 +556,9 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
     /* My Orders prints your order, not the list to add titles from. */
     .or-addp { display: none; }
 }
+/* A map as a list is longer than a sheet. Out of the flow it starts under its buttons and runs on; in
+ * it, the first sheets were blank and the foot of the page was printed across it. */
+@media print { .lm.is-v .lm-svg { position: absolute; left: 0; top: 0; } }
 /* A map taller than a sheet on its side printed as an empty box. */
 @media print and (orientation: landscape) {
     .lm:not(.is-v) .lm-scroll { zoom: 0.75; }

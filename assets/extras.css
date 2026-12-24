@@ -447,5 +447,5 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 
 /* What the Tab key reaches going back up the page stops below the fixed header, and a chart
  * scrolls far enough sideways to show the title beside the button. */
-:is(main, .guide, .site-footer) :is(a, button, summary) { scroll-margin-top: 72px; }
+:is(main, .guide, .site-footer) :is(a, button, summary) { scroll-margin-top: max(72px, calc(var(--header-h, 0px) + 6px)); }
 .cnode .watch-btn { scroll-margin-inline: 136px 14px; }

@@ -180,7 +180,7 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 /* "Showing ▾": what the Watchlist and Timeline list */
 .show-wrap { position: relative; flex: 0 0 auto; min-width: 0; }
 /* Tablets: the filter buttons keep their icons only, so the search box keeps its room. */
-@media (max-width: 880px) {
+@media (max-width: 900px) {
     .toolbar .chip .lbl { display: none; }
 }
 .show-btn { max-width: 300px; padding: 5px 10px; color: var(--text); border-color: rgba(var(--gold-rgb),0.35); }
@@ -483,6 +483,8 @@ html[data-theme="light"] .movie-row.is-watched .row-meta, html[data-theme="light
 .char-tag.small { color: var(--text-2); background: none; border: 1px dashed var(--border-2); font-weight: 500; }
 .char-tag.small::after { content: '· small part'; font-weight: 400; color: var(--muted); }
 
+/* Tablets and phones on their side: the button is near the right edge, so the panel starts further left. */
+@media (min-width: 640.02px) and (max-width: 900px) { .char-panel { left: calc(50% - 36px); } }
 @media (max-width: 640px) {
     .ch-n { display: inline-block; }
     .char-panel {
@@ -654,6 +656,14 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
     .section-line { min-width: 8px; }
 }
 
+/* Small tablets: a long section name wraps before its years are squeezed to nothing and the count is pushed out. */
+@media (min-width: 520.02px) and (max-width: 760px) {
+    .section-label { white-space: normal; }
+    .section-label::before { flex-shrink: 0; }
+    .section-title { min-width: min-content; flex-shrink: 1000000; }
+}
+@media (max-width: 760px) { .multi-pill { display: none; } }
+
 /* The narrowest phones (320px): long section names, dates and button labels wrap or tighten. */
 @media (max-width: 360px) {
     .toolbar > .chip, .toolbar > .char-wrap > .chip, .toolbar > .menu > .chip { padding-left: 2px; padding-right: 2px; min-width: 0; }
@@ -691,6 +701,7 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
 
 /* Keyboard focus in the list stops clear of the toolbar (on phones: of the header), and above the to-top button. */
 .list :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin: 130px 0 68px; }
+body:has(.site-header.two-rows) .list :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin-top: calc(var(--header-h, 57px) + 170px); }
 /* On phones a sticky toolbar eats too much of the screen. */
 @media (max-width: 640px) {
     .toolbar { position: static; margin: 0 0 6px; backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }

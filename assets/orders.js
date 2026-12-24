@@ -194,6 +194,12 @@
 
     /* ── The add panel: every title, narrowed by kind and by search ── */
     var addKind = 'films', addQ = '', addMore = false;
+    // Nothing found: says so when only the picked kind has no match (Blade under "MCU films").
+    function noneText() {
+        var n = norm(addQ), kind = KINDS.filter(function (k) { return k.key === addKind; })[0];
+        if (!n || !kind || kind.key === 'all' || !TITLES.some(function (t) { return norm(t.title).indexOf(n) !== -1; })) return 'No title matches.';
+        return 'No match in ' + esc(kind.label) + '. <button type="button" class="or-link" data-kind="all">Look in all titles</button>';
+    }
     function addList_() {
         var n = norm(addQ), kind = KINDS.filter(function (k) { return k.key === addKind; })[0] || KINDS[0];
         return TITLES.filter(function (t) { return kind.test(t) && (!addQ.trim() || n && norm(t.title).indexOf(n) !== -1); })
@@ -210,7 +216,7 @@
                 return '<li><span class="or-tt"><b>' + esc(t.title) + '</b><small>' + esc(metaOf(t)) + '</small></span>' +
                     '<button type="button" class="or-add-btn" data-add="' + t.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'In your order: ' : 'Add ') + esc(t.title) + (on ? '. Press to take it out' : '') + '">' +
                     (on ? svg(I.check) + 'Added' : svg(I.plus) + 'Add') + '</button></li>';
-            }).join('') + '</ul>' : '<p class="or-none">No title matches.</p>') +
+            }).join('') + '</ul>' : '<p class="or-none">' + noneText() + '</p>') +
             (!addMore && list.length > 40 ? '<button type="button" class="mini-btn or-more" data-or="more">Show all ' + list.length + '</button>' : '');
     }
     function paintAdd() {
