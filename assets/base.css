@@ -285,7 +285,15 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
 @media (min-width: 900.02px) {
     .site-header.two-rows .site-header-inner { height: auto; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; padding-top: 9px; padding-bottom: 9px; }
     .site-header.two-rows .site-nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
-    .site-header.two-rows .drop-panel { max-height: calc(100vh - 150px); overflow-y: auto; }
+    /* A list taller than the window (a zoomed-in laptop) scrolls: the header stays put, so the page can't. */
+    .drop-panel { max-height: calc(100vh - 72px); overflow-y: auto; }
+    .site-header.two-rows .drop-panel { max-height: calc(100vh - 150px); }
+    /* The last one could reach past the right edge. */
+    .site-header.two-rows .nav-drop:last-child .drop-panel { left: auto; right: 0; transform: none; }
+}
+/* Just wide enough for one row: the links sit a little closer. */
+@media (min-width: 900.02px) and (max-width: 940px) {
+    .nav-link { padding-left: 8px; padding-right: 8px; }
 }
 
 @media (max-width: 900px) {
@@ -547,4 +555,8 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
     .section-saga, .section-head, .guide h2, .guide h3, .me h2, .me h3 { break-after: avoid; }
     /* My Orders prints your order, not the list to add titles from. */
     .or-addp { display: none; }
+}
+/* A map taller than a sheet on its side printed as an empty box. */
+@media print and (orientation: landscape) {
+    .lm:not(.is-v) .lm-scroll { zoom: 0.75; }
 }
