@@ -54,7 +54,7 @@
 .dash-cell { padding: 11px 14px; min-width: 0; border-left: 1px solid var(--border); }
 .dash-cell:first-child { border-left: 0; }
 .dash-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
-.dash-k { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted); line-height: 1.35; }
+.dash-k { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
 .dash-k.gold { color: var(--gold); }
 .dash-k .k-short { display: none; }
 .dash-k.a2 { color: var(--a2); }
@@ -134,7 +134,7 @@ button.v:hover { color: var(--gold-2); }
 html[data-theme="light"] .setup { background: var(--card); border-color: var(--border); border-left: 3px solid var(--gold); box-shadow: var(--shadow-card); }
 .setup-q { font-weight: 600; color: var(--heading); font-size: 13.5px; }
 .setup-opts { display: flex; flex-wrap: wrap; gap: 6px; }
-.setup-opts .chip { padding: 5px 10px; font-size: 12px; border-radius: 99px; }
+.setup-opts .chip { padding: 5px 10px; font-size: 12px; border-radius: 99px; white-space: normal; text-align: left; }
 .setup-opts .chip.is-default { border-color: rgba(var(--gold-rgb),0.45); color: var(--gold-2); }
 .setup-hint { font-size: 12px; color: var(--muted); flex: 1 1 auto; }
 .setup .sp-x { margin-left: auto; }
@@ -180,7 +180,7 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 /* "Showing ▾": what the Watchlist and Timeline list */
 .show-wrap { position: relative; flex: 0 0 auto; min-width: 0; }
 /* Tablets: the filter buttons keep their icons only, so the search box keeps its room. */
-@media (max-width: 880px) {
+@media (max-width: 900px) {
     .toolbar .chip .lbl { display: none; }
 }
 .show-btn { max-width: 300px; padding: 5px 10px; color: var(--text); border-color: rgba(var(--gold-rgb),0.35); }
@@ -241,6 +241,9 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 .sp-switch input:focus-visible + .sw { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sp-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
 
+/* Text so large that the header takes two rows (base.css): so may the filters. */
+body:has(.site-header.two-rows) .toolbar { flex-wrap: wrap; }
+
 /* Phones: the filter buttons show a short word under their icon, and the menu becomes a bottom sheet. */
 @media (max-width: 640px) {
     .toolbar { flex-wrap: wrap; }
@@ -262,7 +265,7 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
         border-radius: 16px 16px 0 0; border-bottom: 0;
     }
     /* Same as the character sheet below: the backdrop sits in the page's layer, under the sheet. */
-    body.show-open .wrap { z-index: 111; }
+    body.show-open .wrap:not(.about) { z-index: 111; }
     body.show-open .show-wrap::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 59; }
     .sp-mcu { grid-template-columns: 1fr; }
 }
@@ -275,8 +278,10 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 
 .menu { position: relative; }
 .menu-panel {
-    position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; z-index: 60;
+    position: absolute; right: 0; top: calc(100% + 6px); min-width: 238px; z-index: 60;
     background: var(--panel); border: 1px solid var(--border-2); border-radius: 10px; padding: 6px; box-shadow: var(--shadow);
+    /* The toolbar stays in place while the page scrolls, so a tall menu on a short window scrolls inside. */
+    max-height: max(190px, calc(100vh - 140px)); overflow-y: auto; overscroll-behavior: contain;
 }
 .menu-panel[hidden] { display: none; }
 .menu-panel button {
@@ -363,7 +368,7 @@ html[data-theme="light"] .setup { background: var(--card); border-color: var(--b
 .movie-row.is-skipped .row-title { color: var(--text-2); }
 .movie-row.is-skipped::before { opacity: 0.2; }
 .movie-row.is-watched .row-meta, .movie-row.is-skipped .row-meta { color: var(--muted); }
-.movie-row.is-watched .badge, .movie-row.is-skipped .badge { opacity: 0.75; }
+.movie-row.is-watched .badge, .movie-row.is-skipped .badge { background: none; border-color: rgba(var(--ink),0.14); }
 .movie-row.is-watched .action-btn:not([aria-pressed="true"]), .movie-row.is-skipped .action-btn:not([aria-pressed="true"]) { background: none; }
 /* By day a faded card looks dirty, so a done row keeps full strength and only goes quiet:
    an off-white card, a grey title and a fainter colour bar. */
@@ -372,7 +377,6 @@ html[data-theme="light"] .movie-row.is-watched:hover, html[data-theme="light"] .
 html[data-theme="light"] .movie-row.is-watched::before { opacity: 0.3; }
 html[data-theme="light"] .movie-row.is-watched .row-title, html[data-theme="light"] .movie-row.is-skipped .row-title { color: var(--muted); }
 html[data-theme="light"] .movie-row.is-watched .row-meta, html[data-theme="light"] .movie-row.is-skipped .row-meta { color: var(--muted); }
-html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] .movie-row.is-skipped .badge { opacity: 0.6; }
 .movie-row.is-next { border-color: rgba(var(--gold-rgb),0.5); box-shadow: 0 0 0 1px rgba(var(--gold-rgb),0.18), 0 6px 22px rgba(var(--gold-rgb),0.12); }
 .movie-row.flash { animation: flash 1.4s ease; }
 @keyframes flash { 0%, 40% { background: rgba(var(--gold-rgb),0.16); } }
@@ -389,6 +393,13 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 .row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; margin-top: 5px; font-size: 12.5px; color: var(--text-2); }
 .row-meta .when-group { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 .row-meta .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+/* The dot before "Set" and "Phase" sits in the gap to their left. At the start of a line that is
+   outside the row, where it is cut off, so no line starts or ends with a dot. */
+.row-meta:has(> .dotted) { clip-path: inset(-6px -6px -6px -4px); }
+.row-meta .dotted { position: relative; }
+.row-meta .dotted::before { content: ''; position: absolute; left: -13px; top: 50%; width: 3px; height: 3px; margin-top: -1.5px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+/* Room for that dot after whichever shown item comes before it (the note chip may be hidden). */
+.row-meta > :has(+ .dotted), .row-meta > :has(+ .jr-btn[hidden] + .dotted) { margin-right: 13px; }
 .row-meta .tp { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
 .row-meta .tp::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .row-meta .opt { color: var(--muted); }
@@ -412,6 +423,8 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 @media (max-width: 480px) {
     .toolbar .search { flex: 1 1 100%; }
     .toolbar > .chip, .toolbar > .char-wrap, .toolbar > .menu { flex: 1 1 0; min-width: 0; }
+    /* The longest word of the five; its wrapper has no padding of its own to count. */
+    .toolbar > .char-wrap { flex-basis: 14px; flex-grow: 1.3; }
     .toolbar > .chip, .toolbar > .char-wrap > .chip, .toolbar > .menu > .chip { width: 100%; justify-content: center; }
 }
 
@@ -443,7 +456,7 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 .cp-mode[hidden] { display: none; }
 .cp-mode button {
     flex: 1; border: 0; background: none; border-radius: 7px; padding: 6px 8px; cursor: pointer;
-    font: inherit; font-size: 12px; font-weight: 600; color: var(--muted);
+    font: inherit; font-size: 12px; font-weight: 600; color: var(--text-2);
 }
 .cp-mode button[aria-pressed="true"] { background: var(--card); color: var(--heading); box-shadow: var(--shadow-card); }
 .cp-list { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
@@ -456,7 +469,7 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 .cp-ch small { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cp-ch:hover { color: var(--text); border-color: var(--border-2); }
 .cp-ch[aria-pressed="true"] { color: var(--gold-2); background: var(--gold-dim); border-color: rgba(var(--gold-rgb),0.45); }
-.cp-ch[aria-pressed="true"] small { color: inherit; opacity: 0.75; }
+.cp-ch[aria-pressed="true"] small { color: inherit; }
 .cp-note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 .char-panel .sp-foot { justify-content: space-between; }
 
@@ -470,6 +483,8 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 .char-tag.small { color: var(--text-2); background: none; border: 1px dashed var(--border-2); font-weight: 500; }
 .char-tag.small::after { content: '· small part'; font-weight: 400; color: var(--muted); }
 
+/* Tablets and phones on their side: the button is near the right edge, so the panel starts further left. */
+@media (min-width: 640.02px) and (max-width: 900px) { .char-panel { left: calc(50% - 36px); } }
 @media (max-width: 640px) {
     .ch-n { display: inline-block; }
     .char-panel {
@@ -478,7 +493,7 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
     }
     /* The sheet and its dimmed backdrop live inside the page's own layer, which is lifted above the
        header while the sheet is open, so a tap on the sheet always reaches the sheet. */
-    body.chars-open .wrap { z-index: 111; }
+    body.chars-open .wrap:not(.about) { z-index: 111; }
     body.chars-open .char-wrap::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 59; }
 }
 
@@ -523,7 +538,7 @@ html[data-theme="light"] .movie-row.is-watched .badge, html[data-theme="light"] 
 .ep-s { flex-shrink: 0; min-width: 34px; color: var(--muted); background: none; border-style: dashed; letter-spacing: 0.02em; }
 .ep-s.part { color: var(--text); border-style: solid; }
 .ep-s[aria-pressed="true"] { color: var(--green); border: 1px solid rgba(var(--green-rgb),0.5); background: var(--green-dim); }
-.ep-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.ep-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--text-2); }
 .ep-clear { background: none; border: 0; padding: 2px 0; font: inherit; color: var(--text-2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .ep-clear:hover { color: var(--danger); }
 .ep-clear[hidden] { display: none; }
@@ -552,7 +567,7 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
 .jr-panel[hidden] { display: none; }
 .jr-line { display: flex; flex-wrap: wrap; gap: 10px 18px; }
 .jr-f { display: grid; gap: 5px; min-width: 0; }
-.jr-k { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+.jr-k { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-2); }
 .jr-date, .jr-note {
     font: inherit; font-size: 13px; color: var(--text); background: var(--card);
     border: 1px solid var(--border-2); border-radius: 8px; padding: 5px 8px; min-height: 32px;
@@ -627,18 +642,40 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
     .row-actions { gap: 4px; }
     .action-btn { width: 36px; height: 36px; }
     .action-btn[data-type="sk"] { width: 28px; }
+    /* Every button's name ends at its right edge, so none reaches past the screen when text is larger. */
+    .row-actions .action-btn::after { left: auto; right: 0; transform: none; }
     .section-all .lbl { display: none; }
     .section-head, .section-toggle { gap: 8px; }
-    .section-label { letter-spacing: 0.1em; }
+    .section-label { letter-spacing: 0.1em; white-space: normal; }
+    .section-label::before { flex-shrink: 0; }
     .section-title { font-size: 13px; }
     .multi-pill { display: none; }
     .row-meta { gap: 4px 8px; font-size: 12px; }
+    .row-meta .set { white-space: normal; }
     .row-meta .badge { letter-spacing: 0.04em; padding: 1px 6px; }
     .section-line { min-width: 8px; }
 }
 
+/* Small tablets: a long section name wraps before its years are squeezed to nothing and the count is pushed out. */
+@media (min-width: 520.02px) and (max-width: 760px) {
+    .section-label { white-space: normal; }
+    .section-label::before { flex-shrink: 0; }
+    .section-title { min-width: min-content; flex-shrink: 1000000; }
+}
+@media (max-width: 760px) { .multi-pill { display: none; } }
+
+/* The narrowest phones (320px): long section names, dates and button labels wrap or tighten. */
+@media (max-width: 360px) {
+    .toolbar > .chip, .toolbar > .char-wrap > .chip, .toolbar > .menu > .chip { padding-left: 2px; padding-right: 2px; min-width: 0; }
+    .toolbar .chip .lbl-s { font-size: 9.5px; letter-spacing: 0; }
+    .row-meta .when-group { gap: 6px; flex-wrap: wrap; }
+    .section-label { letter-spacing: 0.06em; }
+}
+
 .empty { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }
 .empty[hidden] { display: none; }
+.empty p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.empty .mini-btn { margin: 0 4px 8px; }
 
 /* ── Toast ────────────────────────────────────────────────── */
 .toast {
@@ -653,6 +690,8 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
     cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
 }
 .toast.show .toast-action { pointer-events: auto; }
+/* When both toasts are up, the site's own one sits above the list's (app.js sets the height). */
+.site-toast { bottom: calc(24px + var(--toast-up, 0px)); }
 
 .to-top {
     position: fixed; right: 18px; bottom: 18px; z-index: 90; width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
@@ -662,9 +701,13 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
 .to-top.show { opacity: 1; pointer-events: auto; }
 .to-top svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Keyboard focus in the list stops clear of the toolbar (on phones: of the header), and above the to-top button. */
+.list :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin: 130px 0 68px; }
+body:has(.site-header.two-rows) .list :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin-top: calc(var(--header-h, 57px) + 170px); }
 /* On phones a sticky toolbar eats too much of the screen. */
 @media (max-width: 640px) {
     .toolbar { position: static; margin: 0 0 6px; backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
+    .list :is(a, button, summary, input, select, textarea, .spoil-on) { scroll-margin-top: 72px; }
 }
 @media (max-width: 520px) {
     .hero { margin-bottom: 10px; }
@@ -675,4 +718,29 @@ html[data-theme="light"] .movie-row.is-watched .ep-btn { color: var(--muted); }
 }
 @media (max-width: 600px) {
     .hero-seg { margin-left: 0; }
+}
+
+/* Very short windows (a laptop zoomed to 300 - 400%, a phone on its side): the whole panel scrolls,
+   as its fixed top and foot would leave the list a line or two. */
+@media (max-height: 420px) {
+    .show-panel, .char-panel { overflow-y: auto; overscroll-behavior: contain; }
+    .show-panel .sp-scroll, .char-panel .sp-scroll { flex-shrink: 0; overflow: visible; }
+    .show-panel .sp-foot, .char-panel .sp-foot { position: sticky; bottom: 0; background: var(--panel); }
+}
+@media (max-height: 240px) { .show-panel .sp-foot, .char-panel .sp-foot { position: static; } }
+
+/* Windows high contrast drops background colours, so what is on, or how far a bar is, gets the
+   system's own highlight instead. */
+@media (forced-colors: active) {
+    .bar { border: 1px solid CanvasText; height: 7px; }
+    .bar-fill, .movie-row .action-btn[aria-pressed="true"], .toolbar .chip[aria-pressed="true"], .show-panel .chip[aria-pressed="true"], .cp-ch[aria-pressed="true"],
+    .cp-mode button[aria-pressed="true"], .ep[aria-pressed="true"], .ep-s[aria-pressed="true"], .jr-r[aria-pressed="true"], .sp-switch input:checked + .sw {
+        forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none;
+    }
+    .cp-ch[aria-pressed="true"] small, .toolbar .chip[aria-pressed="true"] .ch-n { color: inherit; }
+    .sp-switch .sw { border: 1px solid CanvasText; }
+    .sp-switch .sw::after { forced-color-adjust: none; background: CanvasText; }
+    .sp-switch input:checked + .sw::after { background: HighlightText; }
+    .movie-row.is-next { outline: 2px solid Highlight; }
+    .menu-panel button:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
 }

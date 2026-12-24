@@ -124,18 +124,26 @@
         showSpoiler(s);
     }, true);
     window.addEventListener('mcu-watched', queuePaint);
+    // Back to a page the browser kept as it was: marks and settings may have changed since.
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        var hide = get(SPOIL_KEY) === 'hide';
+        if (hide !== spoilOn) { spoilOn = hide; markRoot(); fire(); }
+        try { window.dispatchEvent(new CustomEvent('mcu-watched', { detail: { from: 'back' } })); } catch (err) { /* old browser */ }
+    });
     window.addEventListener('storage', function (e) {
-        if (e.key === SPOIL_KEY) { spoilOn = e.newValue === 'hide'; markRoot(); fire(); }
+        if (!e.key || e.key === SPOIL_KEY) { spoilOn = get(SPOIL_KEY) === 'hide'; markRoot(); fire(); }
         if (!e.key || e.key === SPOIL_KEY || e.key.indexOf(PREFIX) === 0) queuePaint();
     });
     function fire() { try { document.dispatchEvent(new CustomEvent('mcu-spoilers', { detail: spoilOn })); } catch (e) { /* old browser */ } }
     function setSpoilers(on) {
         spoilOn = !!on;
-        put(SPOIL_KEY, spoilOn ? 'hide' : null);
+        var kept = put(SPOIL_KEY, spoilOn ? 'hide' : null);
         if (!spoilOn) shown = {};
         markRoot();
         paintSpoilers();
         fire();
+        return kept;
     }
 
     /* ── Small helpers: toast and dialogs ─────────────────────── */
@@ -161,15 +169,23 @@
             b.className = 'toast-act';
             b.textContent = opt.action;
             b.addEventListener('click', function () {
-                toastEl.classList.remove('show');
-                clearTimeout(toastTimer);
+                hideToast();
                 if (opt.run) opt.run();
             });
             toastEl.appendChild(b);
         }
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, opt && opt.action ? 8000 : 3200);
+        toastTimer = setTimeout(hideToast, opt && opt.action ? 8000 : 3200);
+    }
+    // A faded toast keeps no button that Tab could still reach.
+    function hideToast() {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove('show');
+        toastTimer = setTimeout(function () {
+            var b = toastEl.querySelector('.toast-act');
+            if (b) b.remove();
+        }, 300);
     }
 
     /* ── Storage running out ──────────────────────────────────── */
@@ -305,10 +321,12 @@
     }
 
     /* ── Search ──────────────────────────────────────────────── */
-    function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    // "&" and "and" are the same word; bare() leaves it out, so "deadpool wolverine" is the film's name too.
+    function bare(s) { return s.replace(/ and (?=.)/g, ' '); }
+    function norm(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     // "Spider-Man: No Way Home" also answers to "nwh"; "Guardians of the Galaxy" to "gotg".
     function initials(s) {
-        return norm(s).split(' ').map(function (w) { return /^\d+$/.test(w) ? w : w.charAt(0); }).join('');
+        return norm(String(s).replace(/&/g, ' ')).split(' ').map(function (w) { return /^\d+$/.test(w) ? w : w.charAt(0); }).join('');
     }
     var INDEX = null;
     function index() {
@@ -320,7 +338,7 @@
             var keys = [initials(title)].concat(parts.length > 1 ? [initials(parts.slice(1).join(' '))] : []);
             return {
                 t: t,
-                title: norm(title),
+                title: bare(norm(title)),
                 hay: norm([title, t.label, t.short, (D.TYPES[t.type] || {}).label, U.label, String(t.date).slice(0, 4)].filter(Boolean).join(' ')) + ' ' + keys.join(' '),
                 more: norm([t.note, t.why, t.setIn].filter(Boolean).join(' '))
             };
@@ -345,7 +363,7 @@
             var only = Object.keys(us);
             return {
                 key: k, c: c, short: c.label.replace(/ \(.*\)$/, ''),
-                names: [c.label].concat(c.names || []).map(norm),
+                names: [c.label].concat(c.names || []).map(function (n) { return bare(norm(n)); }),
                 lead: c.lead, small: c.small || [],
                 // A character whose main parts are all in one other universe opens that universe's page.
                 page: only.length === 1 && only[0] !== 'mcu' ? ((D.U[only[0]] || {}).page || 'index.html').split('?')[0] : null
@@ -380,13 +398,14 @@
         return out.slice(0, 4);
     }
     function find(q) {
-        var words = norm(q).split(' ').filter(Boolean);
-        if (!words.length) return { pages: pages(), titles: [], chars: [] };
+        var words = bare(norm(q)).split(' ').filter(Boolean);
+        // Nothing typed lists the pages; text with no letters or digits it can search finds nothing.
+        if (!words.length) return { pages: String(q).trim() ? [] : pages(), titles: [], chars: [] };
         var pg = pages().filter(function (p) {
             var h = norm(p.label + ' ' + p.sub);
             return words.every(function (w) { return h.indexOf(w) !== -1; });
         });
-        var whole = norm(q), res = [];
+        var whole = bare(norm(q)), res = [];
         index().forEach(function (e) {
             var inMain = words.every(function (w) { return e.hay.indexOf(w) !== -1; });
             var inMore = false;
@@ -416,7 +435,7 @@
                 if (!e) return;
                 var small = m.ch.lead.indexOf(id) === -1;
                 // "Thor" needs no "with Thor"; "The Avengers" does.
-                var via = e.title.indexOf(norm(m.ch.short)) !== -1 ? '' : m.ch.short + (small ? ', a small part' : '');
+                var via = e.title.indexOf(bare(norm(m.ch.short))) !== -1 ? '' : m.ch.short + (small ? ', a small part' : '');
                 var score = 5 + (small ? 1 : 0) + (uni(e.t) !== 'mcu' ? 0.5 : 0) + m.score / 10;
                 var had = seen[id];
                 if (had) { if (had.score > score) { had.score = score; had.note = false; } if (!had.via) had.via = via; return; }
@@ -445,8 +464,10 @@
         sxList = sx.box.querySelector('#sx-list');
         sx.box.querySelector('.sx-x').addEventListener('click', function () { sx.close(); });
         var timer;
-        sxInput.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(renderResults, 60); });
+        sxInput.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { timer = 0; renderResults(); }, 60); });
         sxInput.addEventListener('keydown', function (e) {
+            // Enter or an arrow right after typing acts on what was typed, not on the results before it.
+            if (timer && (e.key === 'Enter' || e.key.indexOf('Arrow') === 0)) { clearTimeout(timer); timer = 0; renderResults(); }
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
                 if (!sxItems.length) return;
@@ -477,6 +498,7 @@
         });
         // Results move with marks made elsewhere on the page.
         window.addEventListener('mcu-watched', function () { if (sx.isOpen()) paintChecks(); });
+        window.addEventListener('storage', function (e) { if (sx.isOpen() && (!e.key || e.key.indexOf(PREFIX) === 0)) paintChecks(); });
     }
     function wtOf(it) { var row = it && it.parentNode, c = row && row.querySelector('.sx-wtc'); return c ? c.querySelector('.sx-wt') : null; }
     function setActive(i, noScroll, col) {
@@ -575,9 +597,9 @@
             else window.location.assign(a.hash);
         } else window.location.assign(a.href);
     }
-    function openSearch(from) {
+    function openSearch(from, q) {
         if (!sx) buildSearch();
-        sxInput.value = '';
+        sxInput.value = q || '';
         renderResults();
         sx.open(from, sxInput);
     }
@@ -596,7 +618,13 @@
         if (p[0] < 1900 || d.getFullYear() !== p[0] || d.getMonth() !== p[1] - 1 || d.getDate() !== p[2]) return false;
         return v <= ymd(new Date());
     }
+    // Unticking keeps the date and count it clears for as long as the page is open, so ticking the
+    // title again brings them back instead of stamping today. A reset or a restore forgets them, on
+    // every open page: it changes CLEARED, and what was kept before that no longer counts.
+    var kept = {}, CLEARED = 'mcu-cleared';
     var journal = {
+        kept: kept,
+        forget: function () { Object.keys(kept).forEach(function (id) { delete kept[id]; }); put(CLEARED, Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); },
         today: function () { return ymd(new Date()); },
         valid: goodDate,
         date: function (id) { var v = get(PREFIX + id + '-dt'); return goodDate(v) ? v : null; },
@@ -609,8 +637,16 @@
         setNote: function (id, v) { v = String(v || '').trim().slice(0, NOTE_MAX); return put(PREFIX + id + '-rv', v || null); },
         // Every place that ticks or unticks a title calls this right after.
         onWatch: function (id, on) {
-            if (on) { if (!journal.date(id)) journal.setDate(id, ymd(new Date())); }
-            else { put(PREFIX + id + '-dt', null); put(PREFIX + id + '-n', null); }
+            var dt = get(PREFIX + id + '-dt'), n = get(PREFIX + id + '-n'), k = kept[id];
+            delete kept[id];
+            if (k && k.at !== get(CLEARED)) k = null;
+            if (on) {
+                if (k && k.n && !n) put(PREFIX + id + '-n', k.n);
+                if (!journal.date(id)) journal.setDate(id, k && goodDate(k.dt) ? k.dt : ymd(new Date()));
+            } else {
+                if (dt || n) kept[id] = { dt: dt, n: n, at: get(CLEARED) };
+                put(PREFIX + id + '-dt', null); put(PREFIX + id + '-n', null);
+            }
             if (window.MCU_BADGES) setTimeout(function () { window.MCU_BADGES.check(toast); }, 0);
         }
     };
@@ -624,7 +660,7 @@
     }
     // The journal's values, checked the same way when saved and when read from a backup.
     function goodJournal(type, v) {
-        if (typeof v !== 'string') v = v == null ? '' : String(v);
+        if (typeof v !== 'string') v = typeof v === 'number' ? String(v) : '';
         if (type === 'dt') return goodDate(v) ? v : null;
         if (type === 'n') return int(v, 2, 99) ? String(int(v, 2, 99)) : null;
         if (type === 'rt') return int(v, 1, 10) ? String(int(v, 1, 10)) : null;
@@ -652,7 +688,8 @@
         allKeys().forEach(function (k) {
             if (k.indexOf('mcu-') !== 0 || k.indexOf(PREFIX) === 0 || SKIP_SETTINGS[k]) return;
             var v = get(k);
-            if (v != null) out[k] = v;
+            // Only what a restore takes back: keys left by the first version of the site stay out.
+            if (v != null && goodSetting(k, v) != null) out[k] = v;
         });
         return out;
     }
@@ -683,6 +720,8 @@
        name and titles this site lists, each title once; ids are unique; at most 200 lists of 1000
        titles. The open order is not part of it (each tab keeps its own). */
     var ORDER_ID = /^[A-Za-z0-9_-]{1,40}$/;
+    // Cut to n characters, never through the middle of an emoji.
+    function clip(s, n) { return Array.from(String(s).slice(0, n)).filter(function (c) { return !/^[\uD800-\uDFFF]$/.test(c); }).join(''); }
     function orderId() { return 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
     function cleanOrders(v) {
         var d;
@@ -699,7 +738,7 @@
             var id = typeof l.id === 'string' && ORDER_ID.test(l.id) && !ids[l.id] ? l.id : orderId();
             while (ids[id]) id = orderId();
             ids[id] = 1;
-            out.push({ id: id, name: l.name.trim().slice(0, 60) || 'My watch order', ids: list });
+            out.push({ id: id, name: clip(l.name.trim(), 60) || 'My watch order', ids: list });
         });
         return { v: 1, lists: out };
     }
@@ -786,13 +825,13 @@
     // and a name of its own. An order you already have (same name, same titles) is left out.
     function mergeOrders(theirs) {
         var mine = cleanOrders(get('mcu-orders') || 'null') || { v: 1, lists: [] };
-        var add = [], ids = {}, names = {};
+        var add = [], ids = Object.create(null), names = Object.create(null);
         mine.lists.forEach(function (l) { ids[l.id] = 1; names[l.name.toLowerCase()] = l; });
         (theirs ? theirs.lists : []).forEach(function (l) {
             var same = names[l.name.toLowerCase()];
             if (same && same.ids.join('~') === l.ids.join('~')) return;
             var name = l.name, i = 2;
-            while (names[name.toLowerCase()]) name = l.name.slice(0, 54) + ' (' + (i++) + ')';
+            while (names[name.toLowerCase()]) name = clip(l.name, 54) + ' (' + (i++) + ')';
             var id = l.id;
             while (ids[id]) id = orderId();
             var copy = { id: id, name: name, ids: l.ids.slice() };
@@ -801,22 +840,35 @@
         });
         return { mine: mine, add: add };
     }
+    // The backup's marks "Add to mine" would write: the ones you don't have. A title watched on
+    // either side is simply watched, so no skipped mark or part-ticked episodes are added to it.
+    function newMarks(b, before) {
+        return Object.keys(b.marks).filter(function (k) {
+            var m = /^(.+)-(sk|ep)$/.exec(k);
+            return !before[k] && !(m && (before[m[1] + '-wt'] || b.marks[m[1] + '-wt']));
+        });
+    }
     // Every write goes through here; if one fails (storage full), everything goes back to how it was.
     function applyBackup(b, replace) {
         var snap = {};
         allKeys().forEach(function (k) { if (k.indexOf('mcu-') === 0) snap[k] = get(k); });
         function rollback() {
             allKeys().forEach(function (k) { if (k.indexOf('mcu-') === 0 && !Object.prototype.hasOwnProperty.call(snap, k)) put(k, null); });
-            Object.keys(snap).forEach(function (k) { if (get(k) !== snap[k]) put(k, snap[k]); });
+            // What the backup changed is cleared first, so there is room for every old value.
+            var changed = Object.keys(snap).filter(function (k) { return get(k) !== snap[k]; });
+            changed.forEach(function (k) { put(k, null); });
+            changed.forEach(function (k) { put(k, snap[k]); });
         }
         var before = myMarks(), added = 0, addedOrders = 0, ok = true;
         try {
             // Replacing writes the backup first and only then takes away the marks it doesn't have,
             // so a failed write never leaves you with less than you started with.
-            Object.keys(b.marks).forEach(function (k) {
-                if (!ok || (!replace && before[k])) return;
+            (replace ? Object.keys(b.marks) : newMarks(b, before)).forEach(function (k) {
+                if (!ok) return;
                 ok = put(PREFIX + k, b.marks[k] === true ? 'true' : b.marks[k]);
                 added++;
+                // Newly watched: your own skipped mark or episode ticks for it are done with.
+                if (ok && !replace && /-wt$/.test(k)) { put(PREFIX + k.replace(/-wt$/, '-sk'), null); put(PREFIX + k.replace(/-wt$/, '-ep'), null); }
             });
             if (ok && replace) {
                 Object.keys(b.settings).forEach(function (k) { if (ok) ok = put(k, b.settings[k]); });
@@ -835,9 +887,10 @@
         } catch (e) { ok = false; }
         if (!ok) {
             rollback();
-            toast('This browser’s storage is full, so nothing from the backup was saved. Your marks are as they were.');
+            toast('This browser is blocking storage for the site, or it is full, so nothing from the backup was saved. Your marks are as they were.');
             return;
         }
+        if (replace) journal.forget();
         var msg = replace ? 'Restored the backup: ' + summary(counts(b.marks)) + '.' :
             added || addedOrders ? 'Added ' + [added ? plural(added, 'mark') : '', addedOrders ? plural(addedOrders, 'watch order') : ''].filter(Boolean).join(' and ') + ' from the backup.' : 'Nothing new in that backup: every mark is already here.';
         try { window.sessionStorage.setItem('mcu-site-toast', msg); } catch (e) { /* ignore */ }
@@ -892,12 +945,15 @@
             paintSettings();
             bs[i].focus();
         });
-        document.addEventListener('mcu-theme', function () { if (st.isOpen()) paintSettings(); });
+        // Changed in another tab while this is open.
+        function again() { if (st.isOpen()) paintSettings(); }
+        document.addEventListener('mcu-theme', again);
+        window.addEventListener('storage', again);
         var sw = st.box.querySelector('#st-spoil');
         sw.addEventListener('click', function () {
-            setSpoilers(!spoilOn);
+            var kept = setSpoilers(!spoilOn);
             paintSettings();
-            toast(spoilOn ? 'Spoiler-free mode is on' : 'Spoiler-free mode is off');
+            toast(!spoilOn ? 'Spoiler-free mode is off' : kept ? 'Spoiler-free mode is on' : 'Spoiler-free mode is on for this page only: this browser is blocking storage for the site, or it is full.');
         });
         st.box.querySelector('#st-backup').addEventListener('click', backup);
         var file = st.box.querySelector('#st-file');
@@ -906,6 +962,9 @@
             var f = file.files && file.files[0];
             file.value = '';
             if (!f) return;
+            st.box.querySelector('#st-confirm').hidden = true;   // the plan for a file picked before this one
+            // Without the title list every mark in the file would look unknown, and replacing would lose yours.
+            if (!window.MCU_TITLES || !window.MCU_EXTENDED || !data().list.length) { DATA = null; toast('The list of titles didn’t load, so a backup can’t be read right now. Reload the page and try again.'); return; }
             // A backup is a few hundred KB at most; anything far bigger is not one.
             if (f.size > 5 * 1024 * 1024) { toast('That file is too big to be an MCU Watchlist backup (over 5 MB).'); return; }
             var reader = new FileReader();
@@ -944,7 +1003,7 @@
         var box = st.box.querySelector('#st-confirm'), c = counts(b.marks), day = fmtDay(b.date), ns = Object.keys(b.settings).length;
         var orders = cleanOrders(b.settings['mcu-orders'] || 'null'), nOrders = orders ? orders.lists.length : 0;
         var newOrders = nOrders ? mergeOrders(orders).add.length : 0;
-        var before = myMarks(), fresh = Object.keys(b.marks).filter(function (k) { return !before[k]; }).length;
+        var before = myMarks(), fresh = newMarks(b, before).length;
         var gone = Object.keys(before).filter(function (k) { return !Object.prototype.hasOwnProperty.call(b.marks, k); }).length;
         var out = [];
         if (b.unknown) out.push(plural(b.unknown, 'mark') + ' for titles this site no longer lists');
@@ -1045,6 +1104,6 @@
         journal: journal,
         toast: toast,
         restore: function (from) { openSettings(from, true); },
-        search: function (from) { openSearch(from); }
+        search: function (from, q) { openSearch(from, q); }
     };
 })();

@@ -66,6 +66,8 @@
     // Same as the Watchlist: a partial date (YYYY-MM or YYYY) sorts at the end of its month or year.
     function sortTime(t) { var p = parts(t); return (p.d ? new Date(p.y, p.m - 1, p.d) : p.m ? new Date(p.y, p.m, 0) : new Date(p.y, 11, 31)).getTime(); }
 
+    // True while spoiler-free mode hides what is said about this title.
+    function hush(id) { return !!(window.MCU_SITE && MCU_SITE.hidden && MCU_SITE.hidden([id])); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
     function text(tag, cls, s) { var e = el(tag, cls); e.textContent = s; return e; }
     var EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -97,6 +99,22 @@
     var onPaint = null;
     window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('mcu-global-') === 0) paintToggles(); });
     window.addEventListener('mcu-watched', function (e) { if (!e.detail || e.detail.from !== 'extras') paintToggles(); });
+    // A page left open past midnight is loaded again, so what came out that day can be ticked;
+    // not while someone is using it, nor when the marks are only kept in this tab.
+    var day = new Date().toDateString(), used = 0;
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (n) { window.addEventListener(n, function () { used = Date.now(); }, { passive: true, capture: true }); });
+    // It also waits for an open dialog or menu, and leaves a line map alone, which moves to the new
+    // day by itself. What was picked and the sideways position are there again afterwards.
+    var keepUi = null, kept = null, KEEP = 'mcu-ui-kept';
+    try { kept = JSON.parse(window.sessionStorage.getItem(KEEP)); window.sessionStorage.removeItem(KEEP); } catch (e) { /* nothing kept */ }
+    function newDay() {
+        if (document.hidden || memory || new Date().toDateString() === day || Date.now() - used <= 30000) return;
+        if (document.documentElement.classList.contains('sx-lock') || document.querySelector('.dl-menu:not([hidden]), .chart-line:not([hidden])')) return;
+        try { if (keepUi) window.sessionStorage.setItem(KEEP, JSON.stringify(keepUi())); } catch (e) { /* start afresh */ }
+        window.location.reload();
+    }
+    document.addEventListener('visibilitychange', newDay);
+    setInterval(newDay, 60000);
 
     var view = app.dataset.view;
     if (view === 'links') renderLinks();
@@ -141,11 +159,13 @@
         /* The map: the MCU at the centre with its years round it, the other worlds on orbits */
         var cosmos = buildCosmos(M, worlds, centerPool, stats, hours, KIND);
         app.appendChild(cosmos.el);
+        if (kept && kept.world) cosmos.select(kept.world);
+        keepUi = function () { return { world: cosmos.picked() }; };
 
         /* Below the map: every world in one tidy index, grouped by how it meets the MCU.
          * One row per world: its name and Earth, how much is watched, the titles where it
          * meets the MCU (each with its own watched toggle) and a link to its full list. */
-        var rows = [];
+        var rows = [], meetTips = [];
         var index = el('section', 'mv-index');
         index.setAttribute('aria-labelledby', 'mv-index-h');
         var ih = el('header', 'mv-index-head');
@@ -195,7 +215,7 @@
                         var t = m[0];
                         var li = el('li', 'mv-m' + (released(t) ? '' : ' upcoming'));
                         li.dataset.holder = '';
-                        li.title = m[1];
+                        meetTips.push({ el: li, id: t.id, text: m[1] });
                         li.appendChild(watchBtn(t));
                         var tx = el('span', 'mv-m-t');
                         tx.appendChild(text('b', '', t.title));
@@ -213,9 +233,12 @@
             index.appendChild(grp);
         });
         app.appendChild(index);
+        document.addEventListener('mcu-spoilers', function () { onPaint(); });
 
         onPaint = function () {
             cosmos.paint();
+            // What happens where two worlds meet stays out of the tooltip in spoiler-free mode.
+            meetTips.forEach(function (x) { if (hush(x.id)) x.el.removeAttribute('title'); else x.el.title = x.text; });
             rows.forEach(function (x) {
                 var s = stats(x.pool), f = s.total ? Math.round(s.done / s.total * 100) : 0;
                 var left = hours(s.left, s.approx);
@@ -381,6 +404,10 @@
             });
             chips.appendChild(b);
         });
+        // On a phone the chips are one row that scrolls: the Tab key brings the whole chip into view.
+        chips.addEventListener('focusin', function (e) {
+            if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
         bar.appendChild(chips);
         var tools = el('div', 'mv-tools');
         var motionBtn = el('button', 'mv-tool');
@@ -388,9 +415,6 @@
         function paintMotionBtn() {
             // Off means fully still: no slow turn, no swing to a chosen world, no glide after a drag.
             motionBtn.innerHTML = moving ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop spinning' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg>Spin';
-            // A toggle: pressed while the map spins. Its name stays the same as its words change.
-            motionBtn.setAttribute('aria-pressed', String(moving));
-            motionBtn.setAttribute('aria-label', 'Spin the map');
             motionBtn.title = moving ? 'Hold the map still. You can still drag it round.' : 'Let the map turn slowly. Without it, the map stays put and only turns while you drag it.';
         }
         paintMotionBtn();
@@ -495,21 +519,24 @@
         });
         // Places the MCU itself visits: small moons between the years and the worlds.
         var gMoons = node('g', { class: 'mv-moons' }, svg);
-        var moons = (M.center.visits || []).map(function (v, i) {
+        var moons = (M.center.visits || []).map(function (v) {
             var t = BY_ID[v[0]];
             if (!t) return null;
-            var g = node('g', { class: 'mv-moon', tabindex: '0', role: 'button', 'aria-label': (v[2] || v[1]) + ': ' + v[1] + ', in ' + t.title }, gMoons);
+            var g = node('g', { class: 'mv-moon', tabindex: '0', role: 'button' }, gMoons);
+            function moonTip() {
+                return '<b>' + esc(v[2] || v[1]) + '</b><small>' + (hush(v[0]) ? '' : esc(v[1]) + '. ') + 'The MCU goes there in ' + esc(t.title) + '.</small>';
+            }
             var line = node('line', { class: 'mv-moon-line' }, gMoons);
             gMoons.insertBefore(line, gMoons.firstChild);
             node('circle', { r: 12, class: 'mv-moon-hit' }, g);
             node('circle', { r: 6, class: 'mv-moon-disc' }, g);
             g.addEventListener('click', function () { if (!justDragged) select('mcu'); });
             g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select('mcu'); } });
-            g.addEventListener('focus', function () { showTip(g, '<b>' + esc(v[2] || v[1]) + '</b><small>' + esc(v[1]) + '. The MCU goes there in ' + esc(t.title) + '.</small>'); });
+            g.addEventListener('focus', function () { showTip(g, moonTip()); });
             g.addEventListener('blur', hideTip);
-            g.addEventListener('pointerenter', function () { showTip(g, '<b>' + esc(v[2] || v[1]) + '</b><small>' + esc(v[1]) + '. The MCU goes there in ' + esc(t.title) + '.</small>'); });
+            g.addEventListener('pointerenter', function () { showTip(g, moonTip()); });
             g.addEventListener('pointerleave', hideTip);
-            return { g: g, line: line, ang: angOfYear(yearOf(t)), r: RM };
+            return { g: g, line: line, ang: angOfYear(yearOf(t)), r: RM, v: v, t: t };
         }).filter(Boolean);
 
         var threads = [];
@@ -530,7 +557,7 @@
         items.forEach(function (it) {
             var g = node('g', { class: 'mv-world ' + it.kind + (it.multi ? ' multi' : ''), tabindex: '0', role: 'button', 'data-k': it.w.key }, gWorlds);
             g.style.setProperty('--c', it.w.color);
-            g.setAttribute('aria-label', it.w.name + ', ' + (it.multi ? 'a group of several worlds, ' : '') + KIND[it.kind]);
+            g.setAttribute('aria-label', it.w.short + ' ' + (it.w.mini || it.w.earth) + ': ' + it.w.name + ', ' + (it.multi ? 'a group of several worlds, ' : '') + KIND[it.kind]);
             node('circle', { r: it.size + 16, class: 'halo' }, g);
             // A group of several worlds is drawn as a cluster: smaller worlds peeking out behind.
             if (it.multi) {
@@ -542,7 +569,7 @@
             node('circle', { r: it.size + 6, class: 'track' }, g);
             var arc = node('circle', { r: it.size + 6, class: 'arc', transform: 'rotate(-90)' }, g);
             var nm = node('text', { class: 'mv-wname', y: 4 }, g);
-            nm.textContent = it.w.short;
+            nm.textContent = it.w.short + ' ';   // the space keeps the two lines apart when read as one
             var er = node('text', { class: 'mv-wearth', y: it.size + 24 }, g);
             er.textContent = it.w.mini || it.w.earth;
             it.g = g; it.arc = arc; it.len = 2 * Math.PI * (it.size + 6);
@@ -553,8 +580,8 @@
         node('circle', { r: R0 + 8, class: 'track' }, gCore);
         var coreArc = node('circle', { r: R0 + 8, class: 'arc', transform: 'rotate(-90)' }, gCore);
         var coreLen = 2 * Math.PI * (R0 + 8);
-        var cn = node('text', { class: 'mv-cname', y: -2 }, gCore); cn.textContent = 'MCU';
-        var ce = node('text', { class: 'mv-cearth', y: 20 }, gCore); ce.textContent = M.center.earth;
+        var cn = node('text', { class: 'mv-cname', y: -2 }, gCore); cn.textContent = 'MCU ';
+        var ce = node('text', { class: 'mv-cearth', y: 20 }, gCore); ce.textContent = M.center.earth + ' ';
         var cc = node('text', { class: 'mv-ccount', y: 40 }, gCore);
         bindWorld(gCore, 'mcu');
 
@@ -567,8 +594,9 @@
                 t.line.setAttribute('x2', f1(p2[0])); t.line.setAttribute('y2', f1(p2[1]));
                 if (t.label) { var pl = polar(RY + 24, a); t.label.setAttribute('x', f1(pl[0])); t.label.setAttribute('y', f1(pl[1] + 4)); }
             });
-            var pt = polar(RY - 22, -90 + rot);
-            yTitle.setAttribute('x', f1(pt[0])); yTitle.setAttribute('y', f1(pt[1] + 4));
+            // Larger type (a phone) sits further in, so its ends stay clear of the years.
+            var pt = polar(RY - 22 - 28 * Math.min(1, (textK - 1) / 1.2), -90 + rot);
+            yTitle.setAttribute('x', f1(pt[0])); yTitle.setAttribute('y', f1(pt[1] + 3.4 * textK));
             var tr0 = rot > 90 && rot < 270 ? rot - 180 : rot;
             yTitle.setAttribute('transform', 'rotate(' + f1(tr0) + ' ' + f1(pt[0]) + ' ' + f1(pt[1]) + ')');
             dots.forEach(function (d) { var p = polar(RY, d.ang + rot); d.el.setAttribute('cx', f1(p[0])); d.el.setAttribute('cy', f1(p[1])); });
@@ -692,7 +720,8 @@
             g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(key); } });
             g.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch' && !dragging) { lightUp(key); showTip(g, tipFor(key)); } });
             g.addEventListener('pointerleave', function () { lightUp(null); hideTip(); });
-            g.addEventListener('focus', function () { lightUp(key); });
+            // For the keyboard: a tap leaves the focus behind, and the map would stay dimmed.
+            g.addEventListener('focus', function () { if (g.matches(':focus-visible')) lightUp(key); });
             g.addEventListener('blur', function () { lightUp(null); });
         }
         function tipFor(key) {
@@ -736,7 +765,7 @@
         function statLine(pool) {
             var s = stats(pool), left = hours(s.left, s.approx), f = s.total ? Math.round(s.done / s.total * 100) : 0;
             return '<div class="mv-s-prog"><i style="width:' + f + '%"></i></div>' +
-                '<p class="mv-s-stats"><b>' + s.done + '</b> of ' + s.total + ' watched' +
+                '<p class="mv-s-stats"><em><b>' + s.done + '</b> of ' + s.total + ' watched</em>' +
                 (left && s.done < s.total ? '<span>' + left + ' left</span>' : s.total && s.done === s.total ? '<span>All done</span>' : '') +
                 (s.coming ? '<span>' + s.coming + ' coming</span>' : '') + '</p>';
         }
@@ -777,7 +806,9 @@
                     var tx = el('div', 'mv-meet-text');
                     tx.appendChild(text('b', '', t.title));
                     tx.appendChild(text('small', '', fmt(t)));
-                    tx.appendChild(text('p', '', m[1]));
+                    var why = text('p', '', m[1]);
+                    why.dataset.spoil = m[0];
+                    tx.appendChild(why);
                     li.appendChild(tx);
                     li.appendChild(watchBtn(t));
                     ol.appendChild(li);
@@ -798,6 +829,7 @@
             coreArc.style.strokeDasharray = (f0 * coreLen) + ' ' + coreLen;
             coreArc.style.opacity = f0 ? 1 : 0;
             cc.textContent = s0.done + ' / ' + s0.total;
+            gCore.setAttribute('aria-label', 'MCU ' + M.center.earth + ' ' + s0.done + ' / ' + s0.total + ' watched');
             items.forEach(function (it) {
                 var s = stats(it.o.pool), f = s.total ? s.done / s.total : 0;
                 it.arc.style.strokeDasharray = (f * it.len) + ' ' + it.len;
@@ -809,6 +841,7 @@
                 d.el.classList.toggle('w', out && watched(d.t.id));
                 d.el.classList.toggle('soon', !out);
             });
+            moons.forEach(function (m) { m.g.setAttribute('aria-label', (m.v[2] || m.v[1]) + (hush(m.v[0]) ? '' : ': ' + m.v[1]) + ', in ' + m.t.title); });
             threads.forEach(function (th) { th.g.classList.toggle('w', released(th.m.t) && watched(th.m.t.id)); });
             if (selected) {
                 var sw = side.querySelector('.mv-s-statwrap');
@@ -826,6 +859,10 @@
             textK = k;
             svg.style.setProperty('--k', String(k));
             svg.style.setProperty('--kn', String(k / nodeScale));
+            // The MCU's own three lines spread out as their type grows, so they don't run together.
+            var grow = Math.min(1, (k - 1) / 1.3);
+            yTitle.style.letterSpacing = k > 1.3 ? '.04em' : '';
+            cn.setAttribute('y', f1(-2 - 14 * grow)); ce.setAttribute('y', f1(20 - 2 * grow)); cc.setAttribute('y', f1(40 + 7 * grow));
             // The width of each world's name, for keeping the year labels clear of it.
             items.forEach(function (it) { try { it.nameW = it.g.querySelector('.mv-wname').getBBox().width; } catch (e) { it.nameW = 0; } });
             place();
@@ -837,13 +874,14 @@
         target = null; rot = HOME;
         place();
         kick();
-        return { el: wrap, paint: paint, select: select };
+        return { el: wrap, paint: paint, select: select, picked: function () { return selected; } };
     }
 
     /* ── MCU Connections page ─────────────────────────────── */
     function renderLinks() {
         // Universes to show; none picked means all. Several can be picked at once.
-        var filter = {};
+        var filter = (kept && kept.universes) || {};
+        keepUi = function () { return { universes: filter }; };
         function pickedU(k) { var any = Object.keys(filter).length > 0; return k === 'all' ? !any : !!filter[k]; }
         var bar = el('div', 'links-filter');
         bar.setAttribute('role', 'group');
@@ -894,8 +932,8 @@
             var ids = Object.keys(targets).filter(function (id) { return BY_ID[id]; })
                 .sort(function (a, b) { return sortTime(BY_ID[a]) - sortTime(BY_ID[b]); });
             var sec1 = el('section', 'links-section');
-            sec1.appendChild(text('h2', 'links-h', 'Watch these before…'));
-            sec1.appendChild(text('p', 'links-lead', 'Each MCU title below brings back a character or story from another universe. “Needed” means you will miss who someone is without it; “Linked” is a nod or a shared setting.'));
+            sec1.appendChild(text('h2', 'links-h', 'What to watch with each MCU title'));
+            sec1.appendChild(text('p', 'links-lead', 'Each MCU title below brings back a character or story from another universe. “Needed” means you will miss who someone is without it; “Linked” is a nod or a shared setting. “Watch after” marks the ones that follow on from the MCU title instead.'));
             ids.forEach(function (id) {
                 var m = BY_ID[id];
                 var card = el('article', 'link-card');
@@ -908,8 +946,10 @@
                 head.appendChild(watchBtn(m));
                 card.appendChild(head);
                 var list = el('ul', 'link-list');
-                targets[id].sort(function (a, b) { return (a.link === b.link ? 0 : a.link === 'needed' ? -1 : 1) || (sortTime(a) - sortTime(b)); })
-                    .forEach(function (t) { list.appendChild(item(t)); });
+                // A title that came out later picks up from this one, so it goes last and says so.
+                var after = function (t) { return sortTime(t) > sortTime(m); };
+                targets[id].sort(function (a, b) { return after(a) - after(b) || (a.link === b.link ? 0 : a.link === 'needed' ? -1 : 1) || (sortTime(a) - sortTime(b)); })
+                    .forEach(function (t) { list.appendChild(item(t, false, after(t))); });
                 card.appendChild(list);
                 sec1.appendChild(card);
             });
@@ -944,12 +984,13 @@
             paintToggles();
         }
 
-        function item(t, plain) {
+        function item(t, plain, after) {
             var li = el('li', 'link-item');
             li.setAttribute('data-holder', '');
             var main = el('div', 'link-main');
             var top = el('div', 'link-top');
             if (!plain) top.appendChild(text('span', 'badge ' + (t.link === 'needed' ? 'key' : 'link'), t.link === 'needed' ? 'Needed' : 'Linked'));
+            if (after) top.appendChild(text('span', 'badge opt', 'Watch after'));
             var ub = text('span', 'badge universe', UNIVERSES[t.universe].label);
             ub.style.setProperty('--u', UNIVERSES[t.universe].color);
             top.appendChild(ub);
@@ -1030,7 +1071,7 @@
             if (modes.length > 1) app.querySelector('.chart-top').appendChild(dlChart);
             else app.insertBefore(dlChart, full);
         }
-        full.appendChild(text('p', 'chart-hint', 'Swipe sideways to see all ' + C.lanes.length + ' columns.'));
+        full.appendChild(text('p', 'chart-hint', 'Scroll sideways to see all ' + C.lanes.length + ' columns.'));
 
         var scroller = el('div', 'chart-scroll');
         var grid = el('div', 'chart-grid' + (C.dense ? ' dense' : ''));
@@ -1048,6 +1089,7 @@
             var h = el('div', 'lane-head');
             h.style.gridColumn = String(i + 2);
             h.style.gridRow = '1';
+            h.style.margin = '0 var(--gr' + i + ') 0 var(--gl' + i + ')';
             h.style.setProperty('--u', l.color);
             h.appendChild(text('b', '', l.label));
             if (l.sub) h.appendChild(text('small', '', l.sub));
@@ -1055,6 +1097,9 @@
         });
         // A chart by phase marks each row with the phases of the MCU titles in it, taken from the
         // titles themselves: a year can end one phase and start the next.
+        var PH = window.MCU_PHASES || {};
+        // What comes after Secret Wars has no phase number yet; the data names it instead.
+        function phName(p) { var l = (PH[p] || {}).label; return l && !/^Phase/.test(l) ? l : 'Phase ' + p; }
         var prevPh = [];
         C.rows.forEach(function (r, i) {
             var lab = text('div', 'row-label', r.label);
@@ -1068,8 +1113,10 @@
             }
             var isNew = phs.some(function (p) { return prevPh.indexOf(p) === -1; });
             var sub = [];
-            if (isNew) sub.push('Phase ' + phs.join(' / '));
-            if (r.sub) sub.push(r.sub);
+            if (isNew) sub.push(phs.length === 1 ? phName(phs[0]) : 'Phase ' + phs.join(' / '));
+            // "Announced" goes once everything in the row is out.
+            var waiting = C.nodes.some(function (n) { var t = BY_ID[n.id]; return n.row === r.key && t && !released(t); });
+            if (r.sub && (!r.soon || waiting)) sub.push(r.sub);
             if (sub.length) lab.appendChild(text('small', '', sub.join(' · ')));
             if (phs.length) {
                 lab.classList.add('ph');
@@ -1106,6 +1153,7 @@
                 cell = cells[ck] = el('div', 'chart-cell');
                 cell.style.gridColumn = String(laneIx[n.lane] + 2);
                 cell.style.gridRow = String(rowIx[n.row] + 2);
+                cell.style.margin = '0 var(--gr' + laneIx[n.lane] + ') 0 var(--gl' + laneIx[n.lane] + ')';
                 grid.appendChild(cell);
             }
             var lane = C.lanes[laneIx[n.lane]];
@@ -1122,17 +1170,22 @@
             if (C.phases && !t.universe && t.phase) {
                 var pd = el('i', 'ph-dot');
                 pd.style.setProperty('--pc', 'var(--ph-' + t.phase + ')');
-                pd.title = 'Phase ' + t.phase;
+                pd.title = phName(t.phase);
                 sm.insertBefore(pd, sm.firstChild);
-                sm.appendChild(text('span', 'sr-only', ', Phase ' + t.phase));
+                sm.appendChild(text('span', 'sr-only', ', ' + phName(t.phase)));
             }
             tx.appendChild(sm);
             if (n.sub) { var ns = text('span', 'cnode-sub', n.sub); ns.dataset.spoil = n.id; tx.appendChild(ns); }
             if (essential) tx.appendChild(text('span', 'sr-only', t.link === 'needed' ? 'Needed for the MCU.' : 'Essential.'));
             var lt = linksText(n.key || n.id);
-            if (lt) { var ls = text('span', 'sr-only', lt + '.'); ls.dataset.spoil = n.id; tx.appendChild(ls); }
+            // role: it can't be seen, so while hidden it only goes quiet and is no stop for the Tab key.
+            if (lt) { var ls = text('span', 'sr-only', lt + '.'); ls.dataset.spoil = n.id; ls.setAttribute('role', 'note'); tx.appendChild(ls); }
             card.appendChild(tx);
             card.appendChild(watchBtn(t));
+            // Room for the arrow between two cards of one cell.
+            var above = cell.lastChild && cell.lastChild.dataset.k;
+            if (above && C.edges.some(function (e) { return e[0] === above && e[1] === (n.key || n.id); })) card.style.marginTop = '12px';
+            card.dataset.k = n.key || n.id;
             cell.appendChild(card);
             nodeEl[n.key || n.id] = card;
             if (shown.indexOf(t) === -1) shown.push(t);
@@ -1147,8 +1200,9 @@
             var m = document.createElementNS(NS, 'marker');
             m.setAttribute('id', 'arrow-' + k);
             m.setAttribute('viewBox', '0 0 10 10');
-            m.setAttribute('refX', '8'); m.setAttribute('refY', '5');
-            m.setAttribute('markerWidth', '7'); m.setAttribute('markerHeight', '7');
+            m.setAttribute('refX', '6'); m.setAttribute('refY', '5');
+            m.setAttribute('markerUnits', 'userSpaceOnUse');
+            m.setAttribute('markerWidth', '10'); m.setAttribute('markerHeight', '10');
             m.setAttribute('orient', 'auto-start-reverse');
             var p = document.createElementNS(NS, 'path');
             p.setAttribute('d', 'M0 0L10 5L0 10z');
@@ -1161,91 +1215,344 @@
         svgEl.appendChild(edgeLayer);
         grid.appendChild(svgEl);
 
-        // A same-column edge that would run through another card goes round it instead, along
-        // the column's left or right edge. Each side of a column keeps track of the stretches
-        // already used, so routes that overlap sit side by side.
-        function draw() {
-            var g = grid.getBoundingClientRect();
-            svgEl.setAttribute('width', String(grid.scrollWidth));
-            svgEl.setAttribute('height', String(grid.scrollHeight));
-            edgeLayer.innerHTML = '';
+        // The links run in the gaps between the columns, like tracks: every upright stretch has a
+        // track of its own, a gap is as wide as the tracks in it need, and every link has its own
+        // point on a card's side. A link further away crosses the columns between at a height that
+        // is free of cards. Same-column links with nothing in between go straight down.
+        var nodeCol = {}, linkKeys = C.edges.filter(function (e) { return nodeEl[e[0]] && nodeEl[e[1]]; });
+        C.nodes.forEach(function (n) { nodeCol[n.key || n.id] = laneIx[n.lane]; });
+        var N = C.lanes.length, BASE = C.dense ? 14 : 16, drawn = '';
+        var ARROW = 15, PLAIN = 9;      // room between a card and the first track, with and without arrowheads
+        function setGaps(gaps) {
+            var sum = 0, cols = '', st = window.getComputedStyle(scroller);
+            gaps.forEach(function (w) { sum += w; });
+            // Narrower cards, with the button under the title, if that saves the chart from scrolling.
+            var room = scroller.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - sum;
+            grid.classList.remove('snug');
+            var gs = window.getComputedStyle(grid), each = (room - parseFloat(gs.getPropertyValue('--lab'))) / N;
+            grid.classList.toggle('snug', !!C.dense && each >= 103 && each < parseFloat(gs.getPropertyValue('--card-min')));
+            for (var i = 0; i < N; i++) {
+                var l = i ? gaps[i] / 2 : gaps[0], r = i < N - 1 ? gaps[i + 1] / 2 : gaps[N];
+                grid.style.setProperty('--gl' + i, l + 'px');
+                grid.style.setProperty('--gr' + i, r + 'px');
+                cols += ' calc(max(var(--card-min), (100% - var(--lab) - ' + sum + 'px) / ' + N + ') + ' + (l + r) + 'px)';
+            }
+            grid.style.gridTemplateColumns = 'var(--lab)' + cols;
+            grid.style.minWidth = 'calc(var(--lab) + ' + sum + 'px + ' + N + ' * var(--card-min))';
+        }
+        function measure() {
             var boxes = {};
             Object.keys(nodeEl).forEach(function (k) {
-                var r = nodeEl[k].getBoundingClientRect();
-                boxes[k] = { x: r.left - g.left, y: r.top - g.top, w: r.width, h: r.height };
+                var c = nodeEl[k], p = c.parentNode;
+                boxes[k] = { x: p.offsetLeft + c.offsetLeft, y: p.offsetTop + c.offsetTop, w: c.offsetWidth, h: c.offsetHeight, col: nodeCol[k] };
             });
-            var lanesUsed = {};
-            function slot(key, y1, y2) {
-                var used = lanesUsed[key] || (lanesUsed[key] = []);
-                for (var k = 0; ; k++) {
-                    var clash = used.some(function (u) { return u.k === k && u.y1 < y2 + 6 && y1 < u.y2 + 6; });
-                    if (!clash) return k;
-                }
+            return boxes;
+        }
+        function signature(boxes) {
+            return grid.offsetWidth + '|' + scroller.clientWidth + '|' + Object.keys(boxes).map(function (k) { var b = boxes[k]; return b.x + ',' + b.y + ',' + b.w + ',' + b.h; }).join(';');
+        }
+        function draw() {
+            if (!scroller.clientWidth) return;
+            var boxes = measure();
+            if (signature(boxes) === drawn) return;
+            // Wider gaps make narrower cards, and those can grow taller, so the links are laid out
+            // again until every gap has the room its tracks need.
+            var pitch = scroller.clientWidth >= 1500 || !C.dense ? 8 : 6, gaps = [], plan;
+            for (var i = 0; i <= N; i++) gaps.push(i && i < N ? BASE : BASE / 2);
+            for (var pass = 0; pass < 5; pass++) {
+                setGaps(gaps);
+                boxes = measure();
+                plan = route(boxes, pitch);
+                var grew = false;
+                plan.need.forEach(function (w, g) { if (w > gaps[g]) { gaps[g] = w; grew = true; } });
+                if (!grew) break;
             }
-            function blocked(ka, kb, a, b) {
-                var x = a.x + a.w / 2, top = a.y + a.h, bottom = b.y;
-                return Object.keys(boxes).some(function (k) {
-                    if (k === ka || k === kb) return false;
-                    var c = boxes[k];
-                    return c.x < x && x < c.x + c.w && c.y < bottom && top < c.y + c.h;
-                });
+            svgEl.setAttribute('width', String(grid.offsetWidth));
+            svgEl.setAttribute('height', String(grid.offsetHeight));
+            edgeLayer.innerHTML = '';
+            var left = [], first = cellAt(boxes);
+            for (i = 0; i <= N; i++) left.push(i ? first[i - 1].x + first[i - 1].w : first[0].x - gaps[0]);
+            plan.links.forEach(function (l) { addPath(square(l.points(function (s) {
+                var p = plan.pads[s.g], k = plan.count[s.g];
+                return Math.round(left[s.g] + p[0] + (gaps[s.g] - p[0] - p[1] - (k - 1) * pitch) / 2) + s.track * pitch;
+            }), 5), l.e, nodeEl[l.e[0]]); });
+            full.classList.toggle('scrolls', scroller.scrollWidth > scroller.clientWidth + 1);
+            // On paper the chart keeps this size, so the links still meet their cards.
+            grid.style.setProperty('--print-w', grid.offsetWidth + 'px');
+            full.style.setProperty('--print-h', grid.offsetHeight + 'px');
+            grid.style.setProperty('--print-cols', window.getComputedStyle(grid).gridTemplateColumns);
+            drawn = signature(boxes);
+            drawnSize = size();
+            aim();
+        }
+        // The sideways place someone scrolled to, as a column and how far into it, so it is the same
+        // place after the phone is turned. Until then the chart opens where its first titles are.
+        var spot = (kept && kept.spot) || null, rest = -9, drawnSize = '';
+        function size() { return scroller.clientWidth + '|' + grid.offsetWidth; }
+        function columnEdges() {
+            var x = [0];
+            grid.querySelectorAll('.lane-head').forEach(function (h) { x.push(h.offsetLeft); });
+            x.push(grid.offsetWidth);
+            return x;
+        }
+        function aim() {
+            var x = columnEdges(), to = 0;
+            if (spot) to = x[spot[0]] + spot[1] * (x[spot[0] + 1] - x[spot[0]]);
+            else {
+                var first = C.nodes.filter(function (n) { return n.row === C.rows[0].key && nodeEl[n.key || n.id]; }).map(function (n) { return nodeEl[n.key || n.id].parentNode; });
+                if (first.length && !first.some(function (c) { return c.offsetLeft + c.offsetWidth <= scroller.clientWidth; })) to = first[0].offsetLeft - (scroller.clientWidth - first[0].offsetWidth) / 2;
             }
-            var sideRoutes = [];
-            C.edges.forEach(function (e) {
+            if (Math.abs(scroller.scrollLeft - to) > 1) scroller.scrollLeft = to;
+            rest = scroller.scrollLeft;
+        }
+        scroller.addEventListener('scroll', function () {
+            var at = scroller.scrollLeft;
+            // Not when the chart moved by itself, here or because its size just changed.
+            if (size() !== drawnSize || Math.abs(at - rest) <= 1) return;
+            rest = -9;
+            var x = columnEdges(), i = 0;
+            while (i < x.length - 2 && x[i + 1] <= at) i++;
+            spot = [i, Math.max(0, at - x[i]) / (x[i + 1] - x[i])];
+        }, { passive: true });
+        // Any one card of each column: they share their left edge and their width.
+        function cellAt(boxes) {
+            var out = [];
+            Object.keys(boxes).forEach(function (k) { out[boxes[k].col] = boxes[k]; });
+            for (var i = 0; i < N; i++) if (!out[i]) { var h = grid.querySelectorAll('.lane-head')[i]; out[i] = { x: h.offsetLeft, w: h.offsetWidth }; }
+            return out;
+        }
+
+        function route(boxes, pitch) {
+            var cols = [], g, links = [], sides = {}, segs = [], level = [];
+            for (g = 0; g < N; g++) cols.push([]);
+            for (g = 0; g <= N; g++) segs.push([]);
+            Object.keys(boxes).forEach(function (k) { var c = boxes[k]; cols[c.col].push({ k: k, y1: c.y, y2: c.y + c.h, no: [c.y - 3, c.y + c.h + 3] }); });
+            var top = Math.min.apply(null, Object.keys(boxes).map(function (k) { return boxes[k].y; })) - 6;
+            function mid(c) { return c.y + c.h / 2; }
+            function under(a, b, col) { return cols[col].some(function (c) { return c.y1 < b && a < c.y2; }); }
+            linkKeys.forEach(function (e) {
                 var a = boxes[e[0]], b = boxes[e[1]];
-                if (!a || !b) return;
-                var d, acx = a.x + a.w / 2, bcx = b.x + b.w / 2;
-                if (Math.abs(acx - bcx) < 12 && b.y > a.y) {
-                    if (!blocked(e[0], e[1], a, b)) {
-                        // Same column, nothing in the way: straight down.
-                        d = 'M' + acx + ' ' + (a.y + a.h) + ' L' + bcx + ' ' + (b.y - 3);
-                    } else {
-                        sideRoutes.push(e);
-                        return;
-                    }
-                } else if (e[3] === 'v' || e[3] === 'h') {
-                    // Another column, drawn with right angles so it stays clear of other cards.
-                    var toRight = bcx > acx, r = 6, dx = toRight ? 1 : -1;
-                    var tx = toRight ? b.x - 3 : b.x + b.w + 3, ty = b.y + b.h / 2;
-                    if (e[3] === 'v') {
-                        // Down from the card, then sideways into the target.
-                        var vy = a.y + a.h;
-                        d = 'M' + acx + ' ' + vy + ' L' + acx + ' ' + (ty - r) + ' Q' + acx + ' ' + ty + ' ' + (acx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;
-                    } else {
-                        // Sideways from the card, then down beside the target.
-                        var hx = toRight ? a.x + a.w : a.x, hy = a.y + a.h / 2;
-                        var gx = toRight ? b.x - 10 : b.x + b.w + 10;
-                        d = 'M' + hx + ' ' + hy + ' L' + (gx - dx * r) + ' ' + hy + ' Q' + gx + ' ' + hy + ' ' + gx + ' ' + (hy + r) +
-                            ' L' + gx + ' ' + (ty - r) + ' Q' + gx + ' ' + ty + ' ' + (gx + dx * r) + ' ' + ty + ' L' + tx + ' ' + ty;
-                    }
+                var l = { e: e, a: a, b: b, segs: [], y: null };
+                if (a.col === b.col) {
+                    if (b.y > a.y && !under(a.y + a.h, b.y, a.col)) {
+                        l.points = function () { var x = a.x + a.w / 2; return [[x, a.y + a.h - 2], [x, b.y - 4]]; };
+                        // No other link may run across this arrowhead.
+                        cols[a.col].push({ y1: b.y, y2: b.y, no: [b.y - 14, b.y] });
+                    } else l.same = true;
                 } else {
-                    // Another column: leave from the side facing the target and come in from its side.
-                    var right = bcx > acx;
-                    var sx = right ? a.x + a.w : a.x, sy = a.y + a.h / 2;
-                    var ex = right ? b.x - 3 : b.x + b.w + 3, ey = b.y + b.h / 2;
-                    var k = Math.max(34, Math.abs(ex - sx) / 2) * (right ? 1 : -1);
-                    d = 'M' + sx + ' ' + sy + ' C' + (sx + k) + ' ' + sy + ' ' + (ex - k) + ' ' + ey + ' ' + ex + ' ' + ey;
+                    l.dir = b.col > a.col ? 1 : -1;
+                    l.ga = l.dir > 0 ? a.col + 1 : a.col;
+                    l.gb = l.dir > 0 ? b.col : b.col + 1;
+                    l.drop = e[3] === 'v' && mid(b) > a.y + a.h + 8 && !under(a.y + a.h, mid(b) + 8, a.col);
                 }
-                addPath(d, e, nodeEl[e[0]]);
+                links.push(l);
             });
-            // Longer routes first, so they take the outer slots and the short ones stay close.
-            sideRoutes.sort(function (p, q) { return (boxes[q[1]].y - boxes[q[0]].y) - (boxes[p[1]].y - boxes[p[0]].y); });
-            sideRoutes.forEach(function (e) {
-                var a = boxes[e[0]], b = boxes[e[1]];
-                var lane = Math.round(a.x);
-                var y1 = a.y + a.h / 2, y2 = b.y + b.h / 2;
-                var kl = slot(lane + 'L', y1, y2), kr = slot(lane + 'R', y1, y2);
-                var left = kl <= kr;
-                var k = left ? kl : kr;
-                lanesUsed[lane + (left ? 'L' : 'R')].push({ k: k, y1: y1, y2: y2 });
-                var off = 4 + k * 4, r = 4;
-                var sx = left ? a.x : a.x + a.w, ex = left ? b.x - 3 : b.x + b.w + 3;
-                var gx = left ? Math.min(a.x, b.x) - off : Math.max(a.x + a.w, b.x + b.w) + off;
-                var dir = left ? -1 : 1;
-                var d = 'M' + sx + ' ' + y1 + ' L' + (gx - dir * r) + ' ' + y1 + ' Q' + gx + ' ' + y1 + ' ' + gx + ' ' + (y1 + r) +
-                    ' L' + gx + ' ' + (y2 - r) + ' Q' + gx + ' ' + y2 + ' ' + (gx - dir * r) + ' ' + y2 + ' L' + ex + ' ' + y2;
-                addPath(d, e, nodeEl[e[0]]);
+            var free = links.filter(function (l) { return !l.points; });
+
+            // How many upright stretches a new one would run beside, at most.
+            function depth(gap, y1, y2, own) {
+                var lo = Math.min(y1, y2) - 4, hi = Math.max(y1, y2) + 4, near = [], most = 0;
+                segs[gap].forEach(function (s) { if (s.l !== own && s.lo < hi && s.hi > lo) near.push(s); });
+                near.forEach(function (s) {
+                    var at = Math.max(s.lo, lo), n = 0;
+                    near.forEach(function (t) { if (t.lo <= at && t.hi >= at) n++; });
+                    if (n > most) most = n;
+                });
+                return most;
+            }
+            function clearSegs(l) { l.segs.forEach(function (s) { segs[s.g].splice(segs[s.g].indexOf(s), 1); }); l.segs = []; }
+            // An upright stretch, with the side of the gap each of its two ends comes from.
+            function addSeg(l, gap, y1, s1, y2, s2) {
+                var s = { l: l, g: gap, lo: Math.min(y1, y2), hi: Math.max(y1, y2), ends: [[y1, s1], [y2, s2]], track: 0 };
+                l.segs.push(s);
+                segs[gap].push(s);
+            }
+
+            // A link that goes round cards of its own column takes the emptier side.
+            var round = free.filter(function (l) { return l.same; });
+            round.sort(function (p, q) { return Math.abs(mid(p.b) - mid(p.a)) - Math.abs(mid(q.b) - mid(q.a)); });
+            [0, 1].forEach(function () {
+                free.forEach(function (l) { if (!l.same && !l.drop && Math.abs(l.a.col - l.b.col) === 1 && !l.segs.length) addSeg(l, l.ga, mid(l.a), 0, mid(l.b), 0); });
+                round.forEach(function (l) {
+                    clearSegs(l);
+                    var y1 = mid(l.a), y2 = mid(l.b), c = l.a.col;
+                    l.side = depth(c, y1, y2, l) + (c ? 0 : -0.5) <= depth(c + 1, y1, y2, l) + (c < N - 1 ? 0 : -0.5) ? 'L' : 'R';
+                    addSeg(l, l.side === 'L' ? c : c + 1, y1, 0, y2, 0);
+                });
             });
+            free.forEach(function (l) {
+                l.sa = l.same ? l.side : l.dir > 0 ? 'R' : 'L';
+                l.sb = l.same ? l.side : l.dir > 0 ? 'L' : 'R';
+                if (!l.drop) (sides[l.e[0] + l.sa] = sides[l.e[0] + l.sa] || []).push({ l: l, end: 'a' });
+                (sides[l.e[1] + l.sb] = sides[l.e[1] + l.sb] || []).push({ l: l, end: 'b' });
+            });
+
+            // Where on a card's side each link starts or ends. Links that go up sit above those
+            // that go down, in the order that keeps them from crossing right beside the card.
+            function rank(p, c) {
+                var l = p.l, other = p.end === 'a' ? l.b : l.a, ty = l.y == null ? mid(other) : l.y, d;
+                if (l.y != null && Math.abs(ty - (p.end === 'a' ? l.ya : l.yb)) < 1) ty = mid(c);
+                d = ty - mid(c);
+                if (Math.abs(d) < 7) return [2, d];
+                if (d < 0) return l.same ? [0, -ty] : [1, ty];
+                return l.same ? [4, -ty] : [3, ty];
+            }
+            function ports() {
+                Object.keys(sides).forEach(function (k) {
+                    var list = sides[k], c = boxes[k.slice(0, -1)], n = list.length;
+                    list.forEach(function (p) { p.r = rank(p, c); });
+                    list.sort(function (p, q) { return p.r[0] - q.r[0] || p.r[1] - q.r[1]; });
+                    var step = n > 1 ? Math.min(12, (c.h - 16) / (n - 1)) : 0;
+                    list.forEach(function (p, i) { p.y = Math.round(mid(c) + (i - (n - 1) / 2) * step); });
+                    list.fixed = false;
+                });
+                // Two cards nearly level: move one side's points, so the link runs straight across.
+                free.forEach(function (l) {
+                    if (l.same || l.drop) return;
+                    var A = sides[l.e[0] + l.sa], B = sides[l.e[1] + l.sb], ya = at(A, l), yb = at(B, l);
+                    if (Math.abs(l.a.col - l.b.col) > 1 && !open(l, ya) && !open(l, yb)) return;
+                    if (!shift(A, l.a, yb - ya, ya === yb) && !shift(B, l.b, ya - yb, ya === yb)) return;
+                    A.fixed = B.fixed = true;
+                });
+                free.forEach(function (l) { l.ya = l.drop ? null : at(sides[l.e[0] + l.sa], l); l.yb = at(sides[l.e[1] + l.sb], l); });
+            }
+            function at(list, l) { return list.filter(function (p) { return p.l === l; })[0].y; }
+            function shift(list, c, by, done) {
+                if (done) return true;
+                if (list.fixed || (list.length > 1 && Math.abs(by) > 12)) return false;
+                if (list.some(function (p) { return p.y + by < c.y + 8 || p.y + by > c.y + c.h - 8; })) return false;
+                list.forEach(function (p) { p.y += by; });
+                return true;
+            }
+            // Is this height free of cards in all the columns between the two?
+            function open(l, y, more) {
+                more = more || 0;
+                for (var c = Math.min(l.ga, l.gb); c < Math.max(l.ga, l.gb); c++) {
+                    if (cols[c].some(function (r) { return y > r.no[0] - more && y < r.no[1] + more; })) return false;
+                }
+                return true;
+            }
+            function taken(l, y, lo, hi) {
+                return level.some(function (h) { return h.l !== l && Math.abs(h.y - y) < 6 && Math.max(h.lo, lo) < Math.min(h.hi, hi); });
+            }
+            function place(l) {
+                clearSegs(l);
+                level = level.filter(function (h) { return h.l !== l; });
+                var ya = l.ya, yb = l.yb, R = l.dir > 0;
+                if (l.same) { addSeg(l, l.side === 'L' ? l.a.col : l.a.col + 1, ya, l.side === 'L' ? 1 : 0, yb, l.side === 'L' ? 1 : 0); return; }
+                var lo = Math.min(l.ga, l.gb), hi = Math.max(l.ga, l.gb);
+                if (l.drop) { level.push({ l: l, y: yb, lo: Math.min(lo, l.a.col + 0.5), hi: Math.max(hi, l.a.col + 0.5) }); return; }
+                if (lo === hi) { if (ya !== yb) addSeg(l, l.ga, ya, R ? 0 : 1, yb, R ? 1 : 0); return; }
+                var ys = [ya, yb], best = null, low = Infinity;
+                for (var c = lo; c < hi; c++) cols[c].forEach(function (r) { [0, 6, 13, 20].forEach(function (m) { ys.push(r.no[0] - m, r.no[1] + m); }); });
+                level.forEach(function (h) { ys.push(h.y - 7, h.y + 7); });
+                ys.forEach(function (y) {
+                    if (y < top || !open(l, y)) return;
+                    var da = Math.abs(y - ya), db = Math.abs(y - yb), cost = (da + db) * 0.05;
+                    if (cost >= low) return;
+                    if (taken(l, y, lo, hi)) cost += 1000;
+                    if (!open(l, y, 5)) cost += 14;
+                    if (da) cost += 8 + depth(l.ga, ya, y, l) * 9 + (da < 10 ? 60 : 0);
+                    if (db) cost += 8 + depth(l.gb, y, yb, l) * 9 + (db < 10 ? 60 : 0);
+                    if (cost < low) { low = cost; best = y; }
+                });
+                l.y = best == null ? ya : best;
+                level.push({ l: l, y: l.y, lo: lo, hi: hi });
+                if (l.y !== ya) addSeg(l, l.ga, ya, R ? 0 : 1, l.y, R ? 1 : 0);
+                if (l.y !== yb) addSeg(l, l.gb, l.y, R ? 0 : 1, yb, R ? 1 : 0);
+            }
+            free.sort(function (p, q) { return (p.drop ? 0 : 1) - (q.drop ? 0 : 1) || Math.abs(p.a.col - p.b.col) - Math.abs(q.a.col - q.b.col); });
+            ports();
+            for (var t = 0; t < 3; t++) { if (t === 2) ports(); free.forEach(place); }
+            free.forEach(place);
+
+            // The tracks of a gap, left to right, in the order with the fewest crossings.
+            var need = [], pads = [], count = [];
+            segs.forEach(function (list, gap) {
+                var pad = [PLAIN, PLAIN];
+                free.forEach(function (l) { if (l.sb === 'R' && l.b.col === gap - 1) pad[0] = ARROW; if (l.sb === 'L' && l.b.col === gap) pad[1] = ARROW; });
+                if (!gap) pad[0] = 7;
+                if (gap === N) pad[1] = 7;
+                count[gap] = order(list);
+                pads[gap] = pad;
+                need[gap] = Math.max(gap && gap < N ? BASE : BASE / 2, count[gap] ? pad[0] + pad[1] + (count[gap] - 1) * pitch : pad[0] + pad[1] > 2 * PLAIN ? 22 : 0);
+            });
+            free.forEach(function (l) {
+                var a = l.a, b = l.b, ex = l.sb === 'L' ? b.x - 4 : b.x + b.w + 4, sx = l.sa === 'L' ? a.x + 2 : a.x + a.w - 2;
+                l.points = function (xOf) {
+                    if (l.drop) return [[a.x + a.w / 2, a.y + a.h - 2], [a.x + a.w / 2, l.yb], [ex, l.yb]];
+                    var pts = [[sx, l.ya]];
+                    l.segs.forEach(function (s) { var x = xOf(s); pts.push([x, s.ends[0][0]], [x, s.ends[1][0]]); });
+                    pts.push([ex, l.yb]);
+                    return pts;
+                };
+            });
+            return { links: links, need: need, pads: pads, count: count };
+        }
+        // Puts the upright stretches of one gap on tracks and returns how many tracks it took.
+        function order(list) {
+            var n = list.length, i, j, W = [], near = [], ord = [];
+            if (!n) return 0;
+            // What it costs to have s left of t: every crossing, and far more if two would lie on one line.
+            function cost(s, t) {
+                var c = 0;
+                t.ends.forEach(function (e) { if (!e[1] && e[0] > s.lo - 4 && e[0] < s.hi + 4) c++; });
+                s.ends.forEach(function (e) {
+                    if (e[1] && e[0] > t.lo - 4 && e[0] < t.hi + 4) c++;
+                    t.ends.forEach(function (f) { if (e[1] && !f[1] && Math.abs(e[0] - f[0]) < 5) c += 50; });
+                });
+                return c;
+            }
+            list.sort(function (p, q) { return p.ends[0][1] + p.ends[1][1] - q.ends[0][1] - q.ends[1][1] || (p.hi - p.lo) - (q.hi - q.lo); });
+            for (i = 0; i < n; i++) {
+                W.push([]); near.push([]); ord.push(i);
+                for (j = 0; j < n; j++) { W[i].push(i === j ? 0 : cost(list[i], list[j])); near[i].push(i !== j && list[i].lo < list[j].hi + 7 && list[j].lo < list[i].hi + 7); }
+            }
+            var tr = [];
+            function total() {
+                var c = 0, most = 0;
+                for (var p = 0; p < n; p++) {
+                    var s = ord[p], k = 0;
+                    for (var q = 0; q < p; q++) { var o = ord[q]; c += W[o][s]; if (near[o][s] && tr[o] >= k) k = tr[o] + 1; }
+                    tr[s] = k;
+                    if (k > most) most = k;
+                }
+                return c + most * 2;
+            }
+            var low = total(), better = true;
+            for (var round = 0; round < 6 && better; round++) {
+                better = false;
+                for (i = 0; i < n; i++) for (j = 0; j < n; j++) {
+                    if (i === j) continue;
+                    var m = ord.splice(i, 1)[0];
+                    ord.splice(j, 0, m);
+                    var now = total();
+                    if (now < low) { low = now; better = true; } else { ord.splice(j, 1); ord.splice(i, 0, m); }
+                }
+            }
+            total();
+            var last = Math.max.apply(null, tr);
+            // One that only serves the right-hand cards moves over to them where there is room.
+            for (i = n - 1; i >= 0; i--) {
+                var s = ord[i], max = last;
+                for (j = i + 1; j < n; j++) if (near[s][ord[j]]) max = Math.min(max, tr[ord[j]] - 1);
+                if (list[s].ends[0][1] && list[s].ends[1][1]) tr[s] = max;
+            }
+            list.forEach(function (x, k) { x.track = tr[k]; });
+            return last + 1;
+        }
+        // Straight pieces joined with rounded corners.
+        function square(pts, r) {
+            pts = pts.filter(function (p, i) { return !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]; });
+            var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+            for (var i = 1; i < pts.length - 1; i++) {
+                var p = pts[i - 1], c = pts[i], q = pts[i + 1];
+                var l1 = Math.hypot(c[0] - p[0], c[1] - p[1]), l2 = Math.hypot(q[0] - c[0], q[1] - c[1]), k = Math.min(r, l1 / 2, l2 / 2);
+                d += ' L' + (c[0] + (p[0] - c[0]) * k / l1) + ' ' + (c[1] + (p[1] - c[1]) * k / l1) +
+                    ' Q' + c[0] + ' ' + c[1] + ' ' + (c[0] + (q[0] - c[0]) * k / l2) + ' ' + (c[1] + (q[1] - c[1]) * k / l2);
+            }
+            var z = pts[pts.length - 1];
+            return d + ' L' + z[0] + ' ' + z[1];
         }
         function addPath(d, e, from) {
             var p = document.createElementNS(NS, 'path');
@@ -1254,13 +1561,27 @@
             p.setAttribute('marker-end', 'url(#arrow-' + e[2] + ')');
             if (e[2] === 'story') p.style.setProperty('--u', from.style.getPropertyValue('--u'));
             edgeLayer.appendChild(p);
+            return p;
         }
         var raf;
         function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
+        keepUi = function () { return { spot: spot }; };
+        // A sheet of paper has no sideways scrolling: a very wide chart is drawn narrower for it.
+        window.addEventListener('beforeprint', function () {
+            if (!C.dense || grid.offsetWidth <= 1360) return;
+            scroller.style.cssText = 'width:1366px;margin:0;padding:0 20px';
+            draw();
+        });
+        window.addEventListener('afterprint', function () { scroller.style.cssText = ''; draw(); if (scroller.clientWidth) aim(); });
         window.addEventListener('resize', schedule);
         window.addEventListener('load', schedule);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
-        if (window.ResizeObserver) new ResizeObserver(schedule).observe(grid);
+        // The cards too: one can change height without its row or the chart changing size.
+        if (window.ResizeObserver) {
+            var watch = new ResizeObserver(schedule);
+            watch.observe(scroller);
+            Object.keys(nodeEl).forEach(function (k) { watch.observe(nodeEl[k]); });
+        }
         schedule();
 
         onPaint = function () {
@@ -1291,7 +1612,7 @@
             prog.hidden = m === 'line';
             if (dlChart) dlChart.hidden = m === 'line';
             app.querySelectorAll('.seg[aria-label="Chart style"] [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
-            if (m === 'full') schedule();
+            if (m === 'full') { schedule(); if (drawnSize && drawnSize === size()) aim(); }
             if (onPaint) onPaint();
         }
         setMode(mode, false);

@@ -7,7 +7,9 @@
     // The theme is "light", "dark", or (nothing saved) whatever the device is set to.
     var THEME_COLOR = { light: '#f3f2ef', dark: '#0a0b10' };
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+    var unsaved = null;   // the choice made here when the browser won't save it
     function savedMode() {
+        if (unsaved) return unsaved;
         var t = null;
         try { t = window.localStorage.getItem(THEME_KEY); } catch (e) { /* storage blocked */ }
         return t === 'light' || t === 'dark' ? t : 'system';
@@ -53,7 +55,8 @@
             try {
                 if (mode === 'light' || mode === 'dark') window.localStorage.setItem(THEME_KEY, mode);
                 else window.localStorage.removeItem(THEME_KEY);
-            } catch (e) { /* storage blocked: still switch for this page */ }
+                unsaved = null;
+            } catch (e) { unsaved = mode; /* storage blocked: still switch for this page */ }
             showTheme(mode === 'light' || mode === 'dark' ? mode : deviceTheme(), true);
         }
     };
@@ -93,6 +96,9 @@
     // Lists to watch from sit under Universes; every picture of the timelines sits under Maps.
     var groups = [
         { key: 'universes', label: 'Universes', icon: 'orbit', items: [
+            { sec: 'New to the MCU' },
+            { key: 'guide', href: 'watch-order.html', label: 'Watch Order Guide', sub: 'Where to start and what to watch next', color: 'var(--gold)' },
+            { sec: 'Other universes' },
             { key: 'xmen', href: 'x-men.html', label: 'X-Men', sub: 'Fox films, animation, Legion & The Gifted', color: 'var(--u-xmen)' },
             { key: 'spider', href: 'spider-man.html', label: 'Spider-Man', sub: 'Tobey, Andrew, Tom, Miles, Venom & cartoons', color: 'var(--u-spider)' },
             { key: 'legacy', href: 'classic-marvel.html', label: 'Classic Marvel', sub: 'Fantastic Four, Blade, Daredevil & more', color: 'var(--u-legacy)', multi: true },
@@ -173,7 +179,10 @@
     function linksOf(d) { return Array.prototype.slice.call(d.querySelectorAll('.drop-link')); }
     function setDrop(d, open) {
         d.classList.toggle('open', open);
-        d.querySelector('.nav-drop-btn').setAttribute('aria-expanded', String(open));
+        // In the phone menu every list is open and its button is only a heading, out of the Tab order.
+        var b = d.querySelector('.nav-drop-btn'), heading = !!small && small.matches;
+        b.setAttribute('aria-expanded', String(open || heading));
+        if (heading) b.setAttribute('tabindex', '-1'); else b.removeAttribute('tabindex');
     }
     function closeDrops(except) {
         drops.forEach(function (d) { if (d !== except) setDrop(d, false); });
@@ -214,6 +223,24 @@
     var toggle = document.getElementById('menu-toggle');
     var navEl = document.getElementById('site-nav');
     var small = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
+    closeDrops(null);
+    // Larger text (a browser setting) can make the links run into the name and the buttons. They get
+    // a row of their own then. The widths compared don't depend on which way it is shown.
+    function fitNav() {
+        var inner = header.querySelector('.site-header-inner'), cs = window.getComputedStyle(inner);
+        var room = inner.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        var need = header.querySelector('.brand').offsetWidth + header.querySelector('.head-tools').offsetWidth + 4 * (navEl.children.length - 1);
+        Array.prototype.forEach.call(navEl.children, function (n) { need += n.offsetWidth; });
+        var two = !(small && small.matches) && need > room;
+        if (two === header.classList.contains('two-rows')) return;
+        header.classList.toggle('two-rows', two);
+        // The lists' own bar sticks right under the header (app.js sets this too).
+        root.style.setProperty('--header-h', (header.offsetHeight + 8) + 'px');
+    }
+    if (window.ResizeObserver) {
+        var fit = new ResizeObserver(fitNav);
+        [header, header.querySelector('.brand'), header.querySelector('.head-tools')].concat(Array.prototype.slice.call(navEl.children)).forEach(function (n) { fit.observe(n); });
+    }
     function menuOpen() { return header.classList.contains('nav-open'); }
     // On a phone the menu covers the page: focus moves into it, Tab stays in it (with the close
     // button), Escape closes it, and focus goes back to the menu button.
@@ -225,7 +252,9 @@
         toggle.innerHTML = ic(open ? 'close' : 'menu');
         if (open && !was) {
             var first = navEl.querySelector('a, button');
-            if (first) setTimeout(function () { first.focus(); }, 0);
+            // Always from its top, where the focus goes. preventScroll: the page behind stays where it was.
+            navEl.scrollTop = 0;
+            if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 0);
         } else if (!open && was) {
             closeDrops(null);
             if (refocus) toggle.focus();
@@ -243,9 +272,16 @@
     });
     // Leaving phone size closes the phone menu.
     if (small) {
-        var wide = function () { if (!small.matches && menuOpen()) setMenu(false, false); };
+        var wide = function () { closeDrops(null); if (!small.matches && menuOpen()) setMenu(false, false); };
         if (small.addEventListener) small.addEventListener('change', wide); else if (small.addListener) small.addListener(wide);
     }
+    // Back to a page the browser kept as it was: the menu a link was picked from is closed, and
+    // the theme may have changed since.
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        closeDrops(null); setMenu(false, false);
+        if (root.getAttribute('data-theme') !== savedTheme()) showTheme(savedTheme(), false);
+    });
     document.addEventListener('click', function (e) {
         if (!header.contains(e.target)) { closeDrops(null); setMenu(false, false); }
     });

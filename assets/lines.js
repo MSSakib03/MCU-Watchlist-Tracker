@@ -246,7 +246,7 @@
             // Extra room around a stop whose name had nowhere to go on the last try.
             var gr = (o.grow && o.grow[s.key]) || 0;
             var pre = o.h ? gr * o.sp * 0.5 : (gr.pre || 0), post = o.h ? gr * o.sp * 0.5 : (gr.post || 0);
-            if (i) pos += pre;
+            if (i || !o.h) pos += pre;
             if (tk !== cur) {
                 // A worded label ("Near future") gets a column wide enough to be read whole.
                 if (i && need > 0) {
@@ -254,7 +254,8 @@
                     if (room0 < need) pos += need - room0;
                 }
                 if (i) pos += o.tickGap;
-                ticks.push({ label: tk, a: pos - o.sp * 0.5, i: i });
+                // In the List the room a taller first row needs goes between the heading and the row.
+                ticks.push({ label: tk, a: pos - o.sp * 0.5 - (o.h ? 0 : pre - ((gr.head || 1) - 1) * 13), i: i });
                 need = o.h && tk && !/^\d+$/.test(tk) ? Math.ceil(textW(tk, '700 11px "DM Sans", system-ui') + 0.44 * tk.length) + 4 : 0;
                 cur = tk;
             }
@@ -307,11 +308,20 @@
         var today = null;
         if (spec.axis === 'release') {
             for (var i = 0; i < all.length; i++) {
-                if (!released(all[i].t)) { today = i ? (a[all[i - 1].key] + a[all[i].key]) / 2 : a[all[i].key] - o.sp / 2; break; }
+                if (!released(all[i].t)) {
+                    today = i ? (a[all[i - 1].key] + a[all[i].key]) / 2 : a[all[i].key] - o.sp / 2;
+                    // In the List a year's heading sits between the two rows: the mark goes above it.
+                    var head = !o.h && i && ticks.filter(function (t) { return t.i === i; })[0];
+                    if (head) today = Math.min(today, head.a - 25);
+                    else if (!o.h && i) today = below(all[i - 1]);
+                    break;
+                }
             }
             // Everything on the map is out: today is just past the last stop.
-            if (today == null && all.length) today = a[all[all.length - 1].key] + o.sp / 2;
+            if (today == null && all.length) today = o.h ? a[all[all.length - 1].key] + o.sp / 2 : below(all[all.length - 1]);
         }
+        // The foot of a stop's row in the List, under all its words.
+        function below(s) { return a[s.key] + o.sp / 2 + (((o.grow && o.grow[s.key]) || {}).post || 0); }
         return {
             all: all, rank: rank, pts: pts, laneB: b, b0: b0, ticks: ticks, today: today,
             lenA: endA + o.endA, lenB: b0 + down * lg + o.padB2, laneGap: lg
@@ -406,7 +416,7 @@
             bar.insertBefore(window.MCU_EXPORT.button(function () {
                 return {
                     parts: [legend, stage, keyRow], suffix: orient === 'h' ? 'map' : 'list',
-                    prepare: function () { root.classList.add('exporting'); },
+                    prepare: function () { root.classList.add('exporting'); hideTip(); },
                     restore: function () { root.classList.remove('exporting'); },
                     bg: window.getComputedStyle(scroller).getPropertyValue('--lm-bg').trim() || null
                 };
@@ -417,6 +427,10 @@
         legend.setAttribute('role', 'group');
         legend.setAttribute('aria-label', 'Lines on the map. Pick any number to light them up.');
         root.appendChild(legend);
+        // On a phone the lines are one row that scrolls: the Tab key brings the whole button into view.
+        legend.addEventListener('focusin', function (e) {
+            if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
 
         var scroller = el('div', 'lm-scroll');
         scroller.tabIndex = -1;
@@ -534,16 +548,25 @@
             if (Math.abs(z - zoom) < 0.001) return;
             var horiz = orient === 'h';
             if (at == null) at = scroller.clientWidth / 2;
-            var mid = horiz ? (scroller.scrollLeft + at) : null;
-            var ratio = z / zoom;
+            var spot = horiz ? spotAt(scroller.scrollLeft + at) : null;
             zoom = z; put(key + 'zoom', String(z));
             rebuild(false);
-            if (horiz) scroller.scrollLeft = Math.max(0, mid * ratio - at);
+            if (horiz) scroller.scrollLeft = Math.max(0, spotX(spot) - at);
+        }
+        // A place on the Map told by the stops beside it, since not everything grows with the zoom.
+        function spotAt(x) {
+            var i = lay.all.filter(function (s) { return lay.pts[s.key].a <= x; }).length;
+            var p = lay.all[i - 1], n = lay.all[i], pa = p && lay.pts[p.key].a, na = n && lay.pts[n.key].a;
+            return { p: p && p.key, n: n && n.key, f: p && n ? (x - pa) / (na - pa) : p ? x - pa : n ? x - na : x };
+        }
+        function spotX(s) {
+            var pa = s.p && lay.pts[s.p].a, na = s.n && lay.pts[s.n].a;
+            return s.p && s.n ? pa + (na - pa) * s.f : (s.p ? pa : s.n ? na : 0) + s.f;
         }
 
         /* State of the drawing */
         var vis = null, lay = null, o = null, focusSet = {}, selected = null;
-        var anim = null;
+        var anim = null, lastW = 0;
 
         // The width the map can use: the inside of its frame, not the page around it.
         function innerW() {
@@ -572,6 +595,10 @@
 
         function rebuild(animate, resetScroll) {
             var before = lay ? lay.pts : null;
+            // A move still under way was heading for the old places.
+            if (anim) { cancelAnimationFrame(anim); anim = null; root.classList.remove('moving'); }
+            if (!tip.hidden) hideTip();
+            lastW = scroller.clientWidth;
             vis = visible(model, on, essential);
             o = options();
             // Every stop on the Map gets its name: where one had no room, the map opens
@@ -579,6 +606,7 @@
             var grow = {};
             for (var tries = 0; ; tries++) {
                 o.grow = grow;
+                o.tries = tries;
                 lay = layout(spec, vis, o);
                 placeLabels();
                 if (orient !== 'h') {
@@ -589,7 +617,7 @@
                     grow = more;
                     continue;
                 }
-                if (!labelMiss.length || tries >= 24) break;
+                if (!labelMiss.length || tries >= 40) break;
                 labelMiss.forEach(function (k) { grow[k] = (grow[k] || 0) + 1; });
             }
             if (essSeg) essSeg.mark(essential ? 'ess' : 'all');
@@ -600,6 +628,8 @@
             root.classList.toggle('is-v', orient === 'v');
             Object.keys(focusSet).forEach(function (k) { if (!vis.byLine[k]) delete focusSet[k]; });
             if (selected && !vis.keep[selected]) closePanel();
+            // The card names only the stops that are on the map, so its links always lead somewhere.
+            else if (selected) openPanel(selected, false, true);
             paintLegend();
             if (animate && before && !reduceMotion) tween(before);
             else paint(lay.pts, 1);
@@ -610,7 +640,6 @@
         }
 
         function tween(before) {
-            if (anim) cancelAnimationFrame(anim);
             var start = null, dur = 520;
             var target = lay.pts;
             function step(ts) {
@@ -627,8 +656,13 @@
                 // A frame this slow means a big map on a slow device: go straight to the end
                 // rather than redraw it many more times.
                 if (performance.now() - t0 > 28) k = 1;
-                if (k < 1) anim = requestAnimationFrame(step); else { anim = null; paint(target, 1); }
+                if (k < 1) { anim = requestAnimationFrame(step); return; }
+                paint(target, 1);
+                anim = requestAnimationFrame(function () { anim = requestAnimationFrame(function () { anim = null; root.classList.remove('moving'); }); });
             }
+            // Spoiler-free mode blurs a new text one frame after it is drawn, so while the map moves
+            // the texts it may hide are left out (see lines.css).
+            root.classList.add('moving');
             anim = requestAnimationFrame(step);
         }
 
@@ -641,7 +675,9 @@
         function baseLines() { return o.sp >= 50 ? 2 : 1; }
         // The notes the Map writes along its lines (branches, joins, ends, crossovers and jumps),
         // gathered by stop for the List, which has no room to write them on the lines.
-        var NOTE_FONT = 'italic 500 10.5px "DM Sans", system-ui';
+        var NOTE_FONT = 'italic 500 10.5px "DM Sans", system-ui', JUMP_FONT = '600 10.5px "DM Sans", system-ui';
+        // How often the Map opens up before a name may cover another stop's dot.
+        var ROOM_TRIES = 24;
         function listNotes() {
             var n = {};
             function add(k, txt, ids) {
@@ -651,9 +687,12 @@
                 ids.forEach(function (id) { if (x.ids.indexOf(id) === -1) x.ids.push(id); });
             }
             vis.lines.forEach(function (v) {
-                if (v.fork && v.fork.label) add(v.stops[0].key, '↱ ' + v.fork.label, v.fork.auto ? [] : [v.fork.from.id]);
+                if (v.fork && v.fork.label) add(v.stops[0].key, '↱ ' + v.fork.label, v.fork.auto ? [] : [v.fork.from.id, v.stops[0].id]);
                 if (v.merge && v.merge.label) add(v.last.key, '↳ ' + v.merge.label, [v.last.id, v.merge.to.id]);
-                else if (v.stop) add(v.last.key, '▪ ' + v.stop, []);
+                else if (v.stop) add(v.last.key, '▪ ' + v.stop, v.def.spoil ? [v.last.id] : []);
+                Object.keys(v.def.gaps || {}).forEach(function (k) {
+                    if (lay.pts[k]) add(k, '┆ ' + v.def.gaps[k], v.def.spoil ? [model.byKey[k].id] : []);
+                });
             });
             vis.events.forEach(function (e) {
                 var ids = [e.from.id, e.to.id], lab = e.label || '';
@@ -662,7 +701,8 @@
             });
             return n;
         }
-        function noteLines(nt, room) { return nt ? wrapN(nt.t.join(' · '), room, NOTE_FONT, 2) : []; }
+        // Every note in full, each sign kept on the line of the words it belongs to.
+        function noteLines(nt, room) { return nt ? wrapN(nt.t.map(function (x) { return x.replace(' ', '\u00a0'); }).join(' · '), room, NOTE_FONT, 12) : []; }
         function listRoom() {
             var c = listCols(), g = {}, any = false, notes = listNotes();
             lay.all.forEach(function (s) {
@@ -685,40 +725,65 @@
         /* Name placement on the Map layout: slanted names above or below each stop, the
          * important ones first. A name with no room is listed in labelMiss, and the map
          * makes room for it (see rebuild). */
-        var labelPlace = {}, placedRects = [], labelMiss = [];
+        var labelPlace = {}, labelMiss = [];
         function placeLabels() {
-            labelPlace = {}; placedRects = []; labelMiss = [];
+            labelPlace = {}; labelMiss = [];
             if (orient !== 'h') return;
             var TH = 38 * Math.PI / 180, cs = Math.cos(TH), sn = Math.sin(TH), H = 13;
             var font = '600 11.5px "DM Sans", system-ui, sans-serif';
-            var placed = placedRects = new Bins();
+            var placed = new Bins();
+            // Words with a place of their own. Two that would touch ask for room at the stop beside them.
+            function fixed(rect, k) {
+                if (o.tries <= ROOM_TRIES && placed.hits(rect) && labelMiss.indexOf(k) === -1) labelMiss.push(k);
+                placed.push(rect);
+            }
             // Keep clear of the names written along branch lines where they start.
             vis.lines.forEach(function (v) {
                 if (!v.stops.length) return;
+                if (v.stop) {
+                    // The note where a line stops.
+                    var ep = lay.pts[v.last.key], ex = ep.a + o.sp * 0.55 + 6, ew = textW(v.stop, NOTE_FONT);
+                    fixed([[ex, ep.b - 6], [ex + ew, ep.b - 6], [ex + ew, ep.b + 7], [ex, ep.b + 7]], v.last.key);
+                }
+                // The notes on its gaps.
+                Object.keys(v.def.gaps || {}).forEach(function (k) {
+                    var i = v.stops.map(function (x) { return x.key; }).indexOf(k);
+                    if (i < 1) return;
+                    var mx = (lay.pts[v.stops[i - 1].key].a + lay.pts[k].a) / 2, gw = textW(v.def.gaps[k], NOTE_FONT), gy = lay.pts[k].b - 8;
+                    fixed([[mx - gw / 2, gy - 10], [mx + gw / 2, gy - 10], [mx + gw / 2, gy + 3], [mx - gw / 2, gy + 3]], k);
+                });
                 if (v.merge && v.merge.label && lay.pts[v.merge.to.key]) {
                     // The note where a line joins another.
                     var lp = lay.pts[v.last.key], mp = lay.pts[v.merge.to.key];
                     var km = Math.min(Math.max(Math.abs(mp.a - lp.a), o.sp * 0.8), o.sp * 1.6), bs = Math.max(lp.a, mp.a - km);
                     var mw = textW(v.merge.label, 'italic 500 10.5px "DM Sans", system-ui'), my = lp.b + (v.side < 0 ? -9 : 15);
-                    placed.push([[bs - 4 - mw, my - 10], [bs - 4, my - 10], [bs - 4, my + 3], [bs - 4 - mw, my + 3]]);
+                    fixed([[bs - 4 - mw, my - 10], [bs - 4, my - 10], [bs - 4, my + 3], [bs - 4 - mw, my + 3]], v.last.key);
                 }
                 if (!v.fork) {
                     // A line's own name, left of where it starts.
                     var q0 = lay.pts[v.stops[0].key], nx = q0.a - o.sp * 0.9 - 8;
                     var nw = Math.max(textW(v.def.short || v.def.name, '700 12.5px "DM Sans", system-ui'), v.origin ? textW(v.origin, '500 10.5px "DM Sans", system-ui') : 0);
-                    placed.push([[nx - nw, q0.b - 14], [nx, q0.b - 14], [nx, q0.b + 14], [nx - nw, q0.b + 14]]);
+                    fixed([[nx - nw, q0.b - 14], [nx, q0.b - 14], [nx, q0.b + 14], [nx - nw, q0.b + 14]], v.stops[0].key);
                     return;
                 }
                 var p0 = lay.pts[v.stops[0].key];
                 var nmW = textW((v.def.short || v.def.name).toUpperCase(), '700 10.5px "DM Sans", system-ui') + (v.def.short || v.def.name).length * 0.7;
                 var x0 = p0.a + 8, yb = p0.b + (v.side < 0 ? -9 : 17);
-                placed.push([[x0, yb - 10], [x0 + nmW, yb - 10], [x0 + nmW, yb + 2], [x0, yb + 2]]);
+                fixed([[x0, yb - 10], [x0 + nmW, yb - 10], [x0 + nmW, yb + 2], [x0, yb + 2]], v.stops[0].key);
                 if (v.fork.label) {
                     var f = lay.pts[v.fork.from.key], k = Math.min(Math.max(p0.a - f.a, o.sp * 0.8), o.sp * 1.6);
                     var fx = f.a + k * 0.55 + 4, fy = (f.b + p0.b) / 2 + (p0.b < f.b ? -2 : 10);
                     var fw = textW(v.fork.label, 'italic 500 10.5px "DM Sans", system-ui');
-                    placed.push([[fx, fy - 10], [fx + fw, fy - 10], [fx + fw, fy + 3], [fx, fy + 3]]);
+                    fixed([[fx, fy - 10], [fx + fw, fy - 10], [fx + fw, fy + 3], [fx, fy + 3]], v.stops[0].key);
                 }
+            });
+            // The words on the short jumps' arcs.
+            var arcs = {};
+            vis.events.forEach(function (e) {
+                var A = lay.pts[e.from.key], B = lay.pts[e.to.key];
+                if (Math.abs(B.a - A.a) > o.sp * 14 || (e.kind !== 'jump' && B.a > A.a)) return;
+                var arc = arcOf(e, A, B, arcs), jw = textW(e.label || '', JUMP_FONT) / 2, jy = arc.mid[1] + (arc.sgn < 0 ? -4 : 12);
+                if (e.kind === 'jump' && e.label) fixed([[arc.mid[0] - jw, jy - 9], [arc.mid[0] + jw, jy - 9], [arc.mid[0] + jw, jy + 3], [arc.mid[0] - jw, jy + 3]], e.from.key);
             });
             var inter = interchanges();
             var order = lay.all.slice().sort(function (x, y) { return prio(y) - prio(x) || lay.rank[x.key] - lay.rank[y.key]; });
@@ -743,7 +808,8 @@
                 var text = fit(s.label, 320, font);
                 var w = textW(text, font) + 4;
                 var tries = s.line.side > 0 ? [1, -1] : [-1, 1];
-                for (var pass = 0; pass < 2; pass++) {
+                // Covering one is the last resort, once making room has not helped.
+                for (var pass = 0; pass < (o.tries > ROOM_TRIES ? 2 : 1); pass++) {
                     for (var i = 0; i < tries.length; i++) {
                         var dir = tries[i];
                         // Upward names turn -38° from their baseline; downward ones +38° and sit 9px lower.
@@ -770,6 +836,14 @@
                 return [m(0, y0), m(w, y0), m(w, y1), m(0, y1)];
             }
             function inBounds(q) { return q.every(function (p) { return p[1] > 26 && p[1] < lay.lenB - 6; }); }
+        }
+        // The arc of a jump (or of a link back in time): how high it goes, which way, and its middle.
+        function arcOf(e, A, B, count) {
+            var n = count[e.from.key] = (count[e.from.key] || 0) + 1, H = orient === 'h';
+            var sgn = A.b <= lay.b0 ? -1 : 1;
+            var h = Math.min(lay.laneGap * 2.6, 22 + Math.abs(A.a - B.a) * 0.1) + (n - 1) * (H ? 12 : 8);
+            if (!H) h = Math.min(h, 40 + (n - 1) * 8);
+            return { h: h, sgn: sgn, sb: H ? sgn : -1, mid: [(A.a + B.a) / 2, (A.b + B.b) / 2 + (H ? sgn : -1) * h] };
         }
         // Where a long link's stub at one end goes, and the words it carries.
         function stubGeom(e, q, stubN, sp) {
@@ -803,7 +877,7 @@
         function placeStubs(placed, dots) {
             stubPlace = {}; stubRectsAll = [];
             var stubN = {}, rects = new Bins(), font = '600 10.5px "DM Sans", system-ui';
-            // The lines themselves, their stops and the notes on their gaps are kept clear too.
+            // The lines themselves and their stops are kept clear too.
             var keep = new Bins();
             placed.all.concat(dots.all).forEach(function (r) { keep.push(r); });
             vis.lines.forEach(function (v) {
@@ -812,13 +886,6 @@
                 var end = v.merge && lay.pts[v.merge.to.key] ? lay.pts[v.merge.to.key].a - o.sp * 0.8 : pl.a + o.sp * (v.open ? 2 : 0.6);
                 var x0 = p0.a - (v.fork ? o.sp * 1.6 : o.sp * 0.9);
                 keep.push([[x0, p0.b - 3.5], [end, p0.b - 3.5], [end, p0.b + 3.5], [x0, p0.b + 3.5]]);
-                Object.keys(v.def.gaps || {}).forEach(function (k) {
-                    var i = v.stops.map(function (x) { return x.key; }).indexOf(k);
-                    if (i < 1) return;
-                    var a0 = lay.pts[v.stops[i - 1].key].a, a1 = lay.pts[k].a, gw = textW(v.def.gaps[k], 'italic 500 10.5px "DM Sans", system-ui');
-                    var mx = (a0 + a1) / 2, gy = lay.pts[k].b - 8;
-                    keep.push([[mx - gw / 2, gy - 10], [mx + gw / 2, gy - 10], [mx + gw / 2, gy + 3], [mx - gw / 2, gy + 3]]);
-                });
             });
             vis.events.forEach(function (e) {
                 var A = lay.pts[e.from.key], B = lay.pts[e.to.key];
@@ -828,7 +895,7 @@
                     stubSpots(g).some(function (c) {
                         var x0 = c[0] > 0 ? g.ea + 6 : g.ea - 6 - w, y0 = g.eb + c[1];
                         var tr = [[x0, y0 - 7], [x0 + w, y0 - 7], [x0 + w, y0 + 5], [x0, y0 + 5]];
-                        if (y0 < 30 || y0 > lay.lenB - 8) return false;
+                        if (x0 < 4 || y0 < 30 || y0 > lay.lenB - 8) return false;
                         if (keep.hits(tr) || rects.hits(tr)) return false;
                         rects.push(tr); stubRectsAll.push(tr);
                         got = { side: c[0], dy: c[1] };
@@ -923,7 +990,7 @@
 
             // Ticks.
             out.push('<g class="lm-ticks">');
-            lay.ticks.forEach(function (t, i) {
+            lay.ticks.forEach(function (t) {
                 if (H) {
                     out.push('<path class="lm-grid" d="M' + f1(t.a) + ' 22V' + f1(lay.lenB - 8) + '"/>');
                     var room = t.end - t.a + o.tickGap - 8;
@@ -944,16 +1011,17 @@
             });
             if (lay.today != null) {
                 if (H) {
-                    out.push('<path class="lm-today" d="M' + f1(lay.today) + ' 26V' + f1(lay.lenB - 14) + '"/>');
+                    out.push('<path class="lm-today" d="M' + f1(lay.today) + ' 39V' + f1(lay.lenB - 14) + '"/>');
                     out.push('<text class="lm-today-t" x="' + f1(lay.today) + '" y="34">Today</text>');
                 } else {
                     out.push('<path class="lm-today" d="M0 ' + f1(lay.today) + 'H' + f1(W) + '"/>');
-                    out.push('<text class="lm-today-t v" x="' + f1(W - 8) + '" y="' + f1(lay.today - 5) + '">Today</text>');
+                    out.push('<text class="lm-today-t v" x="4" y="' + f1(lay.today - 5) + '">Today</text>');
                 }
             }
             out.push('</g>');
 
-            // Lines.
+            // Lines. Their names and notes go on last, over every line and curve that passes them.
+            var notes = [];
             out.push('<g class="lm-lines">');
             vis.lines.forEach(function (v) {
                 var ps = v.stops.map(function (s) { return pts[s.key]; });
@@ -970,7 +1038,7 @@
                     if (bendEnd < first.a) d += ln([first.a, first.b], P);
                     out.push('<path class="' + cls + ' fork"' + attr + ' style="stroke:' + lineColor(v, v.stops[0]) + '" d="' + d + '"/>');
                     if (H && v.fork.label) {
-                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '"' + (v.fork.auto ? '' : ' data-spoil="' + esc(v.fork.from.id) + '"') + ' x="' + f1(f.a + k * 0.55 + 4) + '" y="' + f1((f.b + first.b) / 2 + (first.b < f.b ? -2 : 10)) + '">' + esc(v.fork.label) + '</text>');
+                        notes.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '"' + (v.fork.auto ? '' : ' data-spoil="' + esc(v.fork.from.id + ' ' + v.stops[0].id) + '"') + ' x="' + f1(f.a + k * 0.55 + 4) + '" y="' + f1((f.b + first.b) / 2 + (first.b < f.b ? -2 : 10)) + '">' + esc(v.fork.label) + '</text>');
                     }
                 } else {
                     var c0 = P(first.a - sp * 0.9, first.b), c1 = P(first.a, first.b);
@@ -988,7 +1056,7 @@
                     var quiet = !gap && !soon && v.side !== 0 && ps[i].a - ps[i - 1].a > sp * 10;
                     out.push('<path class="' + cls + (soon ? ' soon' : '') + (gap ? ' gap' : '') + (quiet ? ' quiet' : '') + '"' + attr + ' style="stroke:' + col + '" d="' + dd + '"/>');
                     if (gap && H) {
-                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" text-anchor="middle" x="' + f1((ps[i - 1].a + ps[i].a) / 2) + '" y="' + f1(ps[i].b - 8) + '">' + esc(gap) + '</text>');
+                        notes.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '"' + (v.def.spoil ? ' data-spoil="' + esc(s.id) + '"' : '') + ' text-anchor="middle" x="' + f1((ps[i - 1].a + ps[i].a) / 2) + '" y="' + f1(ps[i].b - 8) + '">' + esc(gap) + '</text>');
                     }
                 }
                 // End: into another line, a bar where it stops, or a fading tail if it goes on.
@@ -1005,7 +1073,7 @@
                     dm += bez([bendStart, last.b], [bendStart + km * 0.5, last.b], [m.a - km * 0.35, m.b], [m.a, m.b], P);
                     out.push('<path class="' + cls + ' merge"' + attr + ' style="stroke:' + lineColor(v, v.last) + '" d="' + dm + '"/>');
                     if (H && v.merge.label) {
-                        out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" data-spoil="' + esc(v.merge.to.id) + '" text-anchor="end" x="' + f1(bendStart - 4) + '" y="' + f1(last.b + (v.side < 0 ? -9 : 15)) + '">' + esc(v.merge.label) + '</text>');
+                        notes.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" data-spoil="' + esc(v.last.id + ' ' + v.merge.to.id) + '" text-anchor="end" x="' + f1(bendStart - 4) + '" y="' + f1(last.b + (v.side < 0 ? -9 : 15)) + '">' + esc(v.merge.label) + '</text>');
                     }
                 } else if (v.stop) {
                     var e0 = P(last.a + sp * 0.55, last.b);
@@ -1013,7 +1081,7 @@
                     out.push('<path class="' + cls + '"' + attr + ' style="stroke:' + lineColor(v, v.last) + '" d="M' + f1(ea[0]) + ' ' + f1(ea[1]) + 'L' + f1(e0[0]) + ' ' + f1(e0[1]) + '"/>');
                     var bar1 = H ? [e0[0], e0[1] - 7, e0[0], e0[1] + 7] : [e0[0] - 7, e0[1], e0[0] + 7, e0[1]];
                     out.push('<path class="lm-end' + (dimLine(v.key) ? ' dim' : '') + '" style="stroke:' + lineColor(v, v.last) + '" d="M' + bar1[0] + ' ' + bar1[1] + 'L' + bar1[2] + ' ' + bar1[3] + '"/>');
-                    if (H) out.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '" x="' + f1(e0[0] + 6) + '" y="' + f1(e0[1] + 4) + '">' + esc(v.stop) + '</text>');
+                    if (H) notes.push('<text class="lm-note' + (dimLine(v.key) ? ' dim' : '') + '"' + (v.def.spoil ? ' data-spoil="' + esc(v.last.id) + '"' : '') + ' x="' + f1(e0[0] + 6) + '" y="' + f1(e0[1] + 4) + '">' + esc(v.stop) + '</text>');
                 } else {
                     var t0 = P(last.a, last.b), t1 = P(last.a + sp * 1.3, last.b);
                     out.push('<path class="' + cls + ' tail"' + attr + ' style="stroke:' + lineColor(v, v.last) + '" d="M' + f1(t0[0]) + ' ' + f1(t0[1]) + 'L' + f1(t1[0]) + ' ' + f1(t1[1]) + '"/>');
@@ -1022,13 +1090,13 @@
                 if (H) {
                     var nameAt = v.fork ? null : P(first.a - sp * 0.9 - 8, first.b);
                     if (nameAt) {
-                        out.push('<g class="lm-name' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '">' +
+                        notes.push('<g class="lm-name' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '">' +
                             '<text text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] - 2) + '" style="fill:' + lineColor(v, v.stops[0]) + '">' + esc(v.def.short || v.def.name) + '</text>' +
                             (v.origin && v.origin !== (v.def.short || v.def.name) ? '<text class="sub" text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] + 11) + '">' + esc(v.origin) + '</text>' : '') +
                             '</g>');
                     } else {
                         var nm = P(first.a + 4, first.b);
-                        out.push('<text class="lm-name-inline' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + lineColor(v, v.stops[0]) + '">' + esc(v.def.short || v.def.name) + '</text>');
+                        notes.push('<text class="lm-name-inline' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + lineColor(v, v.stops[0]) + '">' + esc(v.def.short || v.def.name) + '</text>');
                     }
                 }
                 // A line that gathers several worlds is drawn as a double line: a thin
@@ -1080,18 +1148,16 @@
                         var tp = tpos ? P(ea + tpos.side * 6, eb + tpos.dy) : null;
                         out.push('<g class="lm-stub' + (dim ? ' dim' : '') + '" data-ev="' + evId + '" data-go="' + esc(end.key) + '">' +
                             '<circle cx="' + f1(ep[0]) + '" cy="' + f1(ep[1]) + '" r="3" style="fill:' + col + '"/>' +
+                            // Words pushed away from their end by the names around it are tied back to it.
+                            (tpos && Math.abs(tpos.dy) > 13 ? '<path class="lead" style="stroke:' + col + '" d="M' + f1(ep[0]) + ' ' + f1(ep[1]) + 'L' + f1(tp[0] - tpos.side * 2) + ' ' + f1(tp[1] - (tpos.dy > 0 ? 5 : -5)) + '"/>' : '') +
                             (tpos ? '<text x="' + f1(tp[0]) + '" y="' + f1(tp[1] + 3.5) + '" text-anchor="' + (tpos.side > 0 ? 'start' : 'end') + '">' + esc(tl) + '</text>' : '') + '</g>');
                     });
                     return;
                 }
                 if (e.kind === 'jump' || backward) {
-                    var n = jumpsFrom[e.from.key] = (jumpsFrom[e.from.key] || 0) + 1;
-                    var sgn = A.b <= lay.b0 ? -1 : 1;
-                    var h = Math.min(lay.laneGap * 2.6, 22 + Math.abs(A.a - B.a) * 0.1) + (n - 1) * (H ? 12 : 8);
-                    if (!H) h = Math.min(h, 40 + (n - 1) * 8);
-                    var sb = H ? sgn : -1;
+                    var arc = arcOf(e, A, B, jumpsFrom), sgn = arc.sgn, h = arc.h, sb = arc.sb;
                     d = mv([A.a, A.b], P) + bez([A.a, A.b], [A.a, A.b + sb * h * 1.3], [B.a, B.b + sb * h * 1.3], [B.a, B.b], P);
-                    mid = P((A.a + B.a) / 2, (A.b + B.b) / 2 + sb * h);
+                    mid = P(arc.mid[0], arc.mid[1]);
                 } else {
                     var k = Math.min(Math.max((B.a - A.a) * 0.5, sp * 0.7), sp * 3.2);
                     d = mv([A.a, A.b], P) + bez([A.a, A.b], [A.a + k, A.b], [B.a - k, B.b], [B.a, B.b], P);
@@ -1104,6 +1170,7 @@
                 }
             });
             out.push('</g>');
+            if (H) out.push('<g class="lm-notes">' + notes.join('') + '</g>');
 
             // Stops.
             out.push('<g class="lm-stops">');
@@ -1148,7 +1215,7 @@
             } else {
                 var lx = 46 + lay.lenB + 6;
                 var room = W - lx - 40;
-                var notes = listNotes();
+                var rowNotes = listNotes();
                 lay.all.forEach(function (s) {
                     var p = pts[s.key];
                     if (!p) return;
@@ -1157,14 +1224,13 @@
                     var out1 = released(s.t), w = out1 && watched(s.id);
                     var meta = [released(s.t) ? (spec.axis === 'release' ? String(parts(s.t).y) : (s.t.setIn || String(parts(s.t).y))) : fmt(s.t)];
                     if (v.side !== 0 || vis.lines.length > 1) meta.push(v.def.short || v.def.name);
-                    if (s === v.stops[0] && v.origin) meta.push(v.origin);
+                    if (s === v.stops[0] && v.origin && v.origin !== meta[0]) meta.push(v.origin);
                     if (inter[s.key]) meta.push(inter[s.key] + ' lines meet');
-                    var gapTxt = v.def.gaps && v.def.gaps[s.key];
                     var dim = dimLine(v.key) ? ' dim' : '';
                     // Rows are taller on a narrow screen, so a long title can take two lines.
                     var gl = o.grow && o.grow[s.key] && o.grow[s.key].lines;
                     var tl = wrapN(s.label, room, LIST_FONT, gl || baseLines());
-                    var nt = notes[s.key], nls = noteLines(nt, room);
+                    var nt = rowNotes[s.key], nls = noteLines(nt, room);
                     var rowH = (o.sp >= 50 ? 46 : 34) + Math.max(0, tl.length - baseLines()) * 15 + nls.length * 13;
                     var ty = y - 2 - (tl.length - 1) * 7.5 - nls.length * 6.5;
                     var my = ty + (tl.length - 1) * 15 + 14;
@@ -1176,7 +1242,6 @@
                         (nls.length ? '<text class="lm-vn"' + (nt.ids.length ? ' data-spoil="' + esc(nt.ids.join(' ')) + '"' : '') + ' x="' + f1(lx) + '" y="' + f1(my + 13) + '">' +
                             nls.map(function (l, j) { return '<tspan x="' + f1(lx) + '"' + (j ? ' dy="13"' : '') + '>' + esc(l) + '</tspan>'; }).join('') + '</text>' : '') +
                         '<text class="lm-vm" x="' + f1(lx) + '" y="' + f1(my) + '"><tspan style="fill:' + lineColor(v, s) + '">●</tspan> ' + esc(fit(meta.join(' · '), room - 14, '500 11px "DM Sans", system-ui')) + '</text>' +
-                        (gapTxt ? '<text class="lm-vgap" x="' + f1(lx) + '" y="' + f1(y - rowH / 2 - 4) + '">' + esc(fit(gapTxt, W - lx - 8, 'italic 400 10px "DM Sans", system-ui')) + '</text>' : '') +
                         (out1 ? '<g class="vtog' + (w ? ' on' : '') + '" data-toggle="' + esc(s.key) + '" role="button" tabindex="' + (s.key === rover ? 0 : -1) + '" aria-label="' + esc((w ? 'Watched: ' : 'Mark as watched: ') + s.label) + '" aria-pressed="' + w + '">' +
                             '<rect class="vt-hit" x="' + f1(W - 36) + '" y="' + f1(y - 17) + '" width="36" height="34" rx="8"/>' +
                             '<circle cx="' + f1(W - 18) + '" cy="' + f1(y) + '" r="11"/>' +
@@ -1212,12 +1277,11 @@
                 var w = rel.filter(function (s) { return watched(s.id); }).length;
                 var cols = lineColors(v);
                 var b = el('button', 'lm-lg' + (focusSet[v.key] ? ' on' : '') + (v.def.multi ? ' multi' : ''),
-                    '<i' + (cols.length > 1 ? ' style="background:linear-gradient(90deg,' + cols.join(',') + ')"' : '') + '></i><span>' + esc(v.def.short || v.def.name) + '</span><small>' + w + '/' + rel.length + '</small>');
+                    '<i' + (cols.length > 1 ? ' style="background:linear-gradient(90deg,' + cols.join(',') + ')"' : '') + '></i><span>' + esc(v.def.short || v.def.name) + '</span> <small>' + w + '/' + rel.length + '</small><span class="sr-only"> watched</span>');
                 b.type = 'button';
                 b.setAttribute('data-line', v.key);
                 b.style.setProperty('--c', cols[0]);
                 b.setAttribute('aria-pressed', String(!!focusSet[v.key]));
-                b.setAttribute('aria-label', (v.def.short || v.def.name) + ', ' + w + ' of ' + rel.length + ' watched');
                 b.title = v.def.name + (v.def.multi ? ' (a group of separate worlds)' : '') + (cols.length > 1 ? (v.def.colorBy === 'era' ? ': coloured by era' : ': coloured by phase') : '');
                 b.addEventListener('click', function () { setFocus(v.key); });
                 legend.appendChild(b);
@@ -1405,7 +1469,7 @@
                         '<b>' + (l.out ? '→ ' : '← ') + esc(l.to.label) + '</b>' + (l.label ? '<small data-spoil="' + esc(s.id + ' ' + l.to.id) + '">' + esc(l.label) + '</small>' : '') + '</button></li>';
                 }).join('') + '</ul>';
             }
-            if (v.stop && v.last.key === k) html += '<p class="lm-p-set">The line ends here: ' + esc(v.stop) + '.</p>';
+            if (v.stop && v.last.key === k) html += '<p class="lm-p-set">The line ends here: <span' + (v.def.spoil ? ' data-spoil="' + esc(s.id) + '"' : '') + '>' + esc(v.stop) + '.</span></p>';
             html += '<div class="lm-p-foot">' + (out1
                 ? '<button type="button" class="lm-p-watch' + (w ? ' on' : '') + '" aria-pressed="' + w + '">' + (w ? '✓ Watched' : 'Mark as watched') + '</button>'
                 : '<span class="lm-p-soon">Out ' + esc(fmt(t)) + '</span>') + '</div>';
@@ -1442,7 +1506,7 @@
         // Moves the one stop in the Tab order, without drawing the map again.
         function setRover(k) {
             if (!k || k === rover) return;
-            svg.querySelectorAll('[tabindex="0"]').forEach(function (n) { n.setAttribute('tabindex', '-1'); });
+            svg.querySelectorAll('.lm-st[tabindex="0"],[data-toggle][tabindex="0"]').forEach(function (n) { n.setAttribute('tabindex', '-1'); });
             rover = k;
             svg.querySelectorAll('.lm-st[data-k="' + cssEsc(k) + '"],[data-toggle="' + cssEsc(k) + '"]').forEach(function (n) { n.setAttribute('tabindex', '0'); });
         }
@@ -1520,21 +1584,27 @@
             e.preventDefault();
             if (n) stepTo(n.key, !!tg);
         });
-        svg.addEventListener('focusin', function (e) {
+        // On the stage: a focus listener on the <svg> makes some browsers stop there with the Tab key.
+        stage.addEventListener('focusin', function (e) {
             var g = e.target.closest('.lm-st[data-k]'), tg = e.target.closest('[data-toggle]');
-            if (g) { setRover(g.getAttribute('data-k')); showTip(g.getAttribute('data-k')); }
+            // The hover card is for the keyboard here: a tap or a click opens the details card instead.
+            if (g) { setRover(g.getAttribute('data-k')); if (g.matches(':focus-visible')) showTip(g.getAttribute('data-k')); }
             else if (tg) setRover(tg.getAttribute('data-toggle'));
         });
         // While the map is drawn again its focused stop is briefly gone; that is not leaving it.
-        svg.addEventListener('focusout', function () { if (!repainting) hideTip(); });
+        stage.addEventListener('focusout', function () { if (!repainting) hideTip(); });
         panel.tabIndex = -1;
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') {
+            if (e.key === 'Escape' && !e.defaultPrevented) {
                 if (pickPanel && !pickPanel.hidden) { openPicker(false); pickBtn.focus(); }
                 else if (!panel.hidden) closePanel(true);
                 else if (!tip.hidden && tipEv) hideTip();
                 else if (anyFocus()) setFocus(null);
             }
+        });
+        // Tabbing on to the links at the foot of the page puts the card away, or it would cover them.
+        document.addEventListener('focusin', function (e) {
+            if (!panel.hidden && e.target.matches(':focus-visible') && e.target.closest('.about, .site-footer')) closePanel();
         });
         // Drag to pan the Map with a mouse: sideways in its frame, and up and down the page when
         // the map is taller than the window.
@@ -1610,11 +1680,39 @@
         }
         window.addEventListener('mcu-watched', onMarks);
         window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('mcu-global-') === 0) onMarks(); });
-        var lastW = container.clientWidth;
-        window.addEventListener('resize', function () {
-            fadeLegend();
-            if (orient === 'v' && Math.abs(container.clientWidth - lastW) > 30) { lastW = container.clientWidth; rebuild(false); }
-        });
+        // A map left open past midnight: what came out that day can be ticked, and Today moves on.
+        var day = new Date().toDateString();
+        function newDay() {
+            var d = new Date().toDateString(), l0 = scroller.scrollLeft;
+            if (d === day || !lay || !scroller.clientWidth) return;
+            day = d;
+            rebuild(false);
+            scroller.scrollLeft = l0;
+        }
+        document.addEventListener('visibilitychange', newDay);
+        setInterval(newDay, 60000);
+        window.addEventListener('resize', fadeLegend);
+        // The List fits its frame, so it is drawn again when that changes, also when the map was
+        // out of sight at the time (another chart style was showing).
+        function onWidth() {
+            var w = scroller.clientWidth;
+            if (!w || w === lastW) return;
+            if (orient === 'v') { rebuild(false); return; }
+            lastW = w;
+            if (place != null) scroller.scrollLeft = place;
+            rest = scroller.scrollLeft;
+        }
+        // The Map's sideways place. Turning a phone can push a map near its end to the left; turning
+        // it back brings the place back, unless the map was moved in between.
+        var place = null, rest = -9;
+        scroller.addEventListener('scroll', function () {
+            var at = scroller.scrollLeft;
+            if (orient !== 'h' || scroller.clientWidth !== lastW || Math.abs(at - rest) <= 1) return;
+            rest = -9;
+            place = at;
+        }, { passive: true });
+        if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(onWidth); }).observe(scroller);
+        else window.addEventListener('resize', onWidth);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
             widths = {}; nWidths = 0;
             var l0 = scroller.scrollLeft;

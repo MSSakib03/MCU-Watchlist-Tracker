@@ -13,7 +13,7 @@
     'use strict';
     var PREFIX = 'mcu-global-', SEEN = 'mcu-badges-seen';
     function get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
-    function put(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* blocked */ } }
+    function put(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; /* blocked or full */ } }
     function watched(id) { return get(PREFIX + id + '-wt') === 'true'; }
     function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function released(t) {
@@ -62,7 +62,7 @@
         countBadge('t25', '25 titles', 'Watch 25 titles', 25, 'var(--hue-blue)'),
         countBadge('t50', '50 titles', 'Watch 50 titles', 50, 'var(--hue-indigo)'),
         countBadge('t100', '100 titles', 'Watch 100 titles', 100, 'var(--hue-violet)'),
-        countBadge('t200', '200 titles', 'Watch 200 titles', 200, 'var(--hue-magenta)'),
+        countBadge('t150', '150 titles', 'Watch 150 titles', 150, 'var(--hue-magenta)'),
         hourBadge('h24', 'A day of Marvel', 'Watch 24 hours in all', 24, 'var(--hue-amber)'),
         hourBadge('h100', '100 hours', 'Watch 100 hours in all', 100, 'var(--hue-orange)'),
         hourBadge('h250', '250 hours', 'Watch 250 hours in all', 250, 'var(--hue-red)'),
@@ -158,7 +158,9 @@
         var keep = seen.filter(function (k) { return k !== 'none' && !lost[k]; });
         var fresh = earned.filter(function (b) { return keep.indexOf(b.key) === -1; });
         var next = keep.concat(fresh.map(function (b) { return b.key; })).join(',') || 'none';
-        if (next !== raw) put(SEEN, next);
+        // Not announced if that can't be saved: every page would announce it again, over the message
+        // that says the storage is full.
+        if (next !== raw && !put(SEEN, next)) return;
         if (!fresh.length) return;
         var here = (document.getElementById('app') || {}).dataset || {};
         if (toast) toast((fresh.length === 1 ? 'Badge unlocked: ' : 'Badges unlocked: ') + fresh.map(function (b) { return b.label; }).join(', ') +

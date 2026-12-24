@@ -60,14 +60,16 @@
 
 .chart-scroll { overflow-x: auto; margin: 0 -20px; padding: 0 20px 10px; -webkit-overflow-scrolling: touch; }
 .chart-grid {
-    position: relative; display: grid; min-width: calc(96px + var(--lanes) * 196px);
-    grid-template-columns: 96px repeat(var(--lanes), minmax(180px, 1fr)); column-gap: 16px; row-gap: 22px;
+    /* The columns and the space for links between them are set in extras.js. */
+    --lab: 104px; --card-min: 180px; position: relative; display: grid; row-gap: 22px;
 }
-.lane-bg { border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--u) 10%, transparent), color-mix(in srgb, var(--u) 3%, transparent)); border: 1px solid color-mix(in srgb, var(--u) 16%, transparent); margin: -8px -8px -12px; }
+.lane-bg { border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--u) 10%, transparent), color-mix(in srgb, var(--u) 3%, transparent)); border: 1px solid color-mix(in srgb, var(--u) 16%, transparent); margin: -8px 0 -12px; }
+/* Upright lines between the columns are links here, so the columns show no edges of their own. */
+.lane-bg { border-inline-color: transparent; border-radius: 0; }
 .lane-head { position: relative; text-align: center; padding: 6px 4px 4px; z-index: 2; }
 .lane-head b { display: block; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--u); }
 .lane-head small { display: block; font-size: 11px; color: var(--muted); }
-.row-label { grid-column: 1; align-self: center; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; line-height: 1.3; padding-right: 2px; }
+.row-label { grid-column: 1; align-self: center; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; line-height: 1.3; padding-right: 10px; }
 .chart-cell { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: stretch; align-self: center; }
 .cnode {
     display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; border-radius: 11px;
@@ -102,14 +104,25 @@
 .chart-notes p { font-size: 12.5px; color: var(--text-2); padding-left: 14px; position: relative; }
 .chart-notes p::before { content: ''; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
 @media (max-width: 640px) {
-    .chart-grid { grid-template-columns: 70px repeat(var(--lanes), minmax(170px, 1fr)); min-width: calc(70px + var(--lanes) * 182px); column-gap: 12px; }
+    .chart-grid { --lab: 76px; --card-min: 170px; }
     .row-label { font-size: 11px; }
     .chart-scroll { margin: 0 -12px; padding: 0 12px 10px; }
 }
 
 /* Charts with many columns (the MCU flowchart) */
 .wrap.xwide { max-width: 1560px; }
-.chart-grid.dense { grid-template-columns: 74px repeat(var(--lanes), minmax(132px, 1fr)); min-width: calc(74px + var(--lanes) * 144px); column-gap: 14px; row-gap: 18px; }
+.chart-grid.dense { --lab: 80px; --card-min: 132px; row-gap: 20px; }
+.chart-grid.dense.snug { --card-min: 103px; }
+.chart-grid.dense.snug .cnode { display: grid; grid-template-columns: 1fr auto; padding: 7px 6px 7px 8px; gap: 0; }
+.chart-grid.dense.snug .ph-dot { margin-right: 4px; }
+.chart-grid.dense.snug .cnode-text { display: contents; }
+.chart-grid.dense.snug .cnode-text b, .chart-grid.dense.snug .cnode-sub { grid-column: 1 / -1; }
+.chart-grid.dense.snug .cnode-text small { grid-area: 2 / 1; letter-spacing: 0; }
+.chart-grid.dense.snug .cnode .watch-btn { grid-area: 2 / 2; }
+/* On a wide screen this chart may be wider than the page's text. */
+@media (min-width: 1600px) {
+    .chart-scroll:has(> .dense) { margin-inline: calc((100% - min(100vw - 56px, 1800px)) / 2); padding-inline: 0; }
+}
 .chart-grid.dense .lane-head b { font-size: 11px; letter-spacing: 0.12em; }
 .chart-grid.dense .lane-head small { font-size: 10.5px; line-height: 1.3; }
 .chart-grid.dense .cnode { padding: 7px 7px 7px 9px; gap: 6px; }
@@ -117,11 +130,11 @@
 .chart-grid.dense .cnode-sub { font-size: 10.5px; }
 .chart-grid.dense .cnode .watch-btn { width: 24px; height: 24px; }
 .row-label small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pc, var(--gold)); }
-.row-label.ph { border-right: 3px solid color-mix(in srgb, var(--pc) 70%, transparent); padding-right: 8px; margin-right: -4px; }
+.row-label.ph { border-right: 3px solid color-mix(in srgb, var(--pc) 70%, transparent); padding-right: 8px; margin-right: 2px; }
 .row-label.ph2 { border-image: linear-gradient(color-mix(in srgb, var(--pc0) 70%, transparent) 50%, color-mix(in srgb, var(--pc) 70%, transparent) 50%) 1; }
 .ph-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pc); margin-right: 5px; vertical-align: 1px; }
 .chart-hint { display: none; text-align: center; font-size: 12px; color: var(--muted); margin: -10px 0 12px; }
-@media (max-width: 760px) { .chart-hint { display: block; } }
+.chart-full.scrolls .chart-hint { display: block; }
 
 /* ── Simple / Full chart switch ── */
 .chart-top { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -241,7 +254,7 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 .mv-moon { cursor: pointer; }
 .mv-moon-disc { fill: var(--surface); stroke: var(--text-2); stroke-width: 1.4; }
 .mv-moon:hover .mv-moon-disc, .mv-moon:focus-visible .mv-moon-disc { stroke: var(--gold); fill: var(--gold-dim); }
-.mv-moon:focus-visible { outline: none; }
+.mv-moon:focus { outline: none; }
 .mv-moon-hit { fill: transparent; }
 /* On a phone the map is too small to tap a moon; the same places are listed beside the MCU. */
 @media (max-width: 700px) { .mv-moon { pointer-events: none; } }
@@ -264,7 +277,7 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 }
 
 .mv-world { --c: var(--gold); cursor: pointer; transition: opacity .3s; }
-.mv-world:focus-visible { outline: none; }
+.mv-world:focus { outline: none; }
 .mv-world .halo { fill: var(--c); opacity: 0; transition: opacity .3s; }
 .mv-world .disc { fill: var(--card); stroke: var(--c); stroke-width: 2; transition: fill .25s; }
 .mv-world.apart .disc { stroke-dasharray: 4 4; }
@@ -305,6 +318,9 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 .mv-s-prog { height: 6px; border-radius: 99px; background: rgba(var(--ink),0.08); overflow: hidden; }
 .mv-s-prog i { display: block; height: 100%; border-radius: inherit; background: var(--u); transition: width .5s; }
 .mv-s-stats { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+/* A new text is blurred at once; fading the blur in would leave it readable for a moment. */
+.mv-side .spoil-on { transition: none; }
+.mv-s-stats em { font-style: normal; }
 .mv-s-stats b { color: var(--heading); }
 .mv-s-stats span { color: var(--muted); }
 .mv-s-stats span::before { content: '·'; margin-right: 12px; }
@@ -400,8 +416,36 @@ html[data-theme="light"] .mv-nebula { opacity: .10; }
 @media (max-width: 520px) {
     .mv-filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 0 12px 2px; scrollbar-width: none; }
     .mv-filter::-webkit-scrollbar { display: none; }
-    .mv-chip { flex-shrink: 0; }
+    .mv-chip { flex-shrink: 0; scroll-margin-inline: 14px; }
 }
 
 /* Cards stand off the page: a soft shadow in light mode, a faint top light in dark. */
 .sum-card, .link-card, .simple-col, .mv-side, .mv-row, .seg { box-shadow: var(--shadow-card); }
+
+/* High contrast: keep the progress bars and the world's own colour. */
+@media (forced-colors: active) {
+    .cp-bar i, .mv-s-head .dot, .ph-dot { forced-color-adjust: none; }
+    .cp-bar { border: 1px solid CanvasText; }
+    /* Forced colours paint even a clear border, and it would pass for a link. */
+    .lane-bg { border-inline-style: none; }
+}
+
+/* On paper a chart shows all its columns; the browser fits the page to the sheet. "contain" keeps
+ * the chart in one piece, so a page break doesn't push the cards away from their links, and out of
+ * the flow it starts right below its legend instead of on a page of its own. */
+@media print {
+    .chart-scroll { overflow: visible; width: auto !important; margin: 0 !important; padding: 0 !important; position: relative; height: calc(var(--print-h) + 10px); }
+    .chart-scroll:has(> .dense) { height: calc(var(--print-h) * 0.8 + 10px); }
+    .chart-grid { width: var(--print-w) !important; min-width: 0 !important; grid-template-columns: var(--print-cols) !important; }
+    .chart-grid { contain: size; height: var(--print-h); position: absolute; left: 0; top: 0; }
+    .chart-grid.dense { zoom: 0.8; }
+    .chart-full.scrolls .chart-hint { display: none; }
+    /* A page break falls between two entries of a list, not through one or right after its heading. */
+    .link-item, .mv-row, .mv-meet, .simple-stops > li { break-inside: avoid; }
+    .link-head, .links-h, .links-lead, .simple-head { break-inside: avoid; break-after: avoid; }
+}
+
+/* What the Tab key reaches going back up the page stops below the fixed header, and a chart
+ * scrolls far enough sideways to show the title beside the button. */
+:is(main, .guide, .site-footer) :is(a, button, summary) { scroll-margin-top: max(72px, calc(var(--header-h, 0px) + 6px)); }
+.cnode .watch-btn { scroll-margin-inline: 136px 14px; }

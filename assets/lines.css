@@ -48,7 +48,7 @@
 /* Line chips under the controls */
 .lm-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .lm-lg {
-    display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border-radius: 999px; cursor: pointer;
+    position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border-radius: 999px; cursor: pointer;
     font-size: 12px; font-weight: 600; color: var(--text-2); background: transparent; border: 1px solid var(--border);
     transition: background .2s, border-color .2s, color .2s;
 }
@@ -96,8 +96,8 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-tick { font-size: 11px; font-weight: 700; fill: var(--muted); letter-spacing: .04em; }
 .lm-tick.v { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; fill: var(--text-2); }
 .lm-today { stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .7; fill: none; }
-.lm-today-t { font-size: 10.5px; font-weight: 700; fill: var(--gold); text-anchor: middle; letter-spacing: .12em; text-transform: uppercase; }
-.lm-today-t.v { text-anchor: end; }
+.lm-today-t { font-size: 10.5px; font-weight: 700; fill: var(--gold); text-anchor: middle; letter-spacing: .12em; text-transform: uppercase; paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 4px; }
+.lm-today-t.v { text-anchor: start; }
 
 .lm-line { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; transition: opacity .25s; }
 .lm-line.main { stroke-width: 7; }
@@ -128,6 +128,7 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-ev.stub { opacity: .9; }
 .lm-stub { cursor: pointer; transition: opacity .25s; }
 .lm-stub text { font-size: 10.5px; font-weight: 600; fill: var(--text-2); paint-order: stroke; stroke: var(--lm-bg, var(--bg-2)); stroke-width: 4px; }
+.lm-stub .lead { fill: none; stroke-width: 1px; opacity: .75; pointer-events: none; }
 .lm-stub:hover text { fill: var(--heading); text-decoration: underline; }
 .lm-stub.dim, .lm-ev.stub.dim { opacity: .2; }
 .lm-svg.hl .lm-stub:not(.lit) { opacity: .22; }
@@ -161,7 +162,6 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-vt { font-size: 13px; font-weight: 600; fill: var(--text); }
 .lm-vt.soon { fill: var(--text-2); font-style: italic; }
 .lm-vm { font-size: 11px; fill: var(--muted); }
-.lm-vgap { font-size: 10px; font-style: italic; fill: var(--muted); }
 .lm-vn { font-size: 10.5px; font-style: italic; font-weight: 500; fill: var(--text-2); }
 .vtog { cursor: pointer; outline: none; }
 .vtog .vt-hit { fill: transparent; stroke: none; }
@@ -180,6 +180,15 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-svg.hl .lm-line:not(.lit), .lm-svg.hl .lm-rail:not(.lit), .lm-svg.hl .lm-ev:not(.lit), .lm-svg.hl .lm-st:not(.lit), .lm-svg.hl .lm-label:not(.lit) { opacity: .22; }
 .lm-svg.hl .lm-ev.lit { opacity: 1; stroke-width: 3.2; }
 .lm-svg.hl .lm-row:not(.lit) { opacity: .45; }
+
+/* While the map moves its stops, spoiler-free mode has no time to blur each frame's texts. */
+html[data-spoilers="hide"] .lm.moving .lm-svg [data-spoil] { visibility: hidden; }
+
+/* A redrawn text is blurred at once: fading the blur in would leave it readable for a moment. */
+.lm .spoil-on { transition: none; }
+
+/* While the map is saved as a picture nothing on it may be half way through a fade. */
+.lm.exporting * { transition: none !important; animation: none !important; }
 
 /* Key */
 .lm-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 12px; font-size: 12px; color: var(--muted); }
@@ -253,6 +262,7 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
     .lm-scroll { border-radius: 14px; margin: 0 -6px; }
     .lm-legend { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px 4px; scrollbar-width: none; }
     .lm-legend::-webkit-scrollbar { display: none; }
+    .lm-legend .lm-lg { scroll-margin-inline: 38px; }
     /* A soft edge where more chips wait out of sight. */
     .lm-legend.fade-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
     .lm-legend.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px); mask-image: linear-gradient(90deg, transparent, #000 36px); }
@@ -261,4 +271,10 @@ html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
     .lm-lg { flex-shrink: 0; }
     .lm.exporting .lm-legend { flex-wrap: wrap; overflow: visible; margin: 0 0 10px; padding: 0; }
     .lm-panel { bottom: 8px; border-radius: 16px; }
+}
+
+/* High contrast: the browser drops backgrounds, but these colours are the key to the lines. */
+@media (forced-colors: active) {
+    .lm-lg i, .lm-chip i, .lm-p-line i, .lm-prog .cp-bar i { forced-color-adjust: none; }
+    .lm-prog .cp-bar { border: 1px solid CanvasText; }
 }

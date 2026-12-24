@@ -210,6 +210,16 @@
         return ops;
     }
 
+    // A dot or bar drawn with ::before and placed by its edges, such as a stop on the steps chart.
+    function pseudoOps(e, R, op, defs) {
+        var cs = window.getComputedStyle(e, '::before');
+        if (!cs.content || cs.content === 'none' || cs.position !== 'absolute' || !(px(cs.width) > 0) || !(px(cs.height) > 0)) return [];
+        var own = window.getComputedStyle(e);
+        var w = px(cs.width), h = px(cs.height);
+        if (cs.boxSizing !== 'border-box') { w += px(cs.borderLeftWidth) + px(cs.borderRightWidth); h += px(cs.borderTopWidth) + px(cs.borderBottomWidth); }
+        return boxOps(cs, { x: R.x + px(own.borderLeftWidth) + px(cs.left) + px(cs.marginLeft), y: R.y + px(own.borderTopWidth) + px(cs.top) + px(cs.marginTop), w: w, h: h }, op, defs);
+    }
+
     // The text of one text node, line by line as the page wrapped it.
     // spoil: the words are blurred on screen, so they go in as dots. fit: the fonts are not in the
     // file, so each line is held to the width it has on screen whatever font draws it.
@@ -222,7 +232,23 @@
             range.setStart(tn, m.index); range.setEnd(tn, m.index + m[0].length);
             var rr = range.getBoundingClientRect();
             if (!rr.width && !rr.height) continue;
-            words.push({ s: m[0], x: rr.left - origin.left, y: rr.top - origin.top, w: rr.width, h: rr.height });
+            // A word such as "X-Men" can break after its hyphen; each half goes on its own line.
+            var bits = [[m[0], rr]], rs = range.getClientRects(), n = rs.length;
+            if (n > 1 && Math.abs(rs[n - 1].top - rs[0].top) > rs[0].height * 0.5) {
+                var at = m.index;
+                bits = [];
+                m[0].match(/[^-\u2010\u2013\u2014/]*[-\u2010\u2013\u2014/]+|[^-\u2010\u2013\u2014/]+/g).forEach(function (s) {
+                    var last = bits[bits.length - 1], from = at;
+                    at += s.length;
+                    range.setStart(tn, from); range.setEnd(tn, at);
+                    var br = range.getBoundingClientRect();
+                    if (last && Math.abs(last[1].top - br.top) < br.height * 0.5) {
+                        last[0] += s;
+                        last[1] = { left: last[1].left, top: last[1].top, width: br.left + br.width - last[1].left, height: br.height };
+                    } else bits.push([s, br]);
+                });
+            }
+            bits.forEach(function (b) { words.push({ s: b[0], x: b[1].left - origin.left, y: b[1].top - origin.top, w: b[1].width, h: b[1].height }); });
         }
         if (range.detach) range.detach();
         if (!words.length) return [];
@@ -276,7 +302,7 @@
         function walk(e, z, op, clipR, spoil) {
             var cs = window.getComputedStyle(e);
             if (cs.display === 'none' || cs.visibility === 'hidden') return;
-            if (e.hidden) return;
+            if (e.hidden || e.classList.contains('sr-only')) return;
             spoil = spoil || blurred(cs);
             var o2 = op * (parseFloat(cs.opacity) || 0);
             if (o2 <= 0.01) return;
@@ -298,6 +324,7 @@
             }
             if (tag === 'img' || tag === 'video' || tag === 'canvas' || tag === 'iframe' || tag === 'script' || tag === 'style') return;
             if (R.w > 0 && R.h > 0 && e !== root) boxOps(cs, R, o2, defs).forEach(function (n) { push(z, n); });
+            pseudoOps(e, R, o2, defs).forEach(function (n) { push(z + (parseInt(window.getComputedStyle(e, '::before').zIndex, 10) || 0), n); });
             var c2 = clipR;
             if (e !== root && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) c2 = inter(clipR, R);
             for (var k = e.firstChild; k; k = k.nextSibling) {
@@ -309,7 +336,7 @@
         ops.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
         var g = node('g', {});
         ops.forEach(function (o) { g.appendChild(o.el); });
-        return { g: g, w: origin.width * sc, h: origin.height * sc };
+        return { g: g, w: origin.width * sc, h: origin.height * sc, mid: window.getComputedStyle(root).justifyContent === 'center' };
     }
 
     /* ── Fonts ─────────────────────────────────────────────── */
@@ -338,7 +365,10 @@
             var list = Object.keys(faces).map(function (k) { return faces[k]; });
             if (!list.length) return fallback;
             return Promise.all(list.map(function (f) {
-                return fetch(f.url).then(function (r) { if (!r.ok) throw new Error('font'); return r.blob(); }).then(toDataUrl).then(function (data) {
+                return fetch(f.url).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) {
+                    // Named as a font here: a wrong type from the server would leave the picture in Arial.
+                    return toDataUrl(new Blob([buf], { type: 'font/woff2' }));
+                }).then(function (data) {
                     var w = f.w.length ? Math.min.apply(null, f.w) + (f.w.length > 1 ? ' ' + Math.max.apply(null, f.w) : '') : '400';
                     return "@font-face{font-family:'" + f.fam + "';font-style:" + f.sty + ';font-weight:' + w + ";src:url(" + data + ") format('woff2');}";
                 });
@@ -394,10 +424,23 @@
             svg.appendChild(t);
             var s = node('text', { x: W - PAD, y: 40, style: 'fill:' + normColor(rootCs.getPropertyValue('--muted').trim() || bodyCs.color) + ";font-family:'DM Sans', system-ui, sans-serif;font-size:12px;text-anchor:end" });
             s.textContent = SITE + (job.note ? ' · ' + job.note : '');
+            // On a narrow picture the two would run into each other, so the site's name goes under the title.
+            var mc = document.createElement('canvas').getContext('2d');
+            if (mc) {
+                mc.font = "700 28px 'Cormorant Garamond', Georgia, serif";
+                var tw = mc.measureText(title).width;
+                mc.font = "12px 'DM Sans', system-ui, sans-serif";
+                if (tw + mc.measureText(s.textContent).width + 16 > W - PAD * 2) {
+                    t.setAttribute('y', 30); s.setAttribute('x', PAD); s.setAttribute('y', 50);
+                    s.style.textAnchor = 'start';
+                }
+            }
             svg.appendChild(s);
             var y = HEAD;
             drawn.forEach(function (d) {
-                var g = node('g', { transform: 'translate(' + PAD + ' ' + y + ')' });
+                // A centred row, such as the legend, stays in the middle of a picture wider than the window.
+                var x = d.mid ? Math.round((W - d.w) / 2) : PAD;
+                var g = node('g', { transform: 'translate(' + x + ' ' + y + ')' });
                 g.appendChild(d.g);
                 svg.appendChild(g);
                 y += d.h + GAP;
@@ -417,10 +460,10 @@
     function toPng(pic) {
         // Phones and tablets refuse big canvases (an iPhone draws nothing past about 16.7 million
         // pixels, and many Android phones stop well short of a desktop's limit), so a touch screen
-        // or a device with little memory gets a smaller cap. If drawing still fails, it tries again smaller.
+        // or a device with little memory gets a smaller cap on its area. If drawing still fails, it tries again smaller.
         var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
         var small = ios || navigator.maxTouchPoints > 0 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
-        var max = small ? 8192 : 16000, area = small ? 16e6 : 60e6;
+        var max = small ? 16384 : 16000, area = small ? 16e6 : 60e6;
         var scale = Math.min(2, max / pic.w, max / pic.h, Math.sqrt(area / (pic.w * pic.h)));
         return new Promise(function (ok, no) {
             var img = new Image();
@@ -493,10 +536,16 @@
             });
             menu.appendChild(b);
         });
-        function open(on) { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); }
+        function open(on) {
+            menu.hidden = !on; btn.setAttribute('aria-expanded', String(on));
+            if (!on) return;
+            // It lines up with the button's right edge; where that runs off the screen, with its left one.
+            menu.style.left = menu.style.right = '';
+            if (menu.getBoundingClientRect().left < 0) { menu.style.left = '0'; menu.style.right = 'auto'; }
+        }
         btn.addEventListener('click', function () { open(menu.hidden); if (!menu.hidden) menu.querySelector('button').focus(); });
         document.addEventListener('click', function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); open(false); btn.focus(); } });
         wrap.appendChild(btn);
         wrap.appendChild(menu);
         return wrap;

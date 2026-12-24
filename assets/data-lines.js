@@ -42,6 +42,8 @@
  *     end       { merge: stop key, label }: the line runs into that stop and ends there.
  *               { stop: label }: the line ends here.
  *     gaps      { stop key: label }: a dashed stretch before that stop, such as a long break.
+ *     spoil     true: the end label and the gap labels give the story away, so spoiler-free mode
+ *               hides them until their title is watched.
  *   events   [from, to, kind, label]   kind: cross (a character crosses between lines),
  *            nod (a cameo, a shared setting or a reference), jump (time travel).
  *
@@ -126,20 +128,25 @@ window.MCU_LINES = {
             ['m15', 'm1', 'jump', 'Steve goes back to Peggy'],
             ['c32', 's_hawkeye', 'cross', 'Kingpin turns up in Hawkeye'],
             ['c32', 'm19_nwh', 'nod', 'Matt Murdock is Peter’s lawyer'],
+            ['c32', 's_shehulk', 'cross', 'Daredevil meets She-Hulk'],
             ['s_echo', 's_daredevil', 'cross', 'Kingpin heads home'],
             ['m1', 'tv_carter1', 'nod', 'Peggy Carter after the war'],
+            ['o_thor2', 'tv_aos1', 'nod', 'Cleaning up after Greenwich'],
             ['tv_aos1', 'm5', 'nod', 'Lives through the fall of S.H.I.E.L.D.'],
+            ['tv_aos2', 'm7', 'cross', 'The helicarrier from the Theta Protocol'],
+            ['tv_inhumans', 'm20_doc2', 'nod', 'Anson Mount plays Black Bolt again'],
             ['c46', 'm20_doc2', 'cross', 'Captain Carter in live action'],
             ['sp_venom2', 'm19_nwh', 'cross', 'Eddie is pulled into the MCU'],
             ['m19_nwh', 'sp_venom3', 'cross', 'Eddie is sent home'],
             ['m19_nwh', 'sp_morbius', 'cross', 'The Vulture lands here'],
             ['m10', 'sp_verse2', 'nod', 'Donald Glover’s Prowler'],
             ['sp_tv67', 'm19_nwh', 'nod', 'The pointing meme, live'],
-            ['xm_dofp', 'xm_fc', 'jump', 'Logan is sent back to 1973'],
+            ['xm_dofp', 'xm_fc', 'jump', 'Logan is sent back to the younger cast, in 1973'],
             ['xm_x3', 'o_marvels', 'cross', 'Beast greets Monica'],
             ['xm_x3', 'm26_dd', 'cross', 'The original cast returns'],
-            ['xm_logan', 'm23_dw', 'nod', 'Logan’s grave, and Laura'],
+            ['xm_logan', 'm23_dw', 'cross', 'Logan’s grave, and Laura'],
             ['xm_tas', 'm20_doc2', 'nod', 'Professor X’s theme'],
+            ['xm_tas', 's_msmarvel', 'nod', 'The theme plays again in the finale'],
             ['lg_ff1', 'm23_dw', 'cross', 'Johnny Storm in the Void']
         ]
     },
@@ -148,13 +155,13 @@ window.MCU_LINES = {
         axis: 'story', tick: 'era', essential: false,
         lines: [
             { key: 'main', name: 'The Sacred Timeline', short: 'Sacred Timeline', color: 'var(--u-mcu)', side: 0, src: ['mcu'],
-              not: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3', 'm25_ff', 's_loki1', 's_loki2'], filter: true, colorBy: 'era',
+              not: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3', 'm25_ff', 's_loki1', 's_loki2'], filter: true, colorBy: 'era', spoil: true,
               gaps: { m15: 'The Blip: five years pass' } },
             { key: 'street', name: 'Street level', short: 'Street level', color: 'var(--hue-lime)', side: -1,
               src: ['mcu:defenders'], ids: ['s_daredevil', 's_dd2', 'x_punisher', 'x_dd3'], filter: true,
               fork: { from: 'auto', label: 'Hell’s Kitchen' } },
             { key: 'loki', name: 'Loki’s branch', short: 'Loki', color: 'var(--hue-magenta)', side: 1, ids: ['s_loki1', 's_loki2'],
-              fork: { from: 'm4', label: '2012: Loki escapes with the Tesseract' }, end: { stop: 'Loki holds the timelines together' } },
+              fork: { from: 'm4', label: '2012: Loki escapes with the Tesseract' }, end: { stop: 'Loki holds the timelines together' }, spoil: true },
             { key: 'alt', multi: true, name: 'Other branches', short: 'What If & more', color: 'var(--hue-cyan)', side: 1, src: ['mcu:alt'],
               fork: { from: 's_loki1', label: 'The timeline branches' } },
             { key: 'e828', name: 'Earth-828', short: 'Earth-828', color: 'var(--hue-sky)', side: -1, ids: ['m25_ff'],
@@ -187,6 +194,7 @@ window.MCU_LINES = {
     },
 
     xmen: {
+        // Deadpool & Wolverine opens in 2024 on Wade's Earth, but follows The Marvels as in data.js.
         axis: 'story', tick: 'year', essential: false,
         lines: [
             { key: 'new', name: 'The changed timeline', short: 'Changed timeline', color: 'var(--hue-blue)', side: 0, ids: [
@@ -201,9 +209,9 @@ window.MCU_LINES = {
                 { id: 'xm_x1', at: 2000.1, tick: 'Near future' }, { id: 'xm_x2', at: 2000.2, tick: 'Near future' },
                 { id: 'xm_x3', at: 2003, tick: 'Years later' }, { id: 'xm_wolv2', at: 2004, tick: 'Years later' },
                 { key: 'dofp23', id: 'xm_dofp', at: 2023, label: 'Days of Future Past (2023)' }
-              ], fork: { from: 'dofp73', label: 'Before Logan changes 1973' }, end: { stop: 'Erased' } },
+              ], fork: { from: 'dofp73', label: 'Before Logan changes 1973' }, end: { stop: 'Erased' }, spoil: true },
             { key: 'mcu', name: 'The MCU', short: 'MCU', color: 'var(--u-mcu)', side: 1, ids: [
-                { id: 'm23_dw', at: 2024.5 }, { id: 'o_marvels', at: 2026.5 }, { id: 'm26_dd', at: 2028.5 }
+                { id: 'o_marvels', at: 2026.5 }, { id: 'm23_dw', at: 2026.6, tick: '2024 (Earth-10005)' }, { id: 'm26_dd', at: 2028.5 }
               ], origin: 'Earth-616' }
         ],
         events: [
@@ -211,7 +219,7 @@ window.MCU_LINES = {
             ['xm_x3', 'o_marvels', 'cross', 'Beast greets Monica'],
             ['xm_x3', 'm26_dd', 'cross', 'The original cast returns'],
             ['xm_dp2', 'm23_dw', 'cross', 'The TVA takes Wade'],
-            ['xm_logan', 'm23_dw', 'nod', 'Logan’s grave, and Laura']
+            ['xm_logan', 'm23_dw', 'cross', 'Logan’s grave, and Laura']
         ]
     },
 
@@ -285,7 +293,7 @@ window.MCU_LINES = {
             ['m1', 'tv_carter1', 'nod', 'Peggy Carter after the war'],
             ['c8', 'tv_carter1', 'nod', 'The One-Shot leads into the show'],
             ['o_thor2', 'tv_aos1', 'nod', 'Cleaning up after Greenwich'],
-            ['m5', 'tv_aos1', 'cross', 'S.H.I.E.L.D. falls mid-season'],
+            ['m5', 'tv_aos1', 'nod', 'S.H.I.E.L.D. falls mid-season'],
             ['tv_aos2', 'm7', 'cross', 'The helicarrier from the Theta Protocol'],
             ['m9', 'tv_aos4', 'nod', 'The Sokovia Accords reach S.H.I.E.L.D.'],
             ['m14', 'tv_aos5', 'nod', 'Thanos’s attack is mentioned'],

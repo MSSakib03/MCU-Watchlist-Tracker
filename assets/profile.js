@@ -79,7 +79,7 @@
         var m = list.reduce(function (n, t) { return n + minutes(t) * Math.max(1, J ? J.times(t.id) : 1); }, 0);
         return { list: list, count: list.length, minutes: m, hours: Math.floor(m / 60) };
     }
-    var allRated = false;
+    var allRated = false, allHist = false;   // the parts opened here stay open when the page is redrawn
     function paint() {
         var tot = numbers(), mine = tot.list;
         var rated = TITLES.filter(function (t) { return J && J.rating(t.id); });
@@ -88,9 +88,9 @@
 
         // The numbers at the top.
         var html = '<section class="me-stats" aria-label="Your numbers">' +
-            '<div><b>' + mine.length + '</b><span>titles watched</span></div>' +
-            '<div><b>' + tot.hours + '</b><span>hours of watching</span></div>' +
-            '<div><b>' + rated.length + '</b><span>titles rated</span></div>' +
+            '<div><b>' + mine.length + '</b><span>' + (mine.length === 1 ? 'title' : 'titles') + ' watched</span></div>' +
+            '<div><b>' + tot.hours + '</b><span>' + (tot.hours === 1 ? 'hour' : 'hours') + ' of watching</span></div>' +
+            '<div><b>' + rated.length + '</b><span>' + (rated.length === 1 ? 'title' : 'titles') + ' rated</span></div>' +
             '<div><b>' + got.length + '<small> / ' + badges.length + '</small></b><span>badges</span></div>' +
         '</section>';
 
@@ -152,7 +152,7 @@
             var month = '', shown = 0;
             html += '<div class="me-hist">';
             dated.forEach(function (t) {
-                var d = J.date(t.id), m = d.slice(0, 7), hide = shown >= 20 ? ' hidden' : '';
+                var d = J.date(t.id), m = d.slice(0, 7), hide = shown >= 20 && !allHist ? ' hidden' : '';
                 if (m !== month) {
                     if (month) html += '</ul>';
                     html += '<h3 class="me-month"' + hide + '>' + monthName(d) + '</h3><ul' + hide + '>';
@@ -164,7 +164,7 @@
                 shown++;
             });
             html += '</ul></div>';
-            if (dated.length > 20) html += '<button type="button" class="mini-btn me-all">Show all ' + dated.length + '</button>';
+            if (dated.length > 20 && !allHist) html += '<button type="button" class="mini-btn me-all">Show all ' + dated.length + '</button>';
             if (undated) html += '<p class="me-more">' + undated + ' watched title' + (undated === 1 ? ' has' : 's have') + ' no date.</p>';
         }
         html += '</section>' +
@@ -172,21 +172,26 @@
         root.innerHTML = html;
         var all = root.querySelector('.me-all');
         if (all) all.addEventListener('click', function () {
+            allHist = true;
             root.querySelectorAll('.me-hist [hidden]').forEach(function (n) { n.hidden = false; });
             all.remove();
         });
     }
     root.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('me-rest')) allRated = e.target.open; }, true);
+    var lastKey = null;
+    root.addEventListener('keydown', function (e) { lastKey = e.key; });
+    root.addEventListener('pointerdown', function () { lastKey = null; });
     root.addEventListener('change', function (e) {
         var id = e.target.dataset && e.target.dataset.rate;
         if (!id || !J) return;
         var was = J.rating(id), v = e.target.value ? Number(e.target.value) : 0;
         if (v === was) return;
         var inRateBox = !!e.target.closest('.me-rate');
-        J.setRating(id, v);
-        var t = TITLES.filter(function (x) { return x.id === id; })[0], name = t ? t.title : 'it';
-        if (window.MCU_SITE) MCU_SITE.toast(v ? (was ? 'Changed your rating for ' + name + ' to ' + v + ' out of 10' : 'Rated ' + name + ' ' + v + ' out of 10') : 'Took the rating off ' + name);
+        var kept = J.setRating(id, v), t = TITLES.filter(function (x) { return x.id === id; })[0], name = t ? t.title : 'it';
+        if (window.MCU_SITE) MCU_SITE.toast(!kept ? 'That rating wasn’t saved: this browser is blocking storage for the site, or it is full.' : v ? (was ? 'Changed your rating for ' + name + ' to ' + v + ' out of 10' : 'Rated ' + name + ' ' + v + ' out of 10') : 'Took the rating off ' + name);
         if (window.MCU_BADGES && window.MCU_SITE) MCU_BADGES.check(MCU_SITE.toast);
+        // The arrow keys change a closed picker one step at a time: stay on it until you leave it.
+        if (kept && lastKey && lastKey !== 'Enter' && lastKey !== ' ') { later = true; return; }
         paint();
         // Keep your place: the next title to rate, or the same title's picker wherever it went.
         var next = inRateBox ? root.querySelector('.me-rate select') : root.querySelector('select[data-rate="' + id + '"]');
@@ -199,12 +204,28 @@
     var later = false;
     function repaint() {
         var a = document.activeElement;
-        if (a && root.contains(a) && a.tagName === 'SELECT') { later = true; return; }
+        // A picker can't be open while the window is in the background.
+        if (down || a && root.contains(a) && a.tagName === 'SELECT' && !document.hidden && document.hasFocus()) { later = true; return; }
         later = false;
-        var id = a && root.contains(a) && a.dataset ? a.dataset.rate : null;
+        // The link or button that has focus keeps it.
+        var sel = !a || !root.contains(a) ? null : a.tagName === 'SUMMARY' ? 'summary' : a.tagName === 'SELECT' ? 'select[data-rate="' + a.dataset.rate + '"]' : a.tagName === 'BUTTON' ? '.me-all' :
+            a.tagName === 'A' ? (a.closest('.me-hist') ? '.me-hist ' : a.closest('.me-top') ? '.me-top ' : '') + 'a[href="' + a.getAttribute('href') + '"]' : null;
         paint();
-        if (id) { var f = root.querySelector('select[data-rate="' + id + '"]'); if (f) f.focus(); }
+        var f = sel && root.querySelector(sel);
+        if (f) f.focus({ preventScroll: true });
     }
+    // Between a press and its release nothing is redrawn either, or the click would be lost.
+    var down = false;
+    window.addEventListener('pointerdown', function () { down = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { down = false; if (later) setTimeout(repaint, 0); }, true); });
     root.addEventListener('focusout', function () { if (later) setTimeout(repaint, 0); });
+    // Marks made in the site search on this page, or while this page waited behind the Back button.
+    window.addEventListener('mcu-watched', repaint);
+    // A page left open past midnight: badges count what came out that day.
+    var day = new Date().toDateString();
+    function newDay() { var d = new Date().toDateString(); if (d !== day) { day = d; repaint(); } }
+    document.addEventListener('visibilitychange', newDay);
+    setInterval(newDay, 60000);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) repaint(); });
     window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf(PREFIX) === 0) repaint(); });
 })();

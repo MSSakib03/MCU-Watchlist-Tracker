@@ -280,16 +280,35 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
 .theme-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .menu-toggle { display: none; }
 
+/* Larger text (a browser setting) can make the links too wide for one row: nav.js then gives them
+   a row of their own. */
+@media (min-width: 900.02px) {
+    .site-header.two-rows .site-header-inner { height: auto; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; padding-top: 9px; padding-bottom: 9px; }
+    .site-header.two-rows .site-nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
+    /* A list taller than the window (a zoomed-in laptop) scrolls: the header stays put, so the page can't. */
+    .drop-panel { max-height: calc(100vh - 72px); overflow-y: auto; overscroll-behavior: contain; }
+    .site-header.two-rows .drop-panel { max-height: calc(100vh - 150px); }
+    /* The last one could reach past the right edge. */
+    .site-header.two-rows .nav-drop:last-child .drop-panel { left: auto; right: 0; transform: none; }
+}
+/* Just wide enough for one row: the links sit a little closer. */
+@media (min-width: 900.02px) and (max-width: 940px) {
+    .nav-link { padding-left: 8px; padding-right: 8px; }
+}
+
 @media (max-width: 900px) {
     .site-header-inner { padding: 0 12px; height: 52px; justify-content: space-between; }
     .brand-mark { width: 30px; height: 30px; }
     .brand-text b { font-size: 19px; }
+    /* With the browser's text made larger the name is cut short, so the buttons stay on the screen. */
+    .brand { flex-shrink: 1; min-width: 0; }
+    .brand-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .menu-toggle { display: grid; }
     .site-nav {
         display: none; position: absolute; top: 100%; left: 0; right: 0;
-        flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 12px 14px;
+        flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 2px; padding: 8px 12px 14px;
         background: var(--panel); border-bottom: 1px solid var(--border-2); box-shadow: var(--shadow);
-        max-height: calc(100vh - 52px); overflow-y: auto;
+        max-height: calc(100vh - 52px); max-height: calc(100dvh - 52px); overflow-y: auto; overscroll-behavior: contain;
     }
     .site-header.nav-open .site-nav { display: flex; }
     .nav-link { padding: 10px 12px; font-size: 14.5px; }
@@ -297,7 +316,7 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
     .nav-drop-btn.has-current { background: none; border-color: transparent; color: var(--muted); }
     .nav-drop-btn svg { display: none; }
     .drop-sec { padding-left: 12px; }
-    .drop-panel { display: grid; position: static; transform: none; width: auto; box-shadow: none; border: 0; padding: 0; background: none; }
+    .drop-panel, .drop-panel.wide { display: grid; position: static; transform: none; width: auto; box-shadow: none; border: 0; padding: 0; background: none; }
 }
 
 /* ── Footer ───────────────────────────────────────────────── */
@@ -306,7 +325,7 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
     font-size: 12px; padding: 40px 20px 50px; line-height: 1.8;
 }
 .site-footer a { color: var(--text-2); }
-.site-footer .disclaimer { max-width: 620px; margin: 6px auto 0; font-size: 11px; opacity: 0.8; }
+.site-footer .disclaimer { max-width: 620px; margin: 6px auto 0; font-size: 11px; }
 
 /* ── Download a map or chart (export.js) ───────────────── */
 .dl-wrap { position: relative; display: inline-flex; }
@@ -322,7 +341,8 @@ html[data-theme="light"] .brand-mark-dark, html:not([data-theme="light"]) .brand
 .dl-menu button {
     display: grid; gap: 1px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; font: inherit;
 }
-.dl-menu button:hover, .dl-menu button:focus-visible { background: var(--gold-dim); outline: none; }
+.dl-menu button:hover, .dl-menu button:focus-visible { background: var(--gold-dim); }
+.dl-menu button:focus-visible { outline-offset: -2px; }
 .dl-menu b { font-size: 13px; font-weight: 700; color: var(--heading); }
 .dl-menu small { font-size: 11.5px; color: var(--muted); }
 @media (max-width: 520px) {
@@ -360,7 +380,7 @@ html.sx-lock { overflow: hidden; }
     width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; cursor: pointer;
     background: none; border: 1px solid transparent; color: var(--muted);
 }
-.sx-x:hover, .sx-x:focus-visible { color: var(--text); border-color: var(--border-2); outline: none; }
+.sx-x:hover, .sx-x:focus-visible { color: var(--text); border-color: var(--border-2); }
 .sx-x svg { width: 17px; height: 17px; }
 .sx-list { overflow-y: auto; padding: 6px 8px 10px; overscroll-behavior: contain; }
 .sx-sec { padding: 12px 10px 5px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
@@ -370,6 +390,7 @@ html.sx-lock { overflow: hidden; }
     background: none; border: 0; color: var(--text); font: inherit;
 }
 .sx-item.on { background: rgba(var(--ink),0.065); }
+.sx-item.on .sx-tx small { color: var(--text-2); }
 .sx-item:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .sx-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--u); flex-shrink: 0; }
 .sx-ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; color: var(--u); background: color-mix(in srgb, var(--u) 13%, transparent); margin: 0 -3px; }
@@ -431,7 +452,7 @@ html.sx-lock { overflow: hidden; }
 .st-btn.danger { color: var(--danger); }
 .st-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
 .st-btn.quiet { background: none; border-color: transparent; color: var(--muted); }
-.st-confirm { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-2); }
+.st-confirm { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-2); overflow-wrap: anywhere; }
 .st-confirm[hidden] { display: none; }
 .st-confirm > p:first-child { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--text); }
 .st-confirm b { color: var(--heading); }
@@ -473,6 +494,8 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
 .spoil-on { filter: blur(5px); cursor: pointer; user-select: none; -webkit-user-select: none; transition: filter .2s; }
 .spoil-on:hover { filter: blur(3.5px); }
 .spoil-on:focus-visible { filter: blur(3.5px); outline: 2px solid var(--gold); outline-offset: 3px; }
+/* What the Tab key reaches going back up the page stops below the fixed header. */
+:is(main, .guide, .site-footer) :is(a, button, summary, input, select, textarea, .spoil-on, .lm-st, .vtog) { scroll-margin-top: max(72px, calc(var(--header-h, 0px) + 6px)); }
 /* A highlighted row after a search result opens it. */
 .movie-row.found { box-shadow: 0 0 0 2px var(--gold) inset; }
 
@@ -484,8 +507,59 @@ html[data-theme="light"] .toast-act { color: var(--gold-deep); }
     .head-tools .theme-btn { width: 34px; height: 34px; }
 }
 @media (max-width: 360px) {
-    .site-header-inner { padding: 0 8px; }
+    .site-header-inner { padding: 0 8px; gap: 6px; }
     .brand-text b { font-size: 17px; }
     .head-tools { gap: 3px; }
     .head-tools .theme-btn { width: 31px; height: 31px; }
+}
+
+/* High-contrast modes replace every background and text colour, so what is on, picked or marked
+ * says so with the system's own highlight colours, and bars and switches get an edge. */
+@media (forced-colors: active) {
+    button[aria-pressed="true"], button[aria-checked="true"]:not(.st-switch), .or-bar-p i, .st-switch[aria-checked="true"] .st-knob {
+        forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; border-color: Highlight !important;
+    }
+    button[aria-pressed="true"] :not(svg, svg *) { color: HighlightText !important; }
+    .sx-wt[aria-pressed="false"] svg { visibility: hidden; }
+    .sx-item.on, .nav-link[aria-current="page"], .nav-link.has-current, .drop-link[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .st-knob { border: 1px solid ButtonText; }
+    .st-knob::after { forced-color-adjust: none; background: ButtonText; box-shadow: none; top: 2px; left: 2px; }
+    .st-switch[aria-checked="true"] .st-knob::after { background: HighlightText; }
+    .or-bar-p { border: 1px solid CanvasText; height: 7px; }
+}
+
+/* On paper: the light palette whichever theme is on (pale text on white can't be read), and no
+ * buttons, menus or backdrop. */
+@media print {
+    :root[data-theme="dark"], :root:not([data-theme]) {
+        color-scheme: light; --bg: #f3f2ef; --bg-rgb: 243,242,239; --bg-2: #ebe9e4; --surface: #ffffff;
+        --card: #ffffff; --card-hov: #fbfaf8; --panel: #ffffff; --ink: 28,25,23; --border: rgba(28,25,23,0.12);
+        --border-2: rgba(28,25,23,0.2); --heading: #0f0d0c; --glass: rgba(255,255,255,0.9); --gold: #c8102e; --gold-rgb: 200,16,46;
+        --gold-2: #a30d25; --gold-deep: #860a1d; --gold-dim: rgba(200,16,46,0.07); --gold-glo: rgba(200,16,46,0.15); --on-gold: #ffffff;
+        --fill: #c8102e; --a2: #985600; --a2-rgb: 152,86,0; --a2-deep: #723f00; --red: #c8102e;
+        --red-rgb: 200,16,46; --red-2: #a30d25; --soon: #ae4409; --soon-rgb: 174,68,9; --danger: #c8102e;
+        --green: #08733d; --green-rgb: 8,115,61; --green-dim: rgba(8,115,61,0.08); --text: #1c1917; --text-2: #45403b;
+        --muted: #615b55; --shadow: 0 16px 36px rgba(28,25,23,0.13), 0 2px 6px rgba(28,25,23,0.06); --shadow-sm: 0 1px 2px rgba(28,25,23,0.08); --shadow-card: 0 1px 2px rgba(28,25,23,0.05), 0 4px 12px -6px rgba(28,25,23,0.12); --glow-1: rgba(200,16,46,0.045);
+        --glow-2: rgba(0,0,0,0); --glow-3: rgba(0,0,0,0); --noise: 0; --map-bg: #fdfcfa; --hue-red: #c2272d;
+        --hue-orange: #ab4a00; --hue-amber: #925d00; --hue-yellow: #7a6600; --hue-lime: #4b7314; --hue-green: #04773f;
+        --hue-teal: #0d7168; --hue-cyan: #0e6e82; --hue-sky: #096ca3; --hue-blue: #2956c4; --hue-indigo: #5140c0;
+        --hue-violet: #7639b7; --hue-magenta: #a12b92; --hue-pink: #b22d68; --hue-slate: #586072;
+    }
+    /* The toolbar follows the scroll, so it would print over a row in the middle of the list. */
+    .toolbar { position: static !important; }
+    body { background: none; }
+    body::before, .head-tools, .site-nav, .site-toast, .to-top { display: none !important; }
+    .site-header { position: static; backdrop-filter: none; -webkit-backdrop-filter: none; background: none; }
+    /* A title is never cut in two by the end of a sheet, nor a heading left without its list. */
+    .movie-row, .or-item, .or-card, .me-top li, .me-badges li { break-inside: avoid; }
+    .section-saga, .section-head, .guide h2, .guide h3, .me h2, .me h3 { break-after: avoid; }
+    /* My Orders prints your order, not the list to add titles from. */
+    .or-addp { display: none; }
+}
+/* A map as a list is longer than a sheet. Out of the flow it starts under its buttons and runs on; in
+ * it, the first sheets were blank and the foot of the page was printed across it. */
+@media print { .lm.is-v .lm-svg { position: absolute; left: 0; top: 0; } }
+/* A map taller than a sheet on its side printed as an empty box. */
+@media print and (orientation: landscape) {
+    .lm:not(.is-v) .lm-scroll { zoom: 0.75; }
 }
