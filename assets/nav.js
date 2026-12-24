@@ -252,7 +252,8 @@
         toggle.innerHTML = ic(open ? 'close' : 'menu');
         if (open && !was) {
             var first = navEl.querySelector('a, button');
-            // preventScroll: the page behind stays where it was.
+            // Always from its top, where the focus goes. preventScroll: the page behind stays where it was.
+            navEl.scrollTop = 0;
             if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 0);
         } else if (!open && was) {
             closeDrops(null);

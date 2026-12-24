@@ -536,7 +536,13 @@
             });
             menu.appendChild(b);
         });
-        function open(on) { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); }
+        function open(on) {
+            menu.hidden = !on; btn.setAttribute('aria-expanded', String(on));
+            if (!on) return;
+            // It lines up with the button's right edge; where that runs off the screen, with its left one.
+            menu.style.left = menu.style.right = '';
+            if (menu.getBoundingClientRect().left < 0) { menu.style.left = '0'; menu.style.right = 'auto'; }
+        }
         btn.addEventListener('click', function () { open(menu.hidden); if (!menu.hidden) menu.querySelector('button').focus(); });
         document.addEventListener('click', function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); open(false); btn.focus(); } });

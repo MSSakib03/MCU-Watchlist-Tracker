@@ -597,9 +597,9 @@
             else window.location.assign(a.hash);
         } else window.location.assign(a.href);
     }
-    function openSearch(from) {
+    function openSearch(from, q) {
         if (!sx) buildSearch();
-        sxInput.value = '';
+        sxInput.value = q || '';
         renderResults();
         sx.open(from, sxInput);
     }
@@ -1104,6 +1104,6 @@
         journal: journal,
         toast: toast,
         restore: function (from) { openSettings(from, true); },
-        search: function (from) { openSearch(from); }
+        search: function (from, q) { openSearch(from, q); }
     };
 })();

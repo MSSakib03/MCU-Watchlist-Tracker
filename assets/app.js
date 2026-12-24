@@ -899,8 +899,25 @@
     }
 
     var list = el('div', 'list');
-    var empty = text('p', 'empty', 'No titles match your filters.');
+    // Nothing to list: what is narrowing it, and the ways out.
+    var empty = el('div', 'empty');
+    empty.appendChild(text('p', '', ''));
+    var emptyClear = text('button', 'mini-btn', 'Clear search and filters'), emptyFind = text('button', 'mini-btn', 'Search every title');
+    emptyClear.type = emptyFind.type = 'button';
+    emptyClear.addEventListener('click', clearFilters);
+    emptyFind.addEventListener('click', function () { MCU_SITE.search(emptyFind, filters.q); });
+    empty.appendChild(emptyClear);
+    empty.appendChild(emptyFind);
     empty.hidden = true;
+    function paintEmpty() {
+        var on = [];
+        if (filters.main) on.push(universeKey ? 'MCU links' : 'Essential');
+        if (filters.chars.length) on.push(filters.chars.map(charShort).join(filters.charAll ? ' and ' : ' or '));
+        if (filters.hide) on.push('Hide watched');
+        setText(empty.firstChild, 'No title in this list matches ' + (filters.q ? '“' + filters.q + '”' + (on.length ? ' with these filters on: ' : '.') : 'these filters: ') + (on.length ? on.join(', ') + '.' : ''));
+        setText(emptyClear, !on.length ? 'Clear search' : filters.q ? 'Clear search and filters' : 'Clear filters');
+        setHidden(emptyFind, !filters.q || !window.MCU_SITE);
+    }
 
     var heroEnd = app.querySelector('.hero');
     // A share link: show whose marks these are, and the way back to your own.
@@ -1627,6 +1644,7 @@
             setHidden(g.sagaEl, !any);
         });
         setHidden(empty, sections.some(function (g) { return !g.el.hidden; }));
+        if (!empty.hidden) paintEmpty();
 
         var foot = document.getElementById('total-count');
         if (foot) setText(foot, String(items.length));
@@ -1716,6 +1734,16 @@
     // Characters: a panel of name chips under the Characters button.
     var chBtn = document.getElementById('f-chars'), chPanel = document.getElementById('char-panel');
     if (!CH_KEYS.length) chBtn.parentNode.hidden = true;
+    function clearFilters() {
+        clearTimeout(qTimer);
+        q.value = ''; setQuery('');
+        filters.main = filters.hide = false; filters.chars = []; forceId = null;
+        fMain.setAttribute('aria-pressed', 'false'); fHide.setAttribute('aria-pressed', 'false');
+        uiSet('main', false); uiSet('hide', false);
+        saveChars(); paintCharBtn(); paintCharPanel(); refresh();
+        // On a touch screen this would pop the keyboard up.
+        if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) q.focus({ preventScroll: true });
+    }
     function saveChars() { uiSet('chars', filters.chars); uiSet('charAll', filters.charAll); }
     function paintCharBtn() {
         var n = filters.chars.length;
@@ -2105,6 +2133,8 @@
         var missing = ids.filter(function (id) { return BY_ID[id] && !BY_ID[id].deep && !rowsById[id]; });
         if (CH_KEYS.indexOf(k) !== -1) {
             filters.chars = [k];
+            // Words left in the list's own search box would hide them again.
+            clearTimeout(qTimer); q.value = ''; setQuery('');
             forceId = null;
             saveChars(); paintCharBtn(); paintCharPanel(); refresh();
             window.scrollTo({ top: listTop(), behavior: 'smooth' });
