@@ -28,7 +28,9 @@
     function get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-    function toast(m, opt) { if (window.MCU_SITE) MCU_SITE.toast(m, opt); }
+    // While the orders can't be saved (storage blocked or full), every message says so.
+    var NOT_SAVED = 'This browser is not saving your orders: they go when you close the page.', unsaved = false;
+    function toast(m, opt) { if (window.MCU_SITE) MCU_SITE.toast(!unsaved || m === NOT_SAVED ? m : m.replace(/\.$/, '') + '. ' + NOT_SAVED, opt); }
     function watched(id) { return get(PREFIX + id + '-wt') === 'true'; }
     function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function released(t) {
@@ -97,7 +99,7 @@
     // The order open in this tab.
     var curId = sget(CUR_KEY);
     function setCur(id) { curId = id; sput(CUR_KEY, id); }
-    function save() { if (!put(KEY, JSON.stringify(data))) toast('This browser is not saving your orders.'); }
+    function save() { unsaved = !put(KEY, JSON.stringify(data)); if (unsaved) toast(NOT_SAVED); }
     function cur() { return data.lists.filter(function (l) { return l.id === curId; })[0] || null; }
     function newId() { return 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
     function freeName(name, except) {
@@ -326,12 +328,12 @@
         var l = cur();
         if (!l || !has(id)) return;
         var at = l.ids.indexOf(id);
-        if (at === -1) { l.ids.push(id); toast('Added ' + BY[id].title + ' as number ' + l.ids.length); }
+        if (at === -1) { l.ids.push(id); save(); toast('Added ' + BY[id].title + ' as number ' + l.ids.length); }
         else {
             l.ids.splice(at, 1);
+            save();
             toast('Took out ' + BY[id].title, { action: 'Undo', run: function () { putBack(l.id, id, at); } });
         }
-        save();
         // The order above grows or shrinks by a row; the button just pressed stays where it was.
         var sel = '[data-add="' + id + '"]', b = root.querySelector(sel), y = b ? b.getBoundingClientRect().top : 0;
         paint();
@@ -570,7 +572,7 @@
                 shared = null;
                 try { window.history.replaceState(null, '', window.location.pathname); } catch (err) { /* ignore */ }
                 open(kept.id);
-                toast('Saved as “' + kept.name + '”');
+                toast((unsaved ? 'Opened a copy, “' : 'Saved as “') + kept.name + '”');
                 break;
             case 'mine':
                 shared = null;

@@ -7,13 +7,13 @@
  *    Nothing else from other sites is kept.
  * Bump VERSION when files are added, renamed or removed; old caches are cleared on activate.
  * Your marks are in localStorage, never in these caches. */
-var VERSION = 'mcu-v2';
+var VERSION = 'mcu-v3';
 var FONTS = 'mcu-fonts-v1';
 var CORE = [
     './', 'index.html', 'chronological.html', 'x-men.html', 'spider-man.html', 'classic-marvel.html', 'marvel-tv.html',
     'connections.html', 'multiverse.html', 'multiverse-timeline.html', 'mcu-timeline.html', 'flowchart.html',
     'x-men-timeline.html', 'spider-man-flowchart.html', 'marvel-tv-timeline.html', 'classic-marvel-timeline.html',
-    'profile.html', 'my-orders.html', 'watch-order.html', 'completionist.html', 'movies-only.html', 'manifest.webmanifest',
+    'profile.html', 'my-orders.html', 'watch-order.html', 'completionist.html', 'movies-only.html', '404.html', 'manifest.webmanifest',
     'assets/base.css', 'assets/tracker.css', 'assets/extras.css', 'assets/lines.css', 'assets/me.css', 'assets/guide.css',
     'assets/nav.js', 'assets/site.js', 'assets/app.js', 'assets/extras.js', 'assets/lines.js', 'assets/export.js',
     'assets/orders.js', 'assets/profile.js', 'assets/badges.js',
@@ -95,9 +95,11 @@ function freshOrSaved(req, key, e) {
         var slow = err && err.message === 'slow';
         return saved().then(function (hit) {
             if (hit) { if (slow && Date.now() >= slowUntil) slowUntil = Date.now() + 30000; return hit; }
-            // Nothing saved: wait for the server after all, and the start page if that fails.
+            // Nothing saved: wait for the server after all, and the "not found" page if that fails.
+            // Its files load from any address; the start page's wouldn't from a folder that isn't there.
             return fresh.catch(function () {
-                return (req.mode === 'navigate' ? caches.match('index.html') : Promise.resolve(null)).then(function (home) { return home || Response.error(); });
+                return (req.mode === 'navigate' ? caches.match('404.html').then(function (page) { return page || caches.match('index.html'); }) : Promise.resolve(null))
+                    .then(function (page) { return page || Response.error(); });
             });
         });
     });

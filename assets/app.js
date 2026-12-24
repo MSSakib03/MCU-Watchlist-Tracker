@@ -182,7 +182,9 @@
     // open, so ticking it again, or an Undo, brings them back instead of stamping today.
     var JR = window.MCU_SITE && MCU_SITE.journal;
     var jrKept = JR ? JR.kept : {};
-    function logWatch(id, on) { if (!shared && JR) JR.onWatch(id, on); }
+    // Not while marks are only in memory: the journal writes to the browser's storage, so unticking
+    // would clear the saved date of a title whose saved mark stays.
+    function logWatch(id, on) { if (!shared && JR && !memory) JR.onWatch(id, on); }
     // Undo puts a title's marks back exactly as they were, a missing date included.
     var MARKS = ['wt', 'ep', 'sk', 'dt', 'n'];
     function snapshot(id) { return { id: id, kept: jrKept[id], v: MARKS.map(function (ty) { return store.get(key(id, ty)); }) }; }
@@ -467,8 +469,17 @@
             firstRun = false;
         } else if (pk) store.remove('mcu-path');
     }
+    // What the list shows changes with a reload. If the choice couldn't be saved, a reload would
+    // change nothing and lose the marks made since, so the page says so instead.
+    function notKept() {
+        if (!memory) return false;
+        closeShow();
+        setTimeout(function () { toast('This browser is blocking storage for the site, or it is full, so what the list shows can’t be changed.'); }, 0);
+        return true;
+    }
     function pickPath(key) {
         if (key) store.set('mcu-path', key); else store.remove('mcu-path');
+        if (notKept()) return;
         try { window.sessionStorage.setItem('mcu-scroll', '0'); } catch (e) { /* ignore */ }
         window.location.reload();
     }
@@ -692,6 +703,7 @@
         }
         saveSources(next, linked);
         store.remove('mcu-path');
+        if (notKept()) return;
         try { window.sessionStorage.setItem('mcu-scroll', String(Math.min(window.scrollY, listTop()))); } catch (e) { /* ignore */ }
         window.location.reload();
     }
@@ -914,8 +926,8 @@
                 if (!b) return;
                 if (b.dataset.sb === 'add') {
                     var n = 0;
-                    sIds.forEach(function (t) { if (store.get(key(t.id, 'wt')) !== 'true') { storeOn(t.id, 'wt', true); store.remove(key(t.id, 'ep')); store.remove(key(t.id, 'sk')); if (window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(t.id, true); n++; } });
-                    try { window.sessionStorage.setItem('mcu-toast', n ? 'Added ' + n + ' watched mark' + (n === 1 ? '' : 's') + ' to yours' : 'You had already watched all of these.'); } catch (err) { /* ignore */ }
+                    sIds.forEach(function (t) { if (store.get(key(t.id, 'wt')) !== 'true') { storeOn(t.id, 'wt', true); if (memory) return; store.remove(key(t.id, 'ep')); store.remove(key(t.id, 'sk')); if (window.MCU_SITE && MCU_SITE.journal) MCU_SITE.journal.onWatch(t.id, true); n++; } });
+                    try { window.sessionStorage.setItem('mcu-toast', memory ? (n ? 'Only ' + n + ' of these marks were added' : 'Nothing was added') + ': this browser is blocking storage for the site, or it is full.' : n ? 'Added ' + n + ' watched mark' + (n === 1 ? '' : 's') + ' to yours' : 'You had already watched all of these.'); } catch (err) { /* ignore */ }
                 }
                 leaveShared();
             });
@@ -2058,6 +2070,7 @@
                 if (linkedOnly && !isMcu(t) && !t.link) linkedOnly = false;
                 saveSources(selected, linkedOnly);
                 store.remove('mcu-path');
+                if (notKept()) return;
                 try { window.sessionStorage.setItem('mcu-scroll', String(window.scrollY)); } catch (e) { /* ignore */ }
                 window.location.reload();
             });
@@ -2097,6 +2110,7 @@
                 if (linkedOnly && missing.some(function (id) { var t = BY_ID[id]; return !isMcu(t) && !t.link; })) linkedOnly = false;
                 saveSources(add, linkedOnly);
                 store.remove('mcu-path');
+                if (notKept()) return;
                 try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#c=' + k); } catch (e) { /* ignore */ }
                 window.location.reload();
             });
