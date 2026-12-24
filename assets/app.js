@@ -1516,7 +1516,12 @@
         if (shared) { setOn(t.id, 'sk', on); return; }
         setOn(t.id, 'sk', on);
         refresh();
-        if (on) toast('Skipped “' + t.title + '”. It won’t come up next.', 'Undo', function () { setOn(t.id, 'sk', false); refresh(); toast('Undone'); });
+        if (on) toast('Skipped “' + t.title + '”. It won’t come up next.', 'Undo', function () {
+            // Ticked, or brought back in another tab, since: it isn't skipped any more.
+            var still = isOn(t.id, 'sk');
+            setOn(t.id, 'sk', false); refresh();
+            toast(still ? 'Undone' : 'Nothing undone: it was changed again since.');
+        });
         else toast('“' + t.title + '” is back in the list');
     }
 
