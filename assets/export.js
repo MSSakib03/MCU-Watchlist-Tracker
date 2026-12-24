@@ -237,7 +237,7 @@
             if (n > 1 && Math.abs(rs[n - 1].top - rs[0].top) > rs[0].height * 0.5) {
                 var at = m.index;
                 bits = [];
-                m[0].match(/[^-\u2010\u2013\u2014\/]*[-\u2010\u2013\u2014\/]+|[^-\u2010\u2013\u2014\/]+/g).forEach(function (s) {
+                m[0].match(/[^-\u2010\u2013\u2014/]*[-\u2010\u2013\u2014/]+|[^-\u2010\u2013\u2014/]+/g).forEach(function (s) {
                     var last = bits[bits.length - 1], from = at;
                     at += s.length;
                     range.setStart(tn, from); range.setEnd(tn, at);
