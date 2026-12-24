@@ -58,7 +58,7 @@
 .cp-bar { width: 160px; height: 5px; border-radius: 99px; background: rgba(var(--ink),0.08); overflow: hidden; }
 .cp-bar i { display: block; height: 100%; background: var(--green); border-radius: 99px; transition: width .4s; }
 
-.chart-scroll { overflow-x: auto; margin: 0 -20px; padding: 0 20px 10px; -webkit-overflow-scrolling: touch; }
+.chart-scroll { overflow-x: auto; margin: 0 -20px; padding: 0 20px 12px; -webkit-overflow-scrolling: touch; }
 .chart-grid {
     /* The columns and the space for links between them are set in extras.js. */
     --lab: 104px; --card-min: 180px; position: relative; display: grid; row-gap: 22px;
@@ -106,7 +106,7 @@
 @media (max-width: 640px) {
     .chart-grid { --lab: 76px; --card-min: 170px; }
     .row-label { font-size: 11px; }
-    .chart-scroll { margin: 0 -12px; padding: 0 12px 10px; }
+    .chart-scroll { margin: 0 -12px; padding: 0 12px 12px; }
 }
 
 /* Charts with many columns (the MCU flowchart) */

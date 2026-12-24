@@ -867,7 +867,7 @@
             items.forEach(function (it) { try { it.nameW = it.g.querySelector('.mv-wname').getBBox().width; } catch (e) { it.nameW = 0; } });
             place();
         }
-        if (window.ResizeObserver) new ResizeObserver(scale).observe(stage); else window.addEventListener('resize', scale);
+        if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(scale); }).observe(stage); else window.addEventListener('resize', scale);
         scale();
         place();
         select('mcu');
@@ -1287,7 +1287,20 @@
         }
         // The sideways place someone scrolled to, as a column and how far into it, so it is the same
         // place after the phone is turned. Until then the chart opens where its first titles are.
+        // Loading the page again, or coming Back to it, opens the chart where it was too.
         var spot = (kept && kept.spot) || null, rest = -9, drawnSize = '';
+        var PLACE = 'mcu-ui-place' + window.location.pathname + '#full';
+        try {
+            var nav = window.performance.getEntriesByType('navigation')[0];
+            if (!spot && nav && nav.type !== 'navigate') spot = JSON.parse(window.sessionStorage.getItem(PLACE));
+        } catch (e) { spot = null; }
+        if (!Array.isArray(spot) || !(spot[0] >= 0 && spot[0] <= N) || !isFinite(spot[1])) spot = null;
+        window.addEventListener('pagehide', function () {
+            try {
+                if (spot) window.sessionStorage.setItem(PLACE, JSON.stringify(spot));
+                else window.sessionStorage.removeItem(PLACE);
+            } catch (e) { /* it opens at its start */ }
+        });
         function size() { return scroller.clientWidth + '|' + grid.offsetWidth; }
         function columnEdges() {
             var x = [0];
@@ -1307,8 +1320,8 @@
         }
         scroller.addEventListener('scroll', function () {
             var at = scroller.scrollLeft;
-            // Not when the chart moved by itself, here or because its size just changed.
-            if (size() !== drawnSize || Math.abs(at - rest) <= 1) return;
+            // Not when the chart moved by itself, here or because a wider frame pushed it to its end.
+            if (!scroller.clientWidth || Math.abs(at - rest) <= 1 || (size() !== drawnSize && at >= scroller.scrollWidth - scroller.clientWidth - 1)) return;
             rest = -9;
             var x = columnEdges(), i = 0;
             while (i < x.length - 2 && x[i + 1] <= at) i++;

@@ -551,6 +551,7 @@
             var spot = horiz ? spotAt(scroller.scrollLeft + at) : null;
             zoom = z; put(key + 'zoom', String(z));
             rebuild(false);
+            atToday = false;
             if (horiz) scroller.scrollLeft = Math.max(0, spotX(spot) - at);
         }
         // A place on the Map told by the stops beside it, since not everything grows with the zoom.
@@ -634,6 +635,7 @@
             if (animate && before && !reduceMotion) tween(before);
             else paint(lay.pts, 1);
             if (resetScroll) {
+                atToday = false;
                 scroller.scrollLeft = 0;
                 if (startToday && orient === 'h') scrollToToday(false);
             }
@@ -1357,6 +1359,7 @@
             var p = lay.pts[k];
             if (!p) return;
             var beh = reduceMotion ? 'auto' : 'smooth';
+            atToday = false;
             if (orient === 'h') {
                 scroller.scrollTo({ left: Math.max(0, p.a - scroller.clientWidth / 2), behavior: beh });
                 var r = scroller.getBoundingClientRect(), room = clearH();
@@ -1376,14 +1379,24 @@
             var n = svg.querySelector('.lm-st[data-k="' + cssEsc(k) + '"] .dot');
             if (!n || panel.hidden) return;
             var r = n.getBoundingClientRect(), top = panel.getBoundingClientRect().top;
-            if (r.bottom > top - 12) window.scrollBy({ top: r.bottom - top + Math.min(80, top / 3), behavior: reduceMotion ? 'auto' : 'smooth' });
+            if (r.bottom <= top - 12) return;
+            // Not so far that a small window tucks it under the fixed header instead.
+            var hd = document.querySelector('.site-header'), over = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
+            var by = Math.min(r.bottom - top + Math.min(80, top / 3), Math.max(r.bottom - top + 4, r.top - over - 8));
+            window.scrollBy({ top: by, behavior: reduceMotion ? 'auto' : 'smooth' });
         }
         function scrollToToday(smooth) {
             if (lay.today == null) return;
             var beh = smooth && !reduceMotion ? 'smooth' : 'auto';
-            if (orient === 'h') scroller.scrollTo({ left: Math.max(0, lay.today - scroller.clientWidth * 0.7), behavior: beh });
-            else window.scrollTo({ top: Math.max(0, stage.getBoundingClientRect().top + window.scrollY + lay.today - window.innerHeight * 0.5), behavior: beh });
+            if (orient === 'h') {
+                atToday = true;
+                todayOff = Math.abs(scroller.scrollLeft - todayX());
+                scroller.scrollTo({ left: todayX(), behavior: beh });
+            } else window.scrollTo({ top: Math.max(0, stage.getBoundingClientRect().top + window.scrollY + lay.today - window.innerHeight * 0.5), behavior: beh });
         }
+
+        // Where the Map stands with today in view.
+        function todayX() { return Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth, lay.today - scroller.clientWidth * 0.7)); }
 
         /* Hover card */
         function showTip(k) {
@@ -1699,31 +1712,61 @@
             if (!w || w === lastW) return;
             if (orient === 'v') { rebuild(false); return; }
             lastW = w;
-            if (place != null) scroller.scrollLeft = place;
+            if (atToday) scrollToToday(false);
+            // Only when it was pushed: setting the place also stops a glide under way.
+            else if (place != null && Math.abs(scroller.scrollLeft - place) > 1) scroller.scrollLeft = place;
             rest = scroller.scrollLeft;
         }
         // The Map's sideways place. Turning a phone can push a map near its end to the left; turning
         // it back brings the place back, unless the map was moved in between.
-        var place = null, rest = -9;
+        // A map that was left at today stays there at any width, until it is moved away.
+        var place = null, rest = -9, atToday = false, todayOff = 0;
         scroller.addEventListener('scroll', function () {
             var at = scroller.scrollLeft;
-            if (orient !== 'h' || scroller.clientWidth !== lastW || Math.abs(at - rest) <= 1) return;
+            if (orient !== 'h' || !scroller.clientWidth || Math.abs(at - rest) <= 1) return;
+            // Pushed to its end by a wider frame, not moved by anyone.
+            if (scroller.clientWidth !== lastW && at >= scroller.scrollWidth - scroller.clientWidth - 1) return;
             rest = -9;
             place = at;
+            if (!atToday || scroller.clientWidth !== lastW) return;
+            var off = Math.abs(at - todayX());
+            if (off > todayOff + 1) atToday = false;
+            todayOff = off;
         }, { passive: true });
+        // Loading the page again, or coming Back to it, opens the Map where it was.
+        var PLACE = 'mcu-ui-place' + window.location.pathname + '#' + (opts.key || 'map'), back = null;
+        try {
+            var nav = window.performance.getEntriesByType('navigation')[0];
+            if (nav && nav.type !== 'navigate') back = JSON.parse(window.sessionStorage.getItem(PLACE));
+        } catch (e) { back = null; }
+        if (!back || typeof back !== 'object') back = null;
+        window.addEventListener('pagehide', function () {
+            var at = scroller.clientWidth ? scroller.scrollLeft : place;
+            try {
+                if (orient !== 'h' || at == null) window.sessionStorage.removeItem(PLACE);
+                else window.sessionStorage.setItem(PLACE, JSON.stringify(atToday ? { today: true } : at < 1 ? { x: 0 } : spotAt(at)));
+            } catch (e) { /* it opens at its start */ }
+        });
+        function goBack() {
+            if (back.today) { scrollToToday(false); return; }
+            var ok = [back.p, back.n].every(function (k) { return !k || lay.pts[k]; });
+            scroller.scrollLeft = back.x === 0 || !ok || typeof back.f !== 'number' ? 0 : spotX(back);
+        }
         if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(onWidth); }).observe(scroller);
         else window.addEventListener('resize', onWidth);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
             widths = {}; nWidths = 0;
-            var l0 = scroller.scrollLeft;
+            var l0 = scroller.scrollLeft, s0 = l0 && orient === 'h' ? spotAt(l0) : null;
             rebuild(false);
-            scroller.scrollLeft = l0;
+            if (atToday && scroller.clientWidth) scrollToToday(false);
+            else scroller.scrollLeft = s0 ? spotX(s0) : l0;
         });
 
         rebuild(false);
-        if (startToday && orient === 'h') {
-            scrollToToday(false);
-            requestAnimationFrame(function () { scrollToToday(false); });
+        if (orient === 'h' && (back || startToday)) {
+            var open = back ? goBack : function () { scrollToToday(false); };
+            open();
+            requestAnimationFrame(open);
         }
 
         return {
