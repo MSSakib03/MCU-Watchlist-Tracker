@@ -693,7 +693,7 @@
     }
     function applySources(next, linked) {
         next = cleanSources(next);
-        if (!next.length) { toast('Pick at least one thing to show.'); return; }
+        if (!next.length) { nothing('Pick at least one thing to show.'); return; }
         if (sameSet(next, selected) && !!linked === linkedOnly && !firstRun && !path) {
             // Saved all the same: another tab may have picked something else since.
             saveSources(next, linked);
@@ -1276,7 +1276,7 @@
         // come) are not saved; leaving the field puts the saved date back.
         date.addEventListener('change', function () { if (date.value ? JR.valid(date.value) : !date.validity.badInput) { JR.setDate(id, date.value); paint(); } });
         date.addEventListener('blur', function () {
-            if (date.value ? !JR.valid(date.value) : date.validity.badInput) toast(date.value > JR.today() ? 'A watch date can’t be in the future.' : 'That date isn’t valid.');
+            if (date.value ? !JR.valid(date.value) : date.validity.badInput) nothing(date.value > JR.today() ? 'A watch date can’t be in the future.' : 'That date isn’t valid.');
             paint();
         });
         panel.addEventListener('click', function (e) {
@@ -1516,7 +1516,12 @@
         if (shared) { setOn(t.id, 'sk', on); return; }
         setOn(t.id, 'sk', on);
         refresh();
-        if (on) toast('Skipped “' + t.title + '”. It won’t come up next.', 'Undo', function () { setOn(t.id, 'sk', false); refresh(); toast('Undone'); });
+        if (on) toast('Skipped “' + t.title + '”. It won’t come up next.', 'Undo', function () {
+            // Ticked, or brought back in another tab, since: it isn't skipped any more.
+            var still = isOn(t.id, 'sk');
+            setOn(t.id, 'sk', false); refresh();
+            toast(still ? 'Undone' : 'Nothing undone: it was changed again since.');
+        });
         else toast('“' + t.title + '” is back in the list');
     }
 
@@ -1949,19 +1954,52 @@
         store.remove(k);
         if (memory) { try { window.localStorage.removeItem(k); } catch (e) { /* blocked: nothing saved */ } }
     }
+    // Clears the saved keys given and returns an Undo for them, or nothing while marks are only in
+    // memory. A title marked again since (here or in another tab) keeps its newer marks.
+    function clear(keys, forget) {
+        var old = {}, after = {}, both = !!memory, badges = store.get('mcu-badges-seen');
+        function split(k) { var m = /^(.+)-([a-z]+)$/.exec(k.slice(PREFIX.length)); return m && MARKS.indexOf(m[2]) !== -1 ? m[1] : null; }
+        function now(id) { return snapshot(id).v.join('|'); }
+        keys.forEach(function (k) { old[k] = store.get(k); wipe(k); });
+        keys.forEach(function (k) { var id = split(k); if (id) after[id] = now(id); });
+        var recall = forget && JR ? JR.forget() : null;
+        if (both || memory) return null;
+        return function () {
+            var left = {};
+            Object.keys(after).forEach(function (id) { if (now(id) !== after[id]) left[id] = 1; });
+            keys.forEach(function (k) {
+                var id = split(k);
+                if (id ? left[id] : store.get(k) != null) return;
+                if (old[k] != null) store.set(k, old[k]);
+            });
+            if (recall) recall();
+            // The badges that come back were announced before.
+            if (badges != null) store.set('mcu-badges-seen', badges);
+            var n = Object.keys(left).length;
+            refresh(); applySort(); badgeCheck(); paintOpenJr();
+            toast('Undone' + (n ? ', except for ' + n + ' title' + (n === 1 ? '' : 's') + ' changed since' : ''));
+        };
+    }
+    function cleared(msg, undo) { toast(msg, undo ? 'Undo' : null, undo); }
+    // For a click that changed nothing: an Undo still on the screen stays, and this is said above it.
+    function nothing(msg) {
+        var waits = toastEl.classList.contains('show') && toastEl.querySelector('.toast-action');
+        if (waits && window.MCU_SITE) MCU_SITE.toast(msg); else toast(msg);
+    }
     var ACTIONS = {
         sort: function (b) {
+            var same = sortKey === b.dataset.sort;
             sortKey = b.dataset.sort;
             uiSet('sort', sortKey);
             applySort();
-            toast(sortKey === 'list' ? 'Back to ' + SORTS[0].label.toLowerCase() : 'Each section sorted by ' + b.textContent.replace(/,.*$/, '').toLowerCase());
+            (same ? nothing : toast)(sortKey === 'list' ? 'Back to ' + SORTS[0].label.toLowerCase() : 'Each section sorted by ' + b.textContent.replace(/,.*$/, '').toLowerCase());
         },
         // Backups live in site.js, so the Settings button in the header does the same on every page.
         export: function () { if (window.MCU_SITE) MCU_SITE.backup(); },
         import: function () { if (window.MCU_SITE) MCU_SITE.restore(menuBtn); },
         link: function () {
             var ids = TITLES.filter(function (t) { return isOn(t.id, 'wt'); }).map(function (t) { return t.id; });
-            if (!ids.length) { toast('Mark a title as watched first, then share your progress.'); return; }
+            if (!ids.length) { nothing('Mark a title as watched first, then share your progress.'); return; }
             var url = new URL('index.html', window.location.href);
             url.search = ''; url.hash = 'share=' + encodeShare(ids);
             var s = url.toString();
@@ -1978,23 +2016,24 @@
             copy(msg).then(function () { toast('Copied: ' + msg); }, function () { window.prompt('Copy your summary:', msg); });
         },
         'reset-wt': function () {
+            var keys = progressKeys().filter(function (k) { return /-(wt|ep|dt|n)$/.test(k); });
+            if (!keys.length && !memory) { nothing('There is nothing to clear.'); return; }
             if (!window.confirm('Clear every “watched” mark, episode tick and watch date? Downloads, ratings and notes are kept. This affects all views.')) return;
-            progressKeys().forEach(function (k) { if (/-(wt|ep|dt|n)$/.test(k)) wipe(k); });
-            if (JR) JR.forget();
-            refresh(); applySort(); badgeCheck(); toast('Watched marks cleared');
+            var undo = clear(keys, true);
+            refresh(); applySort(); badgeCheck(); cleared('Watched marks cleared', undo);
         },
         'reset-sk': function () {
             var n = progressKeys().filter(function (k) { return /-sk$/.test(k); });
-            if (!n.length) { toast('Nothing is skipped.'); return; }
+            if (!n.length) { nothing('Nothing is skipped.'); return; }
             if (!window.confirm('Bring back all ' + n.length + ' skipped title' + (n.length === 1 ? '' : 's') + '? This affects all views.')) return;
-            n.forEach(wipe);
-            refresh(); toast('Skipped titles are back');
+            var undo = clear(n);
+            refresh(); cleared('Skipped titles are back', undo);
         },
         'reset-all': function () {
+            if (!progressKeys().length && !memory) { nothing('There is nothing to clear.'); return; }
             if (!window.confirm('Reset ALL progress (watched, downloaded, skipped, dates, ratings and notes) in every view? Consider exporting a backup first.')) return;
-            progressKeys().forEach(wipe);
-            if (JR) JR.forget();
-            refresh(); applySort(); badgeCheck(); toast('All progress reset');
+            var undo = clear(progressKeys(), true);
+            refresh(); applySort(); badgeCheck(); cleared('All progress reset', undo);
         }
     };
 
@@ -2016,8 +2055,9 @@
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
     document.body.appendChild(toastEl);
-    var toastTimer;
+    var toastTimer, toastWaited = false;
     function toast(msg, actionLabel, onAction) {
+        toastWaited = false;
         toastEl.textContent = msg;
         if (actionLabel) {
             var b = el('button', 'toast-action');
@@ -2033,7 +2073,16 @@
         document.body.style.setProperty('--toast-up', (toastEl.offsetHeight + 10) + 'px');
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(hideToast, actionLabel ? 6000 : 2600);
+        toastTimer = setTimeout(actionLabel ? expire : hideToast, actionLabel ? 6000 : 2600);
+    }
+    // Settings or the site search (site.js) covers it: an Undo waits there, and stays a few seconds
+    // more once that is closed.
+    function expire() {
+        var covered = document.documentElement.classList.contains('sx-lock');
+        toastWaited = covered || toastWaited;
+        if (covered) toastTimer = setTimeout(expire, 250);
+        else if (toastWaited) { toastWaited = false; toastTimer = setTimeout(expire, 5000); }
+        else hideToast();
     }
     // A hidden toast keeps no button that Tab could still reach.
     function hideToast() {
@@ -2150,7 +2199,7 @@
                 try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#c=' + k); } catch (e) { /* ignore */ }
                 window.location.reload();
             });
-        } else if (CH_KEYS.indexOf(k) === -1) toast('None of the titles with ' + charShort(k) + ' are on this page.');
+        } else if (CH_KEYS.indexOf(k) === -1) nothing('None of the titles with ' + charShort(k) + ' are on this page.');
     }
     window.addEventListener('hashchange', hashJump);
 

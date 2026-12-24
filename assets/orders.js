@@ -30,7 +30,8 @@
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     // While the orders can't be saved (storage blocked or full), every message says so.
     var NOT_SAVED = 'This browser is not saving your orders: they go when you close the page.', unsaved = false;
-    function toast(m, opt) { if (window.MCU_SITE) MCU_SITE.toast(!unsaved || m === NOT_SAVED ? m : m.replace(/\.$/, '') + '. ' + NOT_SAVED, opt); }
+    var said = '', offer = null;
+    function toast(m, opt) { said = m; offer = opt; if (window.MCU_SITE) MCU_SITE.toast(!unsaved || m === NOT_SAVED ? m : m.replace(/\.$/, '') + '. ' + NOT_SAVED, opt); }
     function watched(id) { return get(PREFIX + id + '-wt') === 'true'; }
     function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function released(t) {
@@ -276,6 +277,7 @@
         }
         // A title that was taken out and added again has nothing left to undo.
         if (undo && undo.id && l.ids.indexOf(undo.id) !== -1) undo = null;
+        whole(l);
         var s = stats(l.ids);
         html += '<button type="button" class="or-back" data-or="home">' + svg(I.back) + 'All orders</button>' +
             '<div class="or-title"><label class="sr-only" for="or-name">Order name (type to rename)</label><input id="or-name" type="text" maxlength="60" value="' + esc(l.name) + '" autocomplete="off" title="Type to rename">' + svg(I.pen) + '</div>' +
@@ -336,9 +338,10 @@
         var at = l.ids.indexOf(id);
         if (at === -1) { l.ids.push(id); save(); toast('Added ' + BY[id].title + ' as number ' + l.ids.length); }
         else {
+            var was = whole(l);
             l.ids.splice(at, 1);
             save();
-            toast('Took out ' + BY[id].title, { action: 'Undo', run: function () { putBack(l.id, id, at); } });
+            toast('Took out ' + BY[id].title, { action: 'Undo', run: function () { putBack(l.id, id, at, was); } });
         }
         // The order above grows or shrinks by a row; the button just pressed stays where it was.
         var sel = '[data-add="' + id + '"]', b = root.querySelector(sel), y = b ? b.getBoundingClientRect().top : 0;
@@ -348,11 +351,29 @@
         window.scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' });
         b.focus({ preventScroll: true });
     }
+    // How each order stood before titles were taken out of it (here or in another tab). Kept while
+    // what is left is still in that order, so an Undo finds a title's place whatever else is gone.
+    var wholes = {};
+    function whole(l) {
+        var w = wholes[l.id];
+        if (!w || w.filter(function (x) { return l.ids.indexOf(x) !== -1; }).join() !== l.ids.join()) w = wholes[l.id] = l.ids.slice();
+        return w;
+    }
+    // Back after the nearest title that stood before it; by number if the rest was reordered since.
+    function insert(l, id, at, was) {
+        var there = was.filter(function (x) { return l.ids.indexOf(x) !== -1; });
+        if (there.join() === l.ids.filter(function (x) { return was.indexOf(x) !== -1; }).join()) {
+            var i = was.indexOf(id) - 1;
+            while (i >= 0 && l.ids.indexOf(was[i]) === -1) i--;
+            at = i < 0 ? 0 : l.ids.indexOf(was[i]) + 1;
+        }
+        l.ids.splice(at, 0, id);
+    }
     // Puts a title that was taken out back where it was.
-    function putBack(listId, id, at) {
+    function putBack(listId, id, at, was) {
         var l = data.lists.filter(function (x) { return x.id === listId; })[0];
         if (!l || l.ids.indexOf(id) !== -1) return;
-        l.ids.splice(at, 0, id);
+        insert(l, id, at, was);
         save();
         paint();
     }
@@ -497,8 +518,9 @@
             if (at === -1) { paint('.or-back'); return; }   // already taken out in another tab
             var row = b.closest('.or-item'), old = row.getBoundingClientRect().top, after = row.nextElementSibling;
             if (!after && row.previousElementSibling) old = row.previousElementSibling.getBoundingClientRect().top;
+            var full = whole(l);
             l.ids.splice(at, 1);
-            undo = { id: rid, at: at, list: l.id };
+            undo = { id: rid, at: at, was: full, list: l.id };
             save();
             paint();
             // The rows stay where they were on the screen, so several can be taken out in a row; the
@@ -508,7 +530,7 @@
                 window.scrollBy({ top: near.getBoundingClientRect().top - old, behavior: 'instant' });
                 near.querySelector('.or-rm').focus({ preventScroll: true });
             } else root.querySelector('[data-or="undo"]').focus();
-            toast('Took out ' + BY[rid].title, { action: 'Undo', run: function () { putBack(l.id, rid, at); } });
+            toast('Took out ' + BY[rid].title, { action: 'Undo', run: function () { putBack(l.id, rid, at, full); } });
             return;
         }
         switch (b.dataset.or) {
@@ -543,16 +565,23 @@
                 if (undo && l && undo.list === l.id) {
                     // Undoing a sort keeps what was added or taken out since.
                     if (undo.ids) l.ids = undo.ids.filter(function (x) { return l.ids.indexOf(x) !== -1; }).concat(l.ids.filter(function (x) { return undo.ids.indexOf(x) === -1; }));
-                    else if (l.ids.indexOf(undo.id) === -1) l.ids.splice(undo.at, 0, undo.id);
+                    else if (l.ids.indexOf(undo.id) === -1) insert(l, undo.id, undo.at, undo.was);
                     save();
                 }
                 undo = null;
+                // In place of "Took out …", whose own Undo has nothing left to do.
+                if (back) toast('Put back ' + BY[back].title);
                 paint(back ? '.or-item[data-id="' + back + '"] .or-rm' : '.or-list .or-grip');
                 break;
             case 'sort':
                 var before = l.ids.slice();
                 l.ids.sort(function (a, c) { return sortTime(BY[a]) - sortTime(BY[c]) || (BY[a].chrono || 0) - (BY[c].chrono || 0); });
-                if (before.join() === l.ids.join()) { toast('Already in release order'); break; }
+                if (before.join() === l.ids.join()) {
+                    // Nothing changed, so an Undo still on the screen stays with its message.
+                    var same = 'Already in release order', waits = document.querySelector('.site-toast.show .toast-act');
+                    if (waits && offer) MCU_SITE.toast(same + '. ' + said, offer); else toast(same);
+                    break;
+                }
                 undo = { ids: before, list: l.id };
                 save(); paint('[data-or="undo"]');
                 break;

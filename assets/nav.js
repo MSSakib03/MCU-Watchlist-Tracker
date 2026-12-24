@@ -58,6 +58,7 @@
                 unsaved = null;
             } catch (e) { unsaved = mode; /* storage blocked: still switch for this page */ }
             showTheme(mode === 'light' || mode === 'dark' ? mode : deviceTheme(), true);
+            return !unsaved;
         }
     };
     // <head> adds .preload to hold back transitions until the page has painted in its theme.
@@ -231,16 +232,25 @@
         var room = inner.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         var need = header.querySelector('.brand').offsetWidth + header.querySelector('.head-tools').offsetWidth + 4 * (navEl.children.length - 1);
         Array.prototype.forEach.call(navEl.children, function (n) { need += n.offsetWidth; });
-        var two = !(small && small.matches) && need > room;
+        var phone = !!(small && small.matches), two = !phone && need > room;
+        // On a phone, a name too wide for its place (the web font hasn't loaded, and the one used
+        // instead is wider) is set a little tighter, not cut.
+        var name = header.querySelector('.brand-text');
+        header.classList.remove('snug');
+        if (phone && name.scrollWidth > name.clientWidth) header.classList.add('snug');
         if (two === header.classList.contains('two-rows')) return;
         header.classList.toggle('two-rows', two);
         // The lists' own bar sticks right under the header (app.js sets this too).
         root.style.setProperty('--header-h', (header.offsetHeight + 8) + 'px');
     }
     if (window.ResizeObserver) {
-        var fit = new ResizeObserver(fitNav);
+        // In the next frame: changing the header's size right here makes some browsers report an error.
+        var queued = 0;
+        var fit = new ResizeObserver(function () { if (!queued) queued = requestAnimationFrame(function () { queued = 0; fitNav(); }); });
         [header, header.querySelector('.brand'), header.querySelector('.head-tools')].concat(Array.prototype.slice.call(navEl.children)).forEach(function (n) { fit.observe(n); });
     }
+    fitNav();
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitNav);
     function menuOpen() { return header.classList.contains('nav-open'); }
     // On a phone the menu covers the page: focus moves into it, Tab stays in it (with the close
     // button), Escape closes it, and focus goes back to the menu button.
@@ -303,7 +313,8 @@
     window.MCU_THEME.paint = paintBtn;
     // The button flips between light and dark; Settings can go back to following the device.
     btn.addEventListener('click', function () {
-        window.MCU_THEME.set(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        var kept = window.MCU_THEME.set(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        if (!kept && window.MCU_SITE) window.MCU_SITE.themeUnsaved();
     });
 
     // The few lines under each page title open from a small ⓘ button beside it.

@@ -260,7 +260,7 @@ html[data-spoilers="hide"] .lm.moving .lm-svg [data-spoil] { visibility: hidden;
     .lm-fam { padding-top: 0; }
     .lm-pick-panel { position: fixed; top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 75vh; overflow: auto; }
     .lm-scroll { border-radius: 14px; margin: 0 -6px; }
-    .lm-legend { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px 4px; scrollbar-width: none; }
+    .lm-legend { flex-wrap: nowrap; overflow-x: auto; margin: -5px -12px 9px; padding: 5px 12px; scrollbar-width: none; }
     .lm-legend::-webkit-scrollbar { display: none; }
     .lm-legend .lm-lg { scroll-margin-inline: 38px; }
     /* A soft edge where more chips wait out of sight. */
