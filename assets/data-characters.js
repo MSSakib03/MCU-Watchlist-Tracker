@@ -443,8 +443,8 @@ window.MCU_CHARACTERS = {
     },
     'gambit': {
         label: 'Gambit', names: ['Remy LeBeau'],
-        lead: ['xm_tas', 'xm_97_1', 'm23_dw', 'm26_dd', 'xm_97_2'],
-        small: ['xm_wolv1', 'xm_evo', 'xm_wxm']
+        lead: ['xm_tas', 'xm_97_1', 'm26_dd', 'xm_97_2'],
+        small: ['xm_wolv1', 'm23_dw', 'xm_evo', 'xm_wxm']
     },
     'nightcrawler': {
         label: 'Nightcrawler', names: ['Kurt Wagner'],

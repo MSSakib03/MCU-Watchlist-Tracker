@@ -36,7 +36,7 @@ window.MCU_RUNTIME = {
 
     /* ── X-Men ── */
     xm_x1: 104, xm_x2: 134, xm_x3: 104, xm_wolv1: 107, xm_fc: 132, xm_wolv2: 126, xm_dofp: 132,
-    xm_dp1: 108, xm_apoc: 144, xm_logan: 137, xm_dp2: 119, xm_dp: 113, xm_nm: 94,
+    xm_dp1: 108, xm_apoc: 144, xm_logan: 137, xm_dp2: 119, xm_dp: 114, xm_nm: 94,
     xm_tas: '~1670', xm_97_1: '~320', xm_97_2: '~270',
     xm_legion1: '~440', xm_legion2: '~550', xm_legion3: '~360', xm_gifted1: '~560', xm_gifted2: '~690',
 
@@ -50,7 +50,7 @@ window.MCU_RUNTIME = {
 
     /* ── Classic Marvel ── */
     lg_ff1: 106, lg_ff2: 92, lg_ff3: 100, lg_blade1: 120, lg_blade2: 117, lg_blade3: 113,
-    lg_dd: 103, lg_elektra: 97, lg_hulk: 138, lg_pun1: 124, lg_gr1: 110, lg_pun2: 103, lg_gr2: 96,
+    lg_dd: 103, lg_elektra: 97, lg_hulk: 138, lg_pun1: 124, lg_gr1: 110, lg_pun2: 103, lg_gr2: 95,
 
     /* ── Marvel Television ── */
     tv_aos1: '~950', tv_aos2: '~950', tv_aos3: '~950', tv_aos4: '~950', tv_aos5: '~950',

@@ -202,7 +202,7 @@ const oldMap = fs.existsSync(path.join(ROOT, 'sitemap.xml')) ? read('sitemap.xml
 const { execSync } = require('child_process');
 const changed = f => { try { return execSync('git status --porcelain -- ' + f, { cwd: ROOT }).toString().trim() !== ''; } catch (e) { return true; } };
 // Otherwise its date is the day of the last commit that touched it (a page edited and committed by hand counts too).
-const committed = f => { try { return execSync('git log -1 --format=%cs -- ' + f, { cwd: ROOT }).toString().trim(); } catch (e) { return ''; } };
+const committed = f => { try { const t = Number(execSync('git log -1 --format=%ct -- ' + f, { cwd: ROOT }).toString().trim()); return t ? new Date(t * 1000).toISOString().slice(0, 10) : ''; } catch (e) { return ''; } };
 const lastmod = f => { if (changed(f)) return TODAY; const m = oldMap.match(new RegExp('<loc>' + url(f).replace(/[.]/g, '\\.') + '</loc><lastmod>([^<]+)')), c = committed(f), o = m ? m[1] : ''; return (c > o ? c : o) || TODAY; };
 write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     Object.keys(PAGES).filter(f => !NOINDEX[f]).map(f => '  <url><loc>' + url(f) + '</loc><lastmod>' + lastmod(f) + '</lastmod></url>').join('\n') + '\n</urlset>\n');

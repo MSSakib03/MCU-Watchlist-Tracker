@@ -265,7 +265,9 @@
     (function () {
         var m = /^#share=([^&]*)/.exec(window.location.hash);
         if (!m) return;
-        try { shared = decodeShare(decodeURIComponent(m[1])); } catch (e) { shared = null; }
+        // A link pasted inside a sentence can pick up a full stop, a bracket or a space; a second # is cut off.
+        var code = m[1].split('#')[0].replace(/(%20|[\s).,;:!?'"])+$/, '');
+        try { shared = decodeShare(decodeURIComponent(code)); } catch (e) { shared = null; }
         if (!shared) shareBroken = true;
         // The site search (site.js) reads this, so its ✓ can't change your marks behind a shared view.
         else document.documentElement.setAttribute('data-shared', '');

@@ -838,9 +838,12 @@
             var stemN = {};
             vis.events.forEach(function (e) {
                 var A = lay.pts[e.from.key], B = lay.pts[e.to.key];
-                if (!A || !B || Math.abs(B.a - A.a) <= o.sp * 14 || A.b === B.b) return;
+                if (!A || !B || Math.abs(B.a - A.a) <= o.sp * 14) return;
                 [[A, B, 1, e.to, e.from], [B, A, -1, e.from, e.to]].forEach(function (q) {
-                    var st = stemOf(q[0], stubGeom(e, q, stemN, o.sp)); st.b = NaN; st.stem = 1; lanes.push(st);
+                    // Same-lane links still count, so the stems after them sit where they will be drawn.
+                    var st = stemOf(q[0], stubGeom(e, q, stemN, o.sp));
+                    if (A.b === B.b) return;
+                    st.b = NaN; st.stem = 1; lanes.push(st);
                 });
             });
             order.forEach(function (s) {
@@ -855,7 +858,8 @@
                     if (!inBounds(q0) || placed.hits(q0) || dots.hits(q0, function (r) { return r.key !== s.key; })) continue;
                     var n = 0;
                     // A stub's stem through a name reads worse than a line behind it.
-                    lanes.hits(q0, function (r) { if (r.b !== pt.b && hit(r, q0)) n += r.stem ? 100 : 1; return false; });
+                    var counted = [];   // a shape in two columns is met twice
+                    lanes.hits(q0, function (r) { if (r.b !== pt.b && counted.indexOf(r) === -1 && hit(r, q0)) { counted.push(r); n += r.stem ? 100 : 1; } return false; });
                     if (n < bestN) { best = [q0, tries[t0]]; bestN = n; }
                 }
                 // A name that can only cross a stem asks for a little more room around its stop, a few times.
@@ -1169,7 +1173,7 @@
                             (v.origin && v.origin !== (v.def.short || v.def.name) ? '<text class="sub" text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] + 11) + '">' + esc(v.origin) + '</text>' : '') +
                             '</g>');
                     } else {
-                        var nm = P(forkNameA(v) - 4, first.b);
+                        var nm = P(first.a + forkNameA(v) - lay.pts[v.stops[0].key].a - 4, first.b);   // moves with the line while it animates
                         notes.push('<text class="lm-name-inline' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + lineColor(v, v.stops[0]) + '">' + esc(v.def.short || v.def.name) + '</text>');
                     }
                 }
