@@ -577,6 +577,7 @@
         });
     }
     function toggleWatched(b) {
+        if (document.documentElement.hasAttribute('data-shared')) { toast('These are someone else’s marks. Go back to yours to make changes.'); return; }
         var id = b.getAttribute('data-id'), on = !watched(id);
         if (!put(PREFIX + id + '-wt', on ? 'true' : null)) { toast(fullSaid ? 'That mark wasn’t saved: this browser’s storage for the site is full. Back up from Settings, then clear some space.' : 'This browser is not saving marks.'); return; }
         // Watching a skipped title takes it off the skipped list, as in the lists.
@@ -837,22 +838,27 @@
     function mergeOrders(theirs) {
         var mine = cleanOrders(get('mcu-orders') || 'null') || { v: 1, lists: [] };
         var add = [], ids = Object.create(null), names = Object.create(null);
-        mine.lists.forEach(function (l) { ids[l.id] = 1; names[l.name.toLowerCase()] = l; });
+        // Every order under a name (any case), since two can share one.
+        function note(l) { var k = l.name.toLowerCase(); (names[k] = names[k] || []).push(l); }
+        mine.lists.forEach(function (l) { ids[l.id] = 1; note(l); });
         (theirs ? theirs.lists : []).forEach(function (l) {
-            var same = names[l.name.toLowerCase()];
-            if (same && same.ids.join('~') === l.ids.join('~')) return;
+            var key = l.ids.join('~');
+            if ((names[l.name.toLowerCase()] || []).some(function (o) { return o.ids.join('~') === key; })) return;
             var name = l.name, i = 2;
             while (names[name.toLowerCase()]) name = clip(l.name, 54) + ' (' + (i++) + ')';
             var id = l.id;
             while (ids[id]) id = orderId();
             var copy = { id: id, name: name, ids: l.ids.slice() };
-            ids[id] = 1; names[name.toLowerCase()] = copy;
+            ids[id] = 1; note(copy);
             add.push(copy);
         });
         return { mine: mine, add: add };
     }
     // The backup's marks "Add to mine" would write: the ones you don't have. A title watched on
     // either side is simply watched, so no skipped mark or part-ticked episodes are added to it.
+    // What the dialog and the message count as a mark: the same kinds as the backup's summary
+    // (watched, downloaded, skipped, episode ticks, rating, note), not a date or times watched.
+    function isMark(k) { return /-(wt|dl|sk|ep|rt|rv)$/.test(k); }
     function newMarks(b, before) {
         return Object.keys(b.marks).filter(function (k) {
             var m = /^(.+)-(sk|ep)$/.exec(k);
@@ -870,14 +876,14 @@
             changed.forEach(function (k) { put(k, null); });
             changed.forEach(function (k) { put(k, snap[k]); });
         }
-        var before = myMarks(), added = 0, addedOrders = 0, ok = true;
+        var before = myMarks(), added = 0, extra = 0, addedOrders = 0, ok = true;
         try {
             // Replacing writes the backup first and only then takes away the marks it doesn't have,
             // so a failed write never leaves you with less than you started with.
             (replace ? Object.keys(b.marks) : newMarks(b, before)).forEach(function (k) {
                 if (!ok) return;
                 ok = put(PREFIX + k, b.marks[k] === true ? 'true' : b.marks[k]);
-                added++;
+                if (isMark(k)) added++; else extra++;
                 // Newly watched: your own skipped mark or episode ticks for it are done with.
                 if (ok && !replace && /-wt$/.test(k)) { put(PREFIX + k.replace(/-wt$/, '-sk'), null); put(PREFIX + k.replace(/-wt$/, '-ep'), null); }
             });
@@ -903,7 +909,7 @@
         }
         if (replace) journal.forget();
         var msg = replace ? 'Restored the backup: ' + summary(counts(b.marks)) + '.' :
-            added || addedOrders ? 'Added ' + [added ? plural(added, 'mark') : '', addedOrders ? plural(addedOrders, 'watch order') : ''].filter(Boolean).join(' and ') + ' from the backup.' : 'Nothing new in that backup: every mark is already here.';
+            added || addedOrders ? 'Added ' + [added ? plural(added, 'mark') : '', addedOrders ? plural(addedOrders, 'watch order') : ''].filter(Boolean).join(' and ') + ' from the backup.' : extra ? 'Added watch dates and times watched from the backup.' : 'Nothing new in that backup: every mark is already here.';
         try { window.sessionStorage.setItem('mcu-site-toast', msg); } catch (e) { /* ignore */ }
         window.location.reload();
     }
@@ -1016,8 +1022,8 @@
         var box = st.box.querySelector('#st-confirm'), c = counts(b.marks), day = fmtDay(b.date), ns = Object.keys(b.settings).length;
         var orders = cleanOrders(b.settings['mcu-orders'] || 'null'), nOrders = orders ? orders.lists.length : 0;
         var newOrders = nOrders ? mergeOrders(orders).add.length : 0;
-        var before = myMarks(), fresh = newMarks(b, before).length;
-        var gone = Object.keys(before).filter(function (k) { return !Object.prototype.hasOwnProperty.call(b.marks, k); }).length;
+        var before = myMarks(), freshAll = newMarks(b, before), fresh = freshAll.filter(isMark).length, dates = freshAll.length - fresh;
+        var gone = Object.keys(before).filter(function (k) { return isMark(k) && !Object.prototype.hasOwnProperty.call(b.marks, k); }).length;
         var out = [];
         if (b.unknown) out.push(plural(b.unknown, 'mark') + ' for titles this site no longer lists');
         if (b.bad) out.push(plural(b.bad, 'value') + ' that can’t be right (like a watch date that doesn’t exist or is still to come)');
@@ -1026,7 +1032,7 @@
             '<p><b>This backup' + (day ? ' from ' + esc(day) : '') + '</b> has ' + esc(summary(c)) +
                 (nOrders ? ', ' + plural(nOrders, 'watch order') : '') + (ns - (orders ? 1 : 0) > 0 ? ', plus ' + plural(ns - (orders ? 1 : 0), 'setting') : '') + '.</p>' +
             '<ul class="st-plan">' +
-                '<li><b>Add to mine:</b> ' + esc(fresh ? plural(fresh, 'new mark') : 'no new marks') + (nOrders ? ', ' + esc(newOrders ? plural(newOrders, 'new watch order') : 'no new watch orders') : '') + '. Nothing of yours changes.</li>' +
+                '<li><b>Add to mine:</b> ' + esc(fresh ? plural(fresh, 'new mark') : 'no new marks') + (dates ? esc((fresh ? ' and ' : ', but ') + 'watch dates you don’t have') : '') + (nOrders ? ', ' + esc(newOrders ? plural(newOrders, 'new watch order') : 'no new watch orders') : '') + '. Nothing of yours changes.</li>' +
                 '<li><b>Replace mine:</b> your marks become the backup’s' + (gone ? ' (' + esc(plural(gone, 'mark')) + ' of yours not in it will go)' : '') + (ns ? '; its settings' + (nOrders ? ' and watch orders' : '') + ' take the place of yours' : '') + '. Settings the backup doesn’t have stay as they are.</li>' +
             '</ul>' +
             (out.length ? '<details class="st-drop"><summary>Left out: ' + esc(plural(out.length, 'thing')) + '</summary><ul>' + out.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +

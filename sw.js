@@ -43,7 +43,9 @@ self.addEventListener('activate', function (e) {
 // A connection that is there but answers nothing would leave a page blank for minutes. So after
 // WAIT ms the saved copy is used, and for the next half minute straight away, so a page and its
 // scripts come from the same place. The download goes on in the background for next time.
-var WAIT = 4000, slowUntil = 0;
+// The other way round: once a page came fresh, its scripts and styles get longer (LONG ms) before an
+// older saved copy stands in, so a big script on a slow line doesn't run under a newer page.
+var WAIT = 4000, LONG = 20000, slowUntil = 0, freshUntil = 0;
 
 // Saves a copy without holding the answer up.
 function keep(cacheName, key, res, e) {
@@ -88,8 +90,10 @@ function freshOrSaved(req, key, e) {
     var fresh = fetch(req, { cache: 'no-cache' }).then(whole).then(function (res) { return keep(VERSION, key, res, e); });
     e.waitUntil(fresh.catch(function () { /* offline */ }));
     function saved() { return caches.match(key); }
-    var quick = Date.now() < slowUntil ? Promise.reject(new Error('slow')) : within(fresh, WAIT);
+    var nav = req.mode === 'navigate', now = Date.now();
+    var quick = now < slowUntil ? Promise.reject(new Error('slow')) : within(fresh, !nav && now < freshUntil ? LONG : WAIT);
     return quick.then(function (res) {
+        if (nav && res.status < 500) freshUntil = Date.now() + 30000;
         return res.status < 500 ? res : saved().then(function (hit) { return hit || res; });
     }, function (err) {
         var slow = err && err.message === 'slow';

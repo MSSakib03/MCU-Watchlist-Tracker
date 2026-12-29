@@ -109,7 +109,10 @@
         while (names.indexOf(n.toLowerCase()) !== -1) { var end = ' ' + (i++); n = clip(base, 60 - end.length) + end; }
         return n;
     }
+    // Backups keep at most this many orders (site.js cleanOrders), so no more can be made.
+    var MAX_LISTS = 200;
     function addList(name, ids) {
+        if (data.lists.length >= MAX_LISTS) { toast('You have ' + MAX_LISTS + ' watch orders, the most this page keeps. Delete one to make room.'); return null; }
         var seen = Object.create(null);
         var l = { id: newId(), name: freeName(name), ids: (ids || []).filter(function (id) { if (!has(id) || seen[id]) return false; seen[id] = 1; return true; }) };
         data.lists.push(l);
@@ -499,6 +502,7 @@
         if (b.dataset.path) {
             var p = PATHS.filter(function (x) { return x.key === b.dataset.path; })[0];
             var nl = addList(p.label, p.ids.slice());
+            if (!nl) return;
             open(nl.id);
             toast('Started “' + nl.name + '” with ' + nl.ids.length + ' titles. Rename it and change it as you like.');
             return;
@@ -536,6 +540,7 @@
         switch (b.dataset.or) {
             case 'new':
                 var made = addList('My watch order', []);
+                if (!made) break;
                 open(made.id);
                 var nm = root.querySelector('#or-name');
                 if (nm) { nm.focus(); nm.select(); }
@@ -604,6 +609,7 @@
                 break;
             case 'keep':
                 var kept = addList(shared.name, shared.ids);
+                if (!kept) break;
                 shared = null;
                 try { window.history.replaceState(null, '', window.location.pathname); } catch (err) { /* ignore */ }
                 open(kept.id);

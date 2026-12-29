@@ -132,7 +132,7 @@ window.MCU_LINES = {
             ['s_echo', 's_daredevil', 'cross', 'Kingpin heads home'],
             ['m1', 'tv_carter1', 'nod', 'Peggy Carter after the war'],
             ['o_thor2', 'tv_aos1', 'nod', 'Cleaning up after Greenwich'],
-            ['tv_aos1', 'm5', 'nod', 'Lives through the fall of S.H.I.E.L.D.'],
+            ['m5', 'tv_aos1', 'nod', 'S.H.I.E.L.D. falls mid-season'],
             ['tv_aos2', 'm7', 'cross', 'The helicarrier from the Theta Protocol'],
             ['tv_inhumans', 'm20_doc2', 'nod', 'Anson Mount plays Black Bolt again'],
             ['c46', 'm20_doc2', 'cross', 'Captain Carter in live action'],

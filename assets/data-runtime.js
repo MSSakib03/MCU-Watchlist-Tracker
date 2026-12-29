@@ -15,11 +15,11 @@ window.MCU_RUNTIME = {
     o_capmar: 123, m15: 181, m16: 129,
     o_bw: 134, o_shang: 132, o_eternals: 156, m19_nwh: 148, m20_doc2: 126, o_thor4: 119,
     o_bp2: 161, m21_ant3: 124, o_gotg3: 150, o_marvels: 105, m23_dw: 128,
-    m24_cap4: 118, o_thunder: 127, m25_ff: 114, o_sp4: 150, m26_dd: 151,
+    m24_cap4: 118, o_thunder: 127, m25_ff: 114, o_sp4: 145, m26_dd: 151,
 
     /* ── One-Shots & specials ── */
     c4: 4, c5: 4, c10: 12, c8: 15, c12: 14,
-    x_wbn: 53, c58: 44, x_punisher: 48,
+    x_wbn: 53, c58: 44, x_punisher: 51,
 
     /* ── Disney+ series ── */
     s_wanda: '~350', s_falcon: '~300', s_loki1: '~290', s_hawkeye: '~290', s_moon: '~280',
