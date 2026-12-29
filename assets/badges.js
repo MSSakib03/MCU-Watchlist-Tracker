@@ -173,7 +173,9 @@
     (function () {
         var first = get(SEEN) == null;
         function run() { check(first ? null : (window.MCU_SITE && window.MCU_SITE.toast) || null); }
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
-        else run();
+        // After the page's own first messages (a restore, a full storage), which would cover this one.
+        function later() { setTimeout(run, first ? 0 : 1200); }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later);
+        else later();
     })();
 })();

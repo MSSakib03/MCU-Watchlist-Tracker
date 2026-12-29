@@ -617,7 +617,9 @@
         if (typeof v !== 'string' || !DT_RE.test(v)) return false;
         var p = v.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]);
         if (p[0] < 1900 || d.getFullYear() !== p[0] || d.getMonth() !== p[1] - 1 || d.getDate() !== p[2]) return false;
-        return v <= ymd(new Date());
+        // A day ahead is allowed: a date saved just after midnight further east is still a real day.
+        var t = new Date(); t.setDate(t.getDate() + 1);
+        return v <= ymd(t);
     }
     // Unticking keeps the date and count it clears for as long as the page is open, so ticking the
     // title again brings them back instead of stamping today. A reset or a restore forgets them, on
@@ -896,6 +898,7 @@
             if (ok && !replace && b.settings['mcu-orders']) {
                 var mo = mergeOrders(cleanOrders(b.settings['mcu-orders']));
                 if (mo.add.length) {
+                    mo.add = mo.add.slice(0, Math.max(0, 200 - mo.mine.lists.length));   // the most a backup or My Orders keeps
                     mo.mine.lists = mo.mine.lists.concat(mo.add);
                     ok = put('mcu-orders', JSON.stringify(mo.mine));
                     addedOrders = mo.add.length;
@@ -1023,7 +1026,8 @@
         var orders = cleanOrders(b.settings['mcu-orders'] || 'null'), nOrders = orders ? orders.lists.length : 0;
         var newOrders = nOrders ? mergeOrders(orders).add.length : 0;
         var before = myMarks(), freshAll = newMarks(b, before), fresh = freshAll.filter(isMark).length, dates = freshAll.length - fresh;
-        var gone = Object.keys(before).filter(function (k) { return isMark(k) && !Object.prototype.hasOwnProperty.call(b.marks, k); }).length;
+        var lost = Object.keys(before).filter(function (k) { return !Object.prototype.hasOwnProperty.call(b.marks, k); });
+        var gone = lost.filter(isMark).length, goneDates = Object.keys(lost.filter(function (k) { return !isMark(k); }).reduce(function (o, k) { o[k.replace(/-[a-z]+$/, '')] = 1; return o; }, {})).length;
         var out = [];
         if (b.unknown) out.push(plural(b.unknown, 'mark') + ' for titles this site no longer lists');
         if (b.bad) out.push(plural(b.bad, 'value') + ' that can’t be right (like a watch date that doesn’t exist or is still to come)');
@@ -1033,7 +1037,7 @@
                 (nOrders ? ', ' + plural(nOrders, 'watch order') : '') + (ns - (orders ? 1 : 0) > 0 ? ', plus ' + plural(ns - (orders ? 1 : 0), 'setting') : '') + '.</p>' +
             '<ul class="st-plan">' +
                 '<li><b>Add to mine:</b> ' + esc(fresh ? plural(fresh, 'new mark') : 'no new marks') + (dates ? esc((fresh ? ' and ' : ', but ') + 'watch dates you don’t have') : '') + (nOrders ? ', ' + esc(newOrders ? plural(newOrders, 'new watch order') : 'no new watch orders') : '') + '. Nothing of yours changes.</li>' +
-                '<li><b>Replace mine:</b> your marks become the backup’s' + (gone ? ' (' + esc(plural(gone, 'mark')) + ' of yours not in it will go)' : '') + (ns ? '; its settings' + (nOrders ? ' and watch orders' : '') + ' take the place of yours' : '') + '. Settings the backup doesn’t have stay as they are.</li>' +
+                '<li><b>Replace mine:</b> your marks become the backup’s' + (gone || goneDates ? ' (' + esc([gone ? plural(gone, 'mark') : '', goneDates ? 'watch dates or counts on ' + plural(goneDates, 'title') : ''].filter(Boolean).join(' and ')) + ' of yours not in it will go)' : '') + (ns ? '; its settings' + (nOrders ? ' and watch orders' : '') + ' take the place of yours' : '') + '. Settings the backup doesn’t have stay as they are.</li>' +
             '</ul>' +
             (out.length ? '<details class="st-drop"><summary>Left out: ' + esc(plural(out.length, 'thing')) + '</summary><ul>' + out.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +
             '<div class="st-btns">' +
@@ -1082,14 +1086,14 @@
     document.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
             e.preventDefault();
-            if (sx && sx.isOpen()) sx.close(); else openSearch(sBtn);
+            if (sx && sx.isOpen()) sx.close(); else openSearch(null);
             return;
         }
         // "/" searches the page's own list where it has one (app.js), and the site elsewhere.
         if (e.key === '/' && !e.ctrlKey && !e.metaKey && !document.getElementById('q') &&
             !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && !(document.activeElement || {}).isContentEditable) {
             e.preventDefault();
-            openSearch(sBtn);
+            openSearch(null);
         }
     });
 

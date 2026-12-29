@@ -161,9 +161,9 @@ window.MCU_TITLES = [
     /* ───────── Announced after Secret Wars (dates can still move) ───────── */
     { id: 'x_xmen28',    title: 'X-Men (title to come)', date: '2028-05-05', type: 'movie', phase: 7, main: false, chrono: 899.1, era: 'modern', setIn: 'TBA', note: 'Directed by Jake Schreier.' },
     { id: 'x_gr28',      title: 'Ghost Rider (2028)', date: '2028-07-28', type: 'movie', phase: 7, main: false, chrono: 899.2, era: 'modern', setIn: 'TBA', note: 'Ryan Gosling stars; directed by Shawn Levy.' },
-    { id: 'x_mz_fk',     title: 'Marvel Zombies: The Fist of Khonshu', date: '2028-10', type: 'animation', phase: 7, main: false, chrono: 908, era: 'alt', setIn: 'Zombie universe', note: 'Special with Moon Knight; reported for Halloween 2028.' },
+    { id: 'x_mz_fk',     title: 'Marvel Zombies: The Fist of Khonshu', date: '2028-10', type: 'animation', phase: 7, main: false, chrono: 908, era: 'alt', setIn: 'Zombie universe', note: 'Special with Moon Knight; planned for Halloween 2028.' },
     { id: 'x_bp3',       title: 'Black Panther 3 (working title)', date: '2028-12-15', type: 'movie', phase: 7, main: false, chrono: 899.3, era: 'modern', setIn: 'TBA', note: 'Directed by Ryan Coogler.' },
-    { id: 'x_mz_lg',     title: 'Marvel Zombies: The Last Guardian', date: '2029-10', type: 'animation', phase: 7, main: false, chrono: 909, era: 'alt', setIn: 'Zombie universe', note: 'Special; reported for Halloween 2029.' }
+    { id: 'x_mz_lg',     title: 'Marvel Zombies: The Last Guardian', date: '2029-10', type: 'animation', phase: 7, main: false, chrono: 909, era: 'alt', setIn: 'Zombie universe', note: 'Special; planned for Halloween 2029.' }
 ];
 
 /*

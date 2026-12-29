@@ -126,7 +126,7 @@
     (function () {
         if (!/^#order=/.test(window.location.hash)) return;
         // The titles follow the last dot; everything before it is the name.
-        var m = /^#order=(.*)\.([a-z0-9_~]*)$/i.exec(window.location.hash);
+        var m = /^#order=(.*)\.([a-z0-9_~]*)$/i.exec('#' + window.location.hash.slice(1).split('#')[0].replace(/(%20|[\s),;:!?'"])+$/, ''));
         var name = '';
         if (m) { try { name = clip(decodeURIComponent(m[1]).trim(), 60); } catch (e) { name = clip(m[1], 60); } }
         var seen = Object.create(null);
@@ -624,6 +624,7 @@
     });
     function undoDelete(list, at) {
         if (!data.lists.some(function (x) { return x.id === list.id; })) {
+            if (data.lists.length >= MAX_LISTS) { toast('You have ' + MAX_LISTS + ' watch orders, the most this page keeps. Delete one, then press Undo again.'); return; }
             list.name = freeName(list.name);   // its name may have gone to a new order since
             data.lists.splice(Math.min(at, data.lists.length), 0, list);
         }
