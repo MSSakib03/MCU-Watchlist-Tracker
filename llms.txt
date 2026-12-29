@@ -1,6 +1,6 @@
 # MCU Watchlist
 
-> Free, open web app for watching the Marvel Cinematic Universe in order. It lists 93 MCU titles and 94 from related Marvel universes (X-Men, Spider-Man, classic Marvel films, Marvel TV), and saves progress in the browser. No account, no ads, works offline.
+> Free, open web app for watching the Marvel Cinematic Universe in order. It lists 93 MCU titles and 95 from related Marvel universes (X-Men, Spider-Man, classic Marvel films, Marvel TV), and saves progress in the browser. No account, no ads, works offline.
 
 ## Start here
 - [Watch order guide](https://mssakib03.github.io/MCU-Watchlist-Tracker/watch-order.html): all MCU films in release and chronological order, essentials, running times and common questions, as plain HTML

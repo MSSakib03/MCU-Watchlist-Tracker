@@ -29,7 +29,7 @@ The Marvel Cinematic Universe is massive. Figuring out what to watch, what is op
 
 Your progress is saved in your browser's local storage and **shared across every view**: mark a title watched once and it shows as watched everywhere. No sign-ups, no servers.
 
-**Up to date as of December 2026:** 93 MCU titles (31 essential), through *Avengers: Doomsday* (Dec 18, 2026), *Avengers: Secret Wars* (Dec 17, 2027) and the films announced for 2028, plus 94 titles from the related universes (187 in all). 19 of those are older, rarer or very short titles, kept in folded *Rarer* sections.
+**Up to date as of December 2026:** 93 MCU titles (31 essential), through *Avengers: Doomsday* (Dec 18, 2026), *Avengers: Secret Wars* (Dec 17, 2027) and the films announced for 2028, plus 95 titles from the related universes (188 in all). 19 of those are older, rarer or very short titles, kept in folded *Rarer* sections.
 
 **Announced titles join by themselves.** Titles that have a release date but aren't out yet are already in the lists, with a countdown. They aren't counted in your progress and can't be marked watched until their day; on the release date (in your own time zone) they become normal titles, with no update needed. A date given only as a year or a month counts once that year or month is over. Dates for far-off titles can still move.
 
@@ -70,7 +70,7 @@ Both lists share one choice, made under **Showing** in the toolbar. The first ti
 | **Complete MCU** | Everything in the MCU: also the Defenders Saga, animation, *What If...?* and the other worlds, specials and One-Shots |
 | **Doomsday & Secret Wars prep** | Movies + Series, plus the Fox X-Men films that *Avengers: Doomsday* builds on |
 | **Every Spider-Man** | The MCU films plus every Spider-Man world |
-| **Everything** | All 168 titles, leaving out the 19 rarer ones |
+| **Everything** | All 169 titles, leaving out the 19 rarer ones |
 
 Under the quick picks, **Whole MCU** ticks or clears every part of the MCU at once, and you can still tick each part on its own (films, Disney+ series, Defenders Saga, animation, *What If* & other worlds, One-Shots & specials) and any section of another universe (only Tobey Maguire's films, say). The rarer sections have a quieter tick of their own and are never turned on by a quick pick or a whole-universe tick. A switch drops the titles from other universes that have no MCU link. You can also link straight to a choice: `index.html?show=movies`, `?show=main`, `?show=complete`, `?show=doomsday`, `?show=spider` or `?show=all`.
 

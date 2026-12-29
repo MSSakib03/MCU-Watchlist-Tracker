@@ -730,6 +730,19 @@
          * important ones first. A name with no room is listed in labelMiss, and the map
          * makes room for it (see rebuild). */
         var labelPlace = {}, labelMiss = [];
+        // A branch's name sits just past its first stop, far enough along that the stop's own name
+        // can still rise beside it instead of crossing the line it branched from.
+        var FORK_NAME = 30;
+        // Where along the branch its name goes: in its first gap between stops that is wide enough,
+        // so the stops' own names can rise above the line; otherwise just past its first stop.
+        function forkNameA(v) {
+            var nm = v.def.short || v.def.name, w = textW(nm.toUpperCase(), '700 10.5px "DM Sans", system-ui') + nm.length * 0.7;
+            for (var i = 0; i < Math.min(v.stops.length - 1, 4); i++) {
+                var a0 = lay.pts[v.stops[i].key].a, a1 = lay.pts[v.stops[i + 1].key].a;
+                if (a1 - a0 - FORK_NAME - 14 >= w) return a0 + FORK_NAME;
+            }
+            return lay.pts[v.stops[0].key].a + FORK_NAME;
+        }
         function placeLabels() {
             labelPlace = {}; labelMiss = [];
             if (orient !== 'h') return;
@@ -772,7 +785,7 @@
                 }
                 var p0 = lay.pts[v.stops[0].key];
                 var nmW = textW((v.def.short || v.def.name).toUpperCase(), '700 10.5px "DM Sans", system-ui') + (v.def.short || v.def.name).length * 0.7;
-                var x0 = p0.a + 8, yb = p0.b + (v.side < 0 ? -9 : 17);
+                var x0 = forkNameA(v), yb = p0.b + (v.side < 0 ? -9 : 17);
                 fixed([[x0, yb - 10], [x0 + nmW, yb - 10], [x0 + nmW, yb + 2], [x0, yb + 2]], v.stops[0].key);
                 if (v.fork.label) {
                     var f = lay.pts[v.fork.from.key], k = Math.min(Math.max(p0.a - f.a, o.sp * 0.8), o.sp * 1.6);
@@ -807,11 +820,51 @@
                 d.key = s.key;
                 dots.push(d);
             });
+            // The other lines: a name goes the way that crosses none, if one does.
+            var lanes = new Bins();
+            vis.lines.forEach(function (v) {
+                if (!v.stops.length) return;
+                var p0 = lay.pts[v.stops[0].key], pl = lay.pts[v.last.key], mt = v.merge && lay.pts[v.merge.to.key];
+                var x1 = mt ? mt.a - o.sp * 0.8 : pl.a + o.sp * (v.open ? 2 : 0.6), x0 = p0.a - (v.fork ? o.sp * 0.2 : o.sp * 0.9);
+                var r = [[x0, p0.b - 3], [x1, p0.b - 3], [x1, p0.b + 3], [x0, p0.b + 3]]; r.b = p0.b; lanes.push(r);
+                // The bends where it leaves and joins another line.
+                var f = v.fork && lay.pts[v.fork.from.key];
+                if (f && f.b !== p0.b) { var c = [[f.a + 4, f.b - 3], [p0.a - 2, p0.b - 3], [p0.a - 2, p0.b + 3], [f.a + 4, f.b + 3]]; c.b = NaN; lanes.push(c); }
+                if (mt && mt.b !== pl.b) { var m2 = [[x1, pl.b - 3], [mt.a - 4, mt.b - 3], [mt.a - 4, mt.b + 3], [x1, pl.b + 3]]; m2.b = NaN; lanes.push(m2); }
+            });
+            // The stems of the long links' stubs between two lines leave the same way whatever the
+            // names do, so a name keeps off them too, where it can.
+            stubFlip = {};
+            var stemN = {};
+            vis.events.forEach(function (e) {
+                var A = lay.pts[e.from.key], B = lay.pts[e.to.key];
+                if (!A || !B || Math.abs(B.a - A.a) <= o.sp * 14 || A.b === B.b) return;
+                [[A, B, 1, e.to, e.from], [B, A, -1, e.from, e.to]].forEach(function (q) {
+                    var st = stemOf(q[0], stubGeom(e, q, stemN, o.sp)); st.b = NaN; st.stem = 1; lanes.push(st);
+                });
+            });
             order.forEach(function (s) {
                 var pt = lay.pts[s.key];
                 var text = fit(s.label, 320, font);
                 var w = textW(text, font) + 4;
                 var tries = s.line.side > 0 ? [1, -1] : [-1, 1];
+                // Of the ways with room, the one that crosses the fewest other lines and stems.
+                var best = null, bestN = Infinity;
+                for (var t0 = 0; t0 < tries.length; t0++) {
+                    var q0 = tries[t0] < 0 ? rect(pt.a + 6, pt.b - 9, -1, w, -H, 3) : rect(pt.a + 6, pt.b + 9, 1, w, -4, 12);
+                    if (!inBounds(q0) || placed.hits(q0) || dots.hits(q0, function (r) { return r.key !== s.key; })) continue;
+                    var n = 0;
+                    // A stub's stem through a name reads worse than a line behind it.
+                    lanes.hits(q0, function (r) { if (r.b !== pt.b && hit(r, q0)) n += r.stem ? 100 : 1; return false; });
+                    if (n < bestN) { best = [q0, tries[t0]]; bestN = n; }
+                }
+                // A name that can only cross a stem asks for a little more room around its stop, a few times.
+                if (best && bestN >= 100 && o.tries < 8 && labelMiss.indexOf(s.key) === -1) labelMiss.push(s.key);
+                if (best) {
+                    placed.push(best[0]);
+                    labelPlace[s.key] = { dir: best[1], text: text };
+                    return;
+                }
                 // Covering one is the last resort, once making room has not helped.
                 for (var pass = 0; pass < (o.tries > ROOM_TRIES ? 2 : 1); pass++) {
                     for (var i = 0; i < tries.length; i++) {
@@ -856,6 +909,7 @@
             // Along the same lane, the stub leaves on the side away from the stop's name.
             var other = end === e.to ? e.from.key : e.to.key;
             if (!dirB) dirB = labelPlace[other] ? -labelPlace[other].dir : (S.b <= lay.b0 ? 1 : -1);
+            if (stubFlip[esc(e.from.key + '>' + e.to.key) + '|' + q[2]]) dirB = -dirB;
             var nth = stubN[S.a + ',' + S.b + ',' + dirB] = (stubN[S.a + ',' + S.b + ',' + dirB] || 0) + 1;
             var backward = q[2] > 0 ? T.a <= S.a : S.a <= T.a;
             return {
@@ -877,9 +931,14 @@
             for (n = 0; n <= 3; n++) c.push([-g.dirA, g.dirB * 13 * n]);
             return c;
         }
-        var stubPlace = {}, stubRectsAll = [];
+        var stubPlace = {}, stubRectsAll = [], stubFlip = {};
+        // A thin shape along a stub's stem, from its stop out to its end, to keep it off names.
+        function stemOf(S, g) {
+            var x0 = S.a + g.dirA * 6, y0 = S.b, x1 = g.ea, y1 = g.eb;
+            return [[x0, y0 - 1.5], [x1, y1 - 1.5], [x1, y1 + 1.5], [x0, y0 + 1.5]];
+        }
         function placeStubs(placed, dots) {
-            stubPlace = {}; stubRectsAll = [];
+            stubPlace = {}; stubRectsAll = []; stubFlip = {};
             var stubN = {}, rects = new Bins(), font = '600 10.5px "DM Sans", system-ui';
             // The lines themselves and their stops are kept clear too.
             var keep = new Bins();
@@ -895,12 +954,23 @@
                 var A = lay.pts[e.from.key], B = lay.pts[e.to.key];
                 if (!A || !B || Math.abs(B.a - A.a) <= o.sp * 14) return;
                 [[A, B, 1, e.to, e.from], [B, A, -1, e.from, e.to]].forEach(function (q) {
-                    var g = stubGeom(e, q, stubN, o.sp), w = textW(g.text, font), got = null;
+                    // A stem that would cut through a name leaves on the other side, if that is clear.
+                    var fk = esc(e.from.key + '>' + e.to.key) + '|' + q[2], n0 = JSON.stringify(stubN);
+                    var g = stubGeom(e, q, stubN, o.sp);
+                    if (placed.hits(stemOf(q[0], g))) {
+                        var n1 = stubN; stubN = JSON.parse(n0); stubFlip[fk] = 1;
+                        var g2 = stubGeom(e, q, stubN, o.sp);
+                        if (!placed.hits(stemOf(q[0], g2)) && g2.eb > 30 && g2.eb < lay.lenB - 8) g = g2;
+                        else { stubN = n1; delete stubFlip[fk]; }
+                    }
+                    var w = textW(g.text, font), got = null;
                     stubSpots(g).some(function (c) {
                         var x0 = c[0] > 0 ? g.ea + 6 : g.ea - 6 - w, y0 = g.eb + c[1];
                         var tr = [[x0, y0 - 7], [x0 + w, y0 - 7], [x0 + w, y0 + 5], [x0, y0 + 5]];
                         if (x0 < 4 || y0 < 30 || y0 > lay.lenB - 8) return false;
                         if (keep.hits(tr) || rects.hits(tr)) return false;
+                        // Words pushed a line or more away are tied back by a lead, which must not cut a name either.
+                        if (Math.abs(c[1]) > 13) { var lx = g.ea + c[0] * 4, ly = y0 - (c[1] > 0 ? 5 : -5); if (placed.hits([[g.ea, g.eb - 1], [lx, ly - 1], [lx, ly + 1], [g.ea, g.eb + 1]])) return false; }
                         rects.push(tr); stubRectsAll.push(tr);
                         got = { side: c[0], dy: c[1] };
                         return true;
@@ -1099,7 +1169,7 @@
                             (v.origin && v.origin !== (v.def.short || v.def.name) ? '<text class="sub" text-anchor="end" x="' + f1(nameAt[0]) + '" y="' + f1(nameAt[1] + 11) + '">' + esc(v.origin) + '</text>' : '') +
                             '</g>');
                     } else {
-                        var nm = P(first.a + 4, first.b);
+                        var nm = P(forkNameA(v) - 4, first.b);
                         notes.push('<text class="lm-name-inline' + (dimLine(v.key) ? ' dim' : '') + '" data-focus="' + v.key + '" x="' + f1(nm[0] + 4) + '" y="' + f1(nm[1] + (v.side < 0 ? -9 : 17)) + '" style="fill:' + lineColor(v, v.stops[0]) + '">' + esc(v.def.short || v.def.name) + '</text>');
                     }
                 }
@@ -1734,6 +1804,23 @@
             var off = Math.abs(at - todayX());
             if (off > todayOff + 1) atToday = false;
             todayOff = off;
+        }, { passive: true });
+        // Tabbing into the Map lands on a stop in view, not on its first stop far off to the left,
+        // which would scroll the Map away from where it was opened (at today, say).
+        var roverT = null;
+        scroller.addEventListener('scroll', function () {
+            if (orient !== 'h' || svg.contains(document.activeElement)) return;
+            clearTimeout(roverT);
+            roverT = setTimeout(function () {
+                if (svg.contains(document.activeElement)) return;
+                var box = scroller.getBoundingClientRect(), cur = rover && svg.querySelector('.lm-st[data-k="' + cssEsc(rover) + '"]');
+                function inView(n) { var r = n.getBoundingClientRect(); return r.width && r.left >= box.left && r.right <= box.right; }
+                if (cur && inView(cur)) return;
+                var all = svg.querySelectorAll('.lm-st[data-k]');
+                var best = null, bx = Infinity;
+                for (var i = 0; i < all.length; i++) { var x = all[i].getBoundingClientRect().left; if (x < bx && inView(all[i])) { best = all[i]; bx = x; } }
+                if (best) setRover(best.getAttribute('data-k'));
+            }, 120);
         }, { passive: true });
         // Loading the page again, or coming Back to it, opens the Map where it was.
         var PLACE = 'mcu-ui-place' + window.location.pathname + '#' + (opts.key || 'map'), back = null;

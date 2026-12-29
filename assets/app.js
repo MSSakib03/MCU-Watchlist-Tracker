@@ -267,6 +267,8 @@
         if (!m) return;
         try { shared = decodeShare(decodeURIComponent(m[1])); } catch (e) { shared = null; }
         if (!shared) shareBroken = true;
+        // The site search (site.js) reads this, so its ✓ can't change your marks behind a shared view.
+        else document.documentElement.setAttribute('data-shared', '');
     })();
     // Opening a share link in a tab that already shows the Watchlist only changes the hash.
     window.addEventListener('hashchange', function () {
@@ -1374,7 +1376,10 @@
             b.setAttribute('aria-label', 'Season ' + (si + 1) + ': ' + c + ' of ' + n + ' ticked. ' + (c === n ? 'Clear' : 'Tick') + ' the whole season');
             start += n;
         });
-        panel.querySelector('.ep-clear').hidden = !done || shared;
+        var clr = panel.querySelector('.ep-clear');
+        // Focus on Clear ticks moves to the first season (or episode) button when it hides.
+        if (!done && clr === document.activeElement) { var to = panel.querySelector('.ep-s, button:not(.ep-clear)'); if (to) to.focus(); }
+        clr.hidden = !done || shared;
     }
 
     /* ── State → DOM ──────────────────────────────────────── */
@@ -1579,6 +1584,8 @@
 
         // Up next
         var nt = document.getElementById('next-title'), ns = document.getElementById('next-sub'), nb = document.getElementById('next-btn'), sb = document.getElementById('skip-btn');
+        // Keyboard focus on Watched or Skip stays in Up next when the last title goes and they hide.
+        var nextFocus = nb.contains(document.activeElement) || sb.contains(document.activeElement);
         nextEp = -1;
         if (nextItem && seasonsOf(nextItem)) {
             var nbits = epBits(nextItem);
@@ -1610,6 +1617,7 @@
             ns.textContent = allTotal || skipped ? 'You have watched ' + (skipped ? 'or skipped ' : '') + 'everything released in this list.' : '';
             nb.hidden = true; sb.hidden = true;
         }
+        if (nextFocus && nb.hidden) nt.focus();
 
         // Sections. While a search or the Characters filter is on, a folded section with hits
         // shows them (the fold itself is kept for later).

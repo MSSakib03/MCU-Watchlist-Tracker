@@ -168,9 +168,12 @@
     }
 
     window.MCU_BADGES = { state: state, check: check, totals: totals, list: LIST, cats: CATS };
-    // The first visit after badges arrive notes what is already earned, without a message.
-    if (get(SEEN) == null) {
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { check(null); });
-        else check(null);
-    }
+    // The first visit after badges arrive notes what is already earned, without a message. Later visits
+    // announce badges earned on pages without this file (the maps, Connections), where nothing could.
+    (function () {
+        var first = get(SEEN) == null;
+        function run() { check(first ? null : (window.MCU_SITE && window.MCU_SITE.toast) || null); }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+        else run();
+    })();
 })();

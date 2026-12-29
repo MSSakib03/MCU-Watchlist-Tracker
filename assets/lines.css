@@ -87,7 +87,7 @@ html[data-theme="light"] .lm-scroll {
 }
 html[data-theme="light"] .lm-grid { stroke: rgba(28,25,23,0.08); }
 .lm-scroll.grab { cursor: grabbing; user-select: none; }
-.is-v .lm-scroll { overflow: visible; cursor: default; }
+.is-v .lm-scroll { overflow: visible; cursor: default; touch-action: auto; }   /* List: the map has no zoom of its own, so the page pinch-zooms */
 .lm-stage { position: relative; }
 .is-v .lm-stage { margin: 0 auto; }
 .lm-svg { display: block; overflow: visible; font-family: 'DM Sans', system-ui, sans-serif; }

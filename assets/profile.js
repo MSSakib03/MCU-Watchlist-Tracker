@@ -173,7 +173,10 @@
         var all = root.querySelector('.me-all');
         if (all) all.addEventListener('click', function () {
             allHist = true;
-            root.querySelectorAll('.me-hist [hidden]').forEach(function (n) { n.hidden = false; });
+            var shown = root.querySelectorAll('.me-hist [hidden]');
+            shown.forEach(function (n) { n.hidden = false; });
+            // Focus goes to the first title it showed, not lost with the button.
+            for (var i = 0; i < shown.length; i++) { var first = shown[i].querySelector('a'); if (first) { first.focus(); break; } }
             all.remove();
         });
     }
